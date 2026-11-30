@@ -1,0 +1,52 @@
+# Claves y configuración local
+.env
+.env.*
+!.env.example
+.dev.vars*
+auth.json
+*.key
+*.pem
+CLAUDE.local.md
+.claude/
+.mcp.json
+
+# Dependencias y archivos generados
+/vendor/
+/node_modules/
+/public/build/
+/public/hot
+/public/storage
+/bootstrap/cache/*.php
+/storage/framework/cache/data/*
+!/storage/framework/cache/data/.gitignore
+/storage/framework/sessions/*
+!/storage/framework/sessions/.gitignore
+/storage/framework/testing/*
+!/storage/framework/testing/.gitignore
+/storage/framework/views/*
+!/storage/framework/views/.gitignore
+.phpunit.cache/
+.phpunit.result.cache
+
+# Logs y copias de la base
+*.log
+*.dump
+*.backup
+*.sql
+*.sql.gz
+*.sqlite*
+
+# Modelos de IA
+*.gguf
+*.safetensors
+*.pt
+*.pth
+
+# Examen: se publica recién después de usarlo. Su hash va en otro archivo.
+/ia/evaluacion/examen*
+
+# Editores y sistema operativo
+.idea/
+.vscode/
+.DS_Store
+Thumbs.db
