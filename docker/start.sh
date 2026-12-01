@@ -21,8 +21,11 @@ export PORT
 # Solo se informa el nombre de la variable que falta.
 [ -n "${APP_KEY:-}" ] || fail "falta la variable APP_KEY"
 [ -n "${DB_URL:-}" ] || fail "falta la variable DB_URL"
-case "$(printf '%s' "${APP_DEBUG:-false}" | tr '[:upper:]' '[:lower:]')" in
-  1|true|on|yes) fail "APP_DEBUG debe estar apagado" ;;
+# Solo se aceptan valores que Laravel interpreta como apagado. Para Laravel, "off", "no" o un
+# valor con espacios activan el modo. Se compara sin transformar el valor.
+case "${APP_DEBUG:-}" in
+  ''|0|[Ff][Aa][Ll][Ss][Ee]) ;;
+  *) fail "APP_DEBUG debe ser false, 0 o estar vacia" ;;
 esac
 
 # Espera maxima de conexion a la base (libpq) por intento.
