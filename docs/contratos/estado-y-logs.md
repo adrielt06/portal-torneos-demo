@@ -1,0 +1,189 @@
+# Contrato: salud, estado, errores, https y logs
+
+Estado: aprobado el 1 de diciembre de 2026
+
+Proyecto: Portal de Torneos — demo académica. Todos los datos de este documento son ficticios.
+
+## 1. Mapa de rutas: con y sin sesión
+
+| Ruta | Formato | Sesión | Base | Caché de la base |
+|---|---|---|---|---|
+| `GET /salud` | JSON | No | **No** | **No** |
+| `GET /estado` | HTML | No | Sí, una consulta mínima al abrirla | No (usa un archivo local) |
+| `GET /reglas-de-uso` | HTML | No | No | No |
+| Páginas de error (403, 404, 409, 419, 422, 429, 500, 503) | HTML | No | No | No |
+| `/`, `/registro`, `/ingreso`, `/salida`, `/admin/prueba-ia` | HTML | Sí | Sí | Sí |
+
+Ninguna de estas rutas llama a la IA, salvo la prueba temporal de `/admin/prueba-ia` (ver `prueba-ia.md`). Las rutas sin sesión quedan **fuera del grupo web**: sin middleware de sesión, cookies cifradas, CSRF ni limitador de velocidad (ese limitador usa la caché, que está en PostgreSQL).
+
+## 2. `GET /salud`
+
+Única ruta JSON de esta versión (aparece en `docs/openapi.yaml`).
+
+- Respuesta: `200`, `application/json`, cuerpo `{"estado":"ok"}`, `Cache-Control: no-store`. Sin `Set-Cookie`. No hay otro código: si el proceso no responde, Render lo detecta por la falta de respuesta.
+- **No usa la base, la sesión ni la caché.** Vale para la ruta completa: ningún middleware global ni de la ruta puede usarlas, ni un limitador de velocidad, ni el registro de accesos en la base.
+- No escribe líneas de log (Render la consulta seguido y taparía los eventos útiles).
+- Motivo: cada consulta a la base mantiene despierta a Neon y gasta su cupo mensual.
+
+## 3. `GET /estado`
+
+Página pública en HTML, no incluida en `openapi.yaml` (no hay versión JSON).
+
+Muestra: nombre del sitio; "Sitio: En línea"; "Base de datos: Disponible" o "No disponible"; hora UTC de la revisión. **No muestra** nombre ni dirección de la base, usuario, versiones de software, mensajes de error, cantidad de cuentas, commit ni variables.
+
+Reglas:
+
+1. Consulta la base (`SELECT 1`) **solo cuando alguien abre la página**, nunca de forma programada.
+2. **Nunca llama a la IA.** No acepta parámetros.
+3. Espera a la base 5 s para conectar (valor propuesto; el tiempo real de Neon al despertar no está medido). Sin reintentos.
+4. El resultado se reutiliza 15 s, guardado en un archivo local del servidor (no en la base), para que recargar sin parar no despierte a Neon.
+5. No usa la sesión: funciona aunque la base esté caída.
+
+| Caso | Respuesta |
+|---|---|
+| Base disponible | 200 con "Base de datos: Disponible" |
+| Base caída o con tiempo agotado | 503 con `Retry-After: 30` y la **misma página** con "No disponible", sin texto de excepción |
+
+## 4. Páginas de error y base caída
+
+Las páginas de error se muestran **sin leer la sesión ni la base** (por ejemplo, sin mostrar el apodo ni el token): son vistas fijas con un diseño propio. La regla vale para mostrar la página: la ruta que produce el error sí puede haber usado la sesión o la base antes (por ejemplo, para revisar un permiso). Así, todas se ven bien aunque la base falle.
+
+Las rutas con sesión, cuando la base no responde, devuelven 503 con: "El servicio no está disponible en este momento. Probá de nuevo en un minuto." Nunca se muestran trazas, rutas internas ni mensajes de excepción (`APP_DEBUG=false` en producción).
+
+Códigos de error del sitio: 403 sin permiso, 404 no existe, 409 prueba de IA en curso, 419 CSRF, 422 pedido inválido de la prueba de IA, 429 tope o límite, 500 error interno, 503 base o configuración no disponibles.
+
+## 5. Https
+
+En producción (`APP_ENV=production`):
+
+- `APP_URL` empieza con `https://`.
+- La aplicación fuerza el esquema `https` al generar enlaces, formularios y redirecciones.
+- La cookie de sesión lleva `Secure` (`SESSION_SECURE_COOKIE=true`).
+- **No se confía en ningún encabezado reenviado** (`X-Forwarded-Proto`, `X-Forwarded-For`, etc.) para decidir esto: hoy no se configuran intermediarios de confianza.
+- El comportamiento del proxy de Render no se afirma acá: se comprueba en el sitio publicado.
+
+En local y en CI (`APP_ENV` distinto de `production`), se puede usar `http`, con `APP_URL` en `http://` y `SESSION_SECURE_COOKIE=false`.
+
+## 6. Logs
+
+### Formato
+
+- Una línea JSON por evento, UTF-8, a la salida de errores (`stderr`) del contenedor. **Todas las líneas que emite la aplicación** cumplen este formato, incluidos avisos y errores de Laravel y de PHP que pasan por su manejador.
+- Campos comunes: `ts` (UTC, ISO 8601), `nivel` (`info`, `warning`, `error`), `evento`, `solicitud`.
+- `solicitud` es un identificador aleatorio generado por el sitio para cada pedido, nunca tomado de un encabezado del cliente. `app.arranque` no viene de un pedido: lleva un identificador aleatorio generado **una vez por arranque**.
+- Solo se emiten los campos de una lista permitida por evento. Lo que no figure se descarta, aunque venga en el contexto.
+- Supuesto, por confirmar en el servicio: Render muestra lo que sale por `stderr`.
+
+### Eventos de esta versión
+
+| Evento | Campos propios | Cuándo |
+|---|---|---|
+| `app.arranque` | `cuentas_prueba` (`creadas`, `omitidas`, `sin_variables`, `invalidas`, `error`), `ms` (duración de `demo:preparar`) | Al terminar `php artisan demo:preparar`, después de las migraciones |
+| `http.solicitud` | `metodo`, `ruta` (plantilla, por ejemplo `/registro`, o `desconocida`), `http`, `ms` | Al terminar cada pedido, salvo `/salud`. Sin cadena de consulta |
+| `sesion.registro`, `sesion.ingreso`, `sesion.salida` | `resultado`, `motivo`, `usuario` (número, solo con éxito) | Ver `sesion.md` |
+| `estado.consulta` | `base` (`ok` o `falla`), `ms`, `reutilizado` | Al abrir `/estado` |
+| `error.excepcion` | `clase`, `archivo` (solo el nombre), `linea` | Excepción no controlada |
+| `ia.prueba`, `ia.prueba_rechazada` | Ver `prueba-ia.md` | Prueba temporal |
+
+Ejemplo:
+
+```json
+{"ts":"2026-12-01T15:04:05Z","nivel":"info","evento":"sesion.ingreso","solicitud":"ejemplo-0001","resultado":"fallido","motivo":"credenciales"}
+```
+
+### Qué NO se registra nunca
+
+- Texto de preguntas o respuestas, de personas o del modelo.
+- Correos, apodos, fechas de nacimiento, contraseñas ni hashes.
+- IP (completa o parcial), agente de usuario, cookies, identificadores de sesión, tokens CSRF, encabezados y cuerpos de pedidos.
+- Cadenas de consulta ni rutas con valores reales.
+- Claves, tokens, el identificador de cuenta de Cloudflare, `DB_URL` y direcciones completas de servicios externos.
+- **Mensajes de excepción** ni consultas SQL con valores: pueden incluir direcciones de conexión, identificadores de cuenta o cuerpos de respuesta. La notificación de excepciones se reemplaza por `error.excepcion` (clase, archivo y línea). El registro de consultas queda apagado.
+
+### Líneas que no emite Laravel
+
+No se promete que sean JSON, pero no pueden incluir datos sensibles:
+
+| Origen | Regla |
+|---|---|
+| Registro de accesos del servidor web (Apache, si el contenedor lo usa) | **Desactivado.** Guarda IP y rutas con cadena de consulta |
+| Registro de errores del servidor web | A `stderr`, nivel `warn`, con un formato que **no incluye la IP del cliente** |
+| Scripts de inicio (migraciones, cuentas de prueba) | Imprimen solo mensajes fijos y el resultado. No reenvían la salida de los comandos (puede traer direcciones de conexión), no usan modo de traza (`set -x`) y no imprimen variables de entorno |
+| PHP | `display_errors=Off`. Lo que pasa por Laravel sale como `error.excepcion` |
+| Composer y la construcción de la imagen | No imprimen variables de entorno ni claves. Los logs de construcción de Render no son parte de esta regla |
+
+Supuesto: Render puede guardar sus propios registros de acceso, fuera del alcance de la aplicación. No está confirmado.
+
+## 7. Variables de entorno
+
+Lista para esta versión, reunida de los tres contratos. Las claves se cargan directamente en Render y nunca van en el repositorio.
+
+| Variable | Propósito | Secreta | Valor en Render |
+|---|---|---|---|
+| `APP_NAME` | Nombre público | No | `Portal de Torneos — demo académica` |
+| `APP_ENV` | Entorno | No | `production` |
+| `APP_KEY` | Clave de la aplicación | Sí | — |
+| `APP_DEBUG` | Detalle de los errores | No | `false` |
+| `APP_URL` | Dirección pública con https | No | `https://portal-torneos-demo.onrender.com` |
+| `DB_CONNECTION` | Tipo de conexión | No | `pgsql` |
+| `DB_URL` | Conexión directa y cifrada a la base | Sí | — |
+| `SESSION_DRIVER` | Sesión en la base | No | `database` |
+| `SESSION_LIFETIME` | Minutos de inactividad | No | `120` |
+| `SESSION_SECURE_COOKIE` | Cookie solo por https | No | `true` |
+| `CACHE_STORE` | Contadores de los límites en la base | No | `database` |
+| `BCRYPT_ROUNDS` | Costo del hash | No | `12` |
+| `REGLAS_USO_VERSION` | Versión de las reglas de uso | No | `v1` |
+| `LOG_CHANNEL` | Canal JSON a `stderr` | No | Nombre que defina la implementación |
+| `LOG_LEVEL` | Nivel mínimo | No | `info` |
+| `CUENTA_JUGADOR_1_CORREO`, `CUENTA_JUGADOR_2_CORREO`, `CUENTA_ADMIN_CORREO` | Correos de las cuentas de prueba | No, pero no se publican | — |
+| `CUENTA_JUGADOR_1_CLAVE`, `CUENTA_JUGADOR_2_CLAVE`, `CUENTA_ADMIN_CLAVE` | Contraseñas de las cuentas de prueba | Sí | — |
+| `PRUEBA_IA_HABILITADA` | Interruptor de la prueba de IA | No | `false` |
+| `PRUEBA_IA_MAX_LLAMADAS` | Tope acumulado de la prueba; máximo efectivo de 12 | No | `0` |
+| `WORKERS_AI_ACCOUNT_ID` | Identificador de cuenta de Cloudflare | Se trata como secreta | — |
+| `WORKERS_AI_TOKEN` | Clave con permisos solo para Workers AI | Sí | — |
+
+`PORT` la define Render y no se carga a mano. `TRUSTED_PROXIES` no se usa en esta versión: queda pendiente para el jueves 3 (sección 8). En local y en CI se usan valores propios, nunca los de producción.
+
+## 8. IP del visitante detrás de Render (pendiente)
+
+Hoy **la aplicación no usa ni guarda la IP**. Quedan para el jueves 3, antes de cerrar la parte de seguridad.
+
+Supuestos sin confirmar (ni la documentación leída ni una prueba real los respaldan): el proxy de Render reenvía la IP del visitante en un encabezado como `X-Forwarded-For`; no se sabe cuántos intermediarios hay, si conserva un valor falso enviado por el cliente ni si su dirección es estable.
+
+Regla: la aplicación debe confiar solo en los intermediarios que correspondan y nunca en cualquier valor del encabezado (la variable `TRUSTED_PROXIES` se define ese día). Las pruebas, sin registrar IPs:
+
+1. Varios pedidos desde un equipo con distintos `X-Forwarded-For` falsos: el límite por IP los sigue contando como un único origen.
+2. Un pedido desde otra red (datos móviles): no comparte el contador con la primera.
+
+## 9. Criterios de aceptación
+
+### Automáticos
+
+1. `GET /salud` devuelve 200, `application/json` y `{"estado":"ok"}`, sin `Set-Cookie`.
+2. Con la base inalcanzable, `/salud` sigue devolviendo 200.
+3. Durante `GET /salud` hay cero consultas a la base y no se crea ninguna fila de sesión ni de caché. No escribe líneas de log.
+4. `GET /estado` con la base disponible devuelve 200 con "Disponible" y la hora UTC, sin `Set-Cookie`.
+5. Con la base inalcanzable, `GET /estado` devuelve 503 con `Retry-After: 30`, "No disponible" y sin texto de excepción, dirección ni nombre de base.
+6. Dos aperturas de `/estado` en 15 s hacen una sola consulta. `/estado` no contiene versiones, rutas internas, variables ni números de cuentas.
+7. Ningún pedido a `/salud`, `/estado` ni `/reglas-de-uso` llama al cliente de IA (el simulado registra cero llamadas).
+8. Con la base inalcanzable, las vistas de error 403, 404, 409, 419, 422, 429, 500 y 503 se pueden mostrar sin consultar la base ni la sesión, y no contienen trazas, rutas internas ni apodo.
+9. Con `APP_DEBUG=false`, una ruta inexistente y un error interno provocado devuelven páginas sin trazas.
+10. Con `APP_ENV=production` y `APP_URL` con `https`, los enlaces, la acción de los formularios y los `Location` de las redirecciones empiezan con `https://`, aunque el pedido llegue por `http` y con un `X-Forwarded-Proto` falso. Con `APP_ENV=testing` se generan con `http://`.
+11. Cada línea de log es JSON válido de una sola línea con `ts`, `nivel`, `evento` y `solicitud`; `app.arranque` lleva un identificador propio del arranque.
+12. Tras un registro y un ingreso de prueba, los logs capturados no contienen el correo, el apodo, la contraseña, la fecha, la IP ni la cookie usados.
+13. Con una excepción cuyo mensaje contiene `MARCADOR-SECRETO-123`, el log no lo contiene y trae solo clase, archivo y línea.
+14. Los archivos de configuración del contenedor tienen el registro de accesos desactivado, el formato de errores sin IP y los scripts de inicio sin modo de traza ni impresión de variables.
+15. Si falla una migración, el arranque termina con error y no inicia el servidor web. Si falla solo la creación de las cuentas de prueba, el servidor web inicia y `app.arranque` indica `cuentas_prueba: error`. En los dos casos, la salida no muestra claves ni la dirección de la base.
+
+### En el sitio publicado
+
+1. La comprobación automática de Render usa `/salud` y marca el servicio como saludable.
+2. Las URL de los enlaces, formularios y redirecciones y la cookie de sesión (`Secure`) usan https; se anota qué comportamiento se observó con el proxy de Render.
+3. Las líneas de log de la aplicación se ven en los logs de Render y son JSON de una línea. Se revisa que ninguna línea del servidor web contenga IP ni cadenas de consulta.
+
+### Pendientes para el jueves 3 (obligatorios antes de cerrar la parte de seguridad)
+
+1. Se comprueba cómo llega la IP desde el proxy de Render y se configura `TRUSTED_PROXIES` solo para los intermediarios necesarios.
+2. Prueba del encabezado falso (sección 8, prueba 1) hecha en el sitio publicado, con resultado anotado.
+3. Prueba desde otra red (sección 8, prueba 2) hecha, con resultado anotado.
+4. Si se logra la IP real, los límites por IP de `sesion.md` se activan y se prueban; si no, se informa y decide la persona responsable.

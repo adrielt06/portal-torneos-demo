@@ -1,0 +1,58 @@
+openapi: 3.0.3
+info:
+  title: Portal de Torneos — demo académica
+  version: 0.1.0
+  description: |
+    Estado: aprobado el 1 de diciembre de 2026.
+
+    Esta descripción contiene solo las rutas JSON de la primera versión. Por ahora hay una sola:
+    la comprobación de salud.
+
+    Las páginas y los formularios del sitio son HTML (Blade) y no forman parte de esta API:
+    `/`, `/registro`, `/ingreso`, `/salida`, `/reglas-de-uso`, `/estado` y `/admin/prueba-ia`.
+    Sus reglas están en los contratos:
+
+    - Registro, ingreso y salida: `docs/contratos/sesion.md`
+    - Salud, estado, errores, https y logs: `docs/contratos/estado-y-logs.md`
+    - Prueba temporal de IA: `docs/contratos/prueba-ia.md`
+
+    Proyecto académico con datos ficticios.
+servers:
+  - url: /
+tags:
+  - name: Salud
+    description: Comprobación automática de Render
+paths:
+  /salud:
+    get:
+      tags: [Salud]
+      operationId: obtenerSalud
+      summary: Comprobación de salud
+      description: |
+        No usa la base de datos, la sesión ni la caché, y no envía cookies.
+        Contrato: `docs/contratos/estado-y-logs.md`.
+      responses:
+        '200':
+          description: El proceso responde.
+          headers:
+            Cache-Control:
+              description: Siempre `no-store`.
+              schema:
+                type: string
+                example: no-store
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Salud'
+              example:
+                estado: ok
+components:
+  schemas:
+    Salud:
+      type: object
+      required: [estado]
+      additionalProperties: false
+      properties:
+        estado:
+          type: string
+          enum: [ok]
