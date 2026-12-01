@@ -130,12 +130,12 @@ Orden de los pasos del POST:
 El formato JSON no está garantizado. El sitio no da nada por hecho:
 
 1. Sin respuesta HTTP: `timeout` o `conexion`.
-2. Código HTTP: 401 o 403, `clave`; 429, `limite_cloudflare`; otros 4xx, `http_4xx`; 5xx, `http_5xx`. Si la respuesta de error indica en forma reconocible que no se pudo cumplir el esquema ("JSON Mode couldn't be met"), la categoría es `json_mode_no_cumplido`; **no se guarda ni registra el mensaje literal**. El código HTTP de ese error no está documentado: se registra el que llegue.
+2. El cliente HTTP **no sigue redirecciones**, para no enviar el pedido ni la clave a otra dirección. Código HTTP: 3xx, `respuesta_invalida`; 401 o 403, `clave`; 429, `limite_cloudflare`; otros 4xx, `http_4xx`; 5xx, `http_5xx`. Si la respuesta de error indica en forma reconocible que no se pudo cumplir el esquema ("JSON Mode couldn't be met"), la categoría es `json_mode_no_cumplido`; **no se guarda ni registra el mensaje literal**. El código HTTP de ese error no está documentado: se registra el que llegue.
 3. Si el cuerpo no es JSON válido: `respuesta_invalida`.
 4. Se aceptan **solo dos formas**: `choices` en la raíz del cuerpo, o `choices` dentro de `result`. Se registra cuál llegó (`forma_respuesta`: `raiz`, `result` o `ninguna`). Cualquier otra forma, `respuesta_invalida`.
 5. Se toma `choices[0].message.content` (texto o nulo). Nulo o vacío: `respuesta_invalida`.
 6. `choices[0].finish_reason`: se registra si es `stop`, `length`, `tool_calls`, `content_filter` o `function_call`; otro valor se registra como `otro`. `length` con contenido vacío sugiere que el razonamiento gastó los 1000 tokens.
-7. Validación estricta del contenido: JSON puro, sin texto extra ni cercos de código, con exactamente `respuesta` (texto no vacío, hasta 400 caracteres), `articulo` (entero) y `no_se` (booleano). Resultado: `json_valido` y `esquema_ok`.
+7. Validación estricta del contenido: JSON puro, sin texto extra ni cercos de código, con exactamente `respuesta` (texto no vacío, hasta 400 caracteres), `articulo` (entero) y `no_se` (booleano). Resultado: `json_valido` y `esquema_ok`. Si alguno es falso, el estado es `respuesta_invalida`, aunque el código HTTP sea 2xx; `ok` exige que los dos sean verdaderos.
 8. `cita_esperada`: `articulo` igual a 2 (solo informativo).
 9. Una respuesta inválida nunca se presenta como correcta.
 
@@ -244,7 +244,7 @@ La IA siempre se simula; ninguna prueba llama a Cloudflare.
 10. Dos pedidos con la misma `clave_idempotencia` producen una sola llamada y el mismo resultado.
 11. Mientras el simulado "espera", no hay transacción abierta (nivel de transacción cero) y la fila reservada ya es visible desde otra conexión. Un pedido concurrente devuelve 409.
 12. Sin `WORKERS_AI_ACCOUNT_ID` o `WORKERS_AI_TOKEN`, 503 y sin fila nueva.
-13. Una respuesta simulada correcta, con `choices` en la raíz o dentro de `result`, da `json_valido`, `esquema_ok` y `cita_esperada` verdaderos y registra `forma_respuesta`. Una forma distinta, texto no JSON, un campo faltante, tipos equivocados, cercos de código, contenido nulo o vacío y cuerpo no JSON no se presentan como correctos.
+13. Una respuesta simulada correcta, con `choices` en la raíz o dentro de `result`, da `json_valido`, `esquema_ok` y `cita_esperada` verdaderos y registra `forma_respuesta`. Una forma distinta, texto no JSON, un campo faltante, tipos equivocados, cercos de código, contenido nulo o vacío y cuerpo no JSON no se presentan como correctos: el estado es `respuesta_invalida`. Una respuesta 3xx tiene el mismo estado, y el pedido no se repite en la dirección de destino.
 14. Con `usage` completo, la fila y el log tienen los tokens de entrada, salida y total y, si existe, `completion_tokens_details.reasoning_tokens`. Sin `usage` o con nombres distintos, quedan en `null` y nada se estima.
 15. Un campo simulado con texto de razonamiento no aparece en la base ni en el log.
 16. Una respuesta de error simulada que dice "JSON Mode couldn't be met" da la categoría `json_mode_no_cumplido` y su mensaje literal no queda en la base ni en el log.
