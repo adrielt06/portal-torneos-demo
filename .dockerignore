@@ -1,0 +1,56 @@
+# Claves y configuracion local (tampoco se copia .env.example)
+**/.env*
+**/.dev.vars*
+**/auth.json
+**/*.key
+**/*.pem
+CLAUDE.md
+CLAUDE.local.md
+.claude
+.mcp.json
+.idea
+.vscode
+.DS_Store
+**/Thumbs.db
+
+# Control de versiones y CI
+.git
+.gitattributes
+.gitignore
+.github
+
+# Pruebas y documentacion
+tests
+docs
+README.md
+phpunit.xml
+phpunit.xml.dist
+.phpunit.cache
+.phpunit.result.cache
+
+# Se instalan o generan dentro de la imagen
+vendor
+node_modules
+public/build
+public/hot
+public/storage
+bootstrap/cache/*.php
+storage/logs
+storage/framework
+
+# IA: solo se conservan las instrucciones que la aplicacion lea al ejecutarse
+ia/*
+!ia/instrucciones
+
+# Logs, copias de la base, modelos y temporales
+**/*.log
+**/*.dump
+**/*.backup
+**/*.sql
+**/*.sql.gz
+**/*.sqlite*
+**/*.gguf
+**/*.safetensors
+**/*.pt
+**/*.pth
+**/*.tmp

@@ -1,0 +1,181 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+defaults:
+  run:
+    shell: bash
+
+jobs:
+  # Pruebas con PostgreSQL 18 y PHP 8.5, y construccion de la imagen de produccion (sin publicarla).
+  pruebas:
+    name: pruebas
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    env:
+      # Valores ficticios y desechables, validos solo dentro de este trabajo.
+      PGUSER: ci_usuario
+      PGPASSWORD: ci_clave_ficticia
+      PGDATABASE: ci_base
+    services:
+      postgres:
+        image: postgres:18
+        env:
+          POSTGRES_USER: ci_usuario
+          POSTGRES_PASSWORD: ci_clave_ficticia
+          POSTGRES_DB: ci_base
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U ci_usuario -d ci_base"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 12
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Construir herramientas de prueba (PHP 8.5 + pdo_pgsql + Composer)
+        run: docker build --target ci --tag portal-ci .
+
+      - name: Ejecutar pruebas con PostgreSQL
+        # El codigo se monta en el contenedor porque .dockerignore deja tests/ fuera de las imagenes.
+        # La clave de aplicacion se genera aqui y no se guarda ni se imprime.
+        # La IA queda apagada: los WORKERS_AI_* van vacios y el trabajo no usa secretos.
+        run: |
+          APP_KEY="base64:$(openssl rand -base64 32)"
+          echo "::add-mask::$APP_KEY"
+          docker run --rm --network host \
+            --user "$(id -u):$(id -g)" \
+            -v "$GITHUB_WORKSPACE:/app" -w /app \
+            -e HOME=/tmp -e COMPOSER_HOME=/tmp/composer \
+            -e APP_ENV=testing -e APP_DEBUG=false -e APP_KEY="$APP_KEY" \
+            -e DB_CONNECTION=pgsql \
+            -e DB_URL="pgsql://${PGUSER}:${PGPASSWORD}@127.0.0.1:5432/${PGDATABASE}" \
+            -e WORKERS_AI_ACCOUNT_ID= -e WORKERS_AI_TOKEN= \
+            portal-ci \
+            sh -c 'composer install --no-interaction --no-progress --prefer-dist && vendor/bin/phpunit'
+
+      - name: Construir la imagen de produccion
+        run: docker build --tag portal-demo:ci .
+
+      - name: Comprobar arranque, /salud y registros de la imagen
+        # Bases vacias y desechables. Tres comprobaciones:
+        # 1) una migracion fallida (base inexistente) detiene el arranque y no deja el servidor escuchando;
+        # 2) dos arranques seguidos sobre una base vacia dejan /salud en 200, con limites parecidos a los de Render;
+        # 3) los registros del contenedor no contienen DB_URL, la contrasena ni APP_KEY (no se imprimen).
+        run: |
+          APP_KEY="base64:$(openssl rand -base64 32)"
+          echo "::add-mask::$APP_KEY"
+          DB_BASE="pgsql://${PGUSER}:${PGPASSWORD}@127.0.0.1:5432"
+          REGISTRO="$RUNNER_TEMP/registro.txt"
+
+          contiene_secretos() {
+            for valor in "$DB_BASE/ci_arranque" "$DB_BASE/ci_inexistente" "$PGPASSWORD" "$APP_KEY" "${APP_KEY#base64:}"; do
+              if grep -qF -e "$valor" "$1"; then
+                return 0
+              fi
+            done
+            return 1
+          }
+          # Muestra los registros solo si no contienen valores secretos.
+          mostrar_registro() {
+            if contiene_secretos "$1"; then
+              echo "el registro contiene un valor secreto: no se muestra" >&2
+            else
+              cat "$1"
+            fi
+          }
+
+          docker run --rm --network host -e PGUSER -e PGPASSWORD -e PGDATABASE postgres:18 \
+            psql -h 127.0.0.1 -v ON_ERROR_STOP=1 -c 'CREATE DATABASE ci_arranque'
+
+          # 1) Migracion fallida: el contenedor debe terminar con error (no por el limite de tiempo).
+          codigo=0
+          timeout 240 docker run --name sinbase --network host \
+            -e PORT=8081 -e APP_ENV=production -e APP_DEBUG=false -e APP_KEY="$APP_KEY" \
+            -e DB_CONNECTION=pgsql -e DB_URL="$DB_BASE/ci_inexistente" \
+            portal-demo:ci > "$REGISTRO" 2>&1 || codigo=$?
+          docker rm -f sinbase
+          if contiene_secretos "$REGISTRO"; then
+            echo "el registro del arranque fallido contiene un valor secreto" >&2
+            exit 1
+          fi
+          if [ "$codigo" = "0" ] || [ "$codigo" = "124" ]; then
+            mostrar_registro "$REGISTRO"
+            echo "con la migracion fallida el arranque debia terminar con error (codigo $codigo)" >&2
+            exit 1
+          fi
+          if curl --silent --output /dev/null --max-time 5 http://127.0.0.1:8081/salud; then
+            echo "el servidor quedo escuchando con la migracion fallida" >&2
+            exit 1
+          fi
+
+          # 2) y 3) Arranque normal, dos veces.
+          for vuelta in 1 2; do
+            docker run --detach --name arranque --network host \
+              --cpus 0.1 --memory 512m --memory-swap 512m \
+              -e PORT=8080 -e APP_ENV=production -e APP_DEBUG=false -e APP_KEY="$APP_KEY" \
+              -e APP_URL=https://ci.ejemplo.test \
+              -e DB_CONNECTION=pgsql -e DB_URL="$DB_BASE/ci_arranque" \
+              portal-demo:ci
+            listo=0
+            for intento in $(seq 1 90); do
+              if codigo="$(curl --silent --output /dev/null --max-time 5 --write-out '%{http_code}' http://127.0.0.1:8080/salud)" \
+                 && [ "$codigo" = "200" ]; then
+                listo=1
+                break
+              fi
+              sleep 2
+            done
+            docker logs arranque > "$REGISTRO" 2>&1
+            if [ "$listo" != "1" ]; then
+              mostrar_registro "$REGISTRO"
+              docker rm -f arranque
+              echo "/salud no respondio 200 en el arranque $vuelta" >&2
+              exit 1
+            fi
+            if contiene_secretos "$REGISTRO"; then
+              docker rm -f arranque
+              echo "el registro del arranque $vuelta contiene un valor secreto" >&2
+              exit 1
+            fi
+            if [ "$(docker exec arranque id -u)" = "0" ]; then
+              docker rm -f arranque
+              echo "el contenedor corre como administrador" >&2
+              exit 1
+            fi
+            docker stats --no-stream --format 'memoria en reposo: {{.MemUsage}}' arranque
+            docker rm -f arranque
+          done
+
+  # Busqueda de secretos en todo el historial, sin informes ni artefactos.
+  secretos:
+    name: secretos
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+
+      - name: Buscar secretos con gitleaks
+        # safe.directory por variables de entorno: el repo (solo lectura) no es del usuario del contenedor.
+        run: |
+          docker run --rm --network none \
+            -v "$GITHUB_WORKSPACE:/repo:ro" \
+            -e GIT_CONFIG_COUNT=1 -e GIT_CONFIG_KEY_0=safe.directory -e GIT_CONFIG_VALUE_0=/repo \
+            zricethezav/gitleaks:v8.30.1@sha256:c00b6bd0aeb3071cbcb79009cb16a60dd9e0a7c60e2be9ab65d25e6bc8abbb7f \
+            git --redact=100 --no-banner --verbose --exit-code 1 /repo
