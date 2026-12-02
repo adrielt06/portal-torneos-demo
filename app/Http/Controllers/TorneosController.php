@@ -1,0 +1,105 @@
+<?php
+
+namespace App\Http\Controllers;
+
+use App\Asistente\Servicio\ConfigAsistente;
+use App\Asistente\Servicio\Contadores;
+use App\Asistente\Servicio\Claves;
+use App\Asistente\Servicio\Ventanas;
+use App\Models\ConsentimientoAsistente;
+use App\Models\Reglamento;
+use App\Models\Torneo;
+use App\Models\User;
+use Illuminate\Support\Facades\Auth;
+use Illuminate\View\View;
+
+/**
+ * Páginas de torneos y reglamentos (contrato reglamentos-y-asistente.md, 2.3). Se leen sin sesión.
+ * Ninguna llama a la IA. Solo leen: no modifican ni borran torneos, reglamentos ni artículos.
+ */
+class TorneosController extends Controller
+{
+    /** GET /torneos */
+    public function index(): View
+    {
+        return view('torneos.index', [
+            'torneos' => Torneo::query()->with('reglamentoVigente')->orderBy('nombre')->get(),
+        ]);
+    }
+
+    /** GET /torneos/{slug}: reglamento vigente. */
+    public function mostrar(string $slug): View
+    {
+        $torneo = $this->torneo($slug);
+        $reglamento = $torneo->reglamentos()->where('vigente', true)->with('articulos')->first();
+
+        return $this->vista($torneo, $reglamento);
+    }
+
+    /** GET /torneos/{slug}/reglamento/{version}: una versión publicada (vigente o anterior). */
+    public function reglamento(string $slug, string $version): View
+    {
+        $torneo = $this->torneo($slug);
+
+        // Inexistente, no numérica, 0, negativa o demasiado larga: 404.
+        if (preg_match('/\A[0-9]{1,9}\z/', $version) !== 1 || (int) $version < 1) {
+            abort(404);
+        }
+
+        $reglamento = $torneo->reglamentos()->where('version', (int) $version)->with('articulos')->first();
+        if ($reglamento === null) {
+            abort(404);
+        }
+
+        return $this->vista($torneo, $reglamento);
+    }
+
+    private function torneo(string $slug): Torneo
+    {
+        if (preg_match('/\A[a-z0-9-]{1,60}\z/', $slug) !== 1) {
+            abort(404);
+        }
+
+        return Torneo::query()->where('slug', $slug)->firstOr(fn () => abort(404));
+    }
+
+    /**
+     * Variables de la vista torneos.mostrar: torneo, reglamento (con articulos, o null), esVigente,
+     * haySesion, consentimientoVigente, esAdministrador, claveIdempotencia (UUID v4 nuevo por carga)
+     * y restantesHoy (int; null para administrador y cuando no se usa).
+     */
+    private function vista(Torneo $torneo, ?Reglamento $reglamento): View
+    {
+        $usuario = Auth::user();
+        $haySesion = $usuario instanceof User;
+        $esAdministrador = $haySesion && $usuario->rol === 'administrador';
+        $esVigente = $reglamento !== null && $reglamento->vigente === true;
+
+        $consentimientoVigente = false;
+        $restantesHoy = null;
+
+        // Solo la caja del asistente (reglamento vigente) usa estos datos.
+        if ($haySesion && $esVigente) {
+            $consentimientoVigente = ConsentimientoAsistente::query()
+                ->where('usuario_id', $usuario->getKey())
+                ->where('version', ConfigAsistente::versionConsentimiento())
+                ->exists();
+
+            if ($consentimientoVigente && ! $esAdministrador) {
+                $usadas = Contadores::cuentaDia((int) $usuario->getKey(), Ventanas::ahora());
+                $restantesHoy = max(0, ConfigAsistente::topeCuentaDia() - $usadas);
+            }
+        }
+
+        return view('torneos.mostrar', [
+            'torneo' => $torneo,
+            'reglamento' => $reglamento,
+            'esVigente' => $esVigente,
+            'haySesion' => $haySesion,
+            'consentimientoVigente' => $consentimientoVigente,
+            'esAdministrador' => $esAdministrador,
+            'claveIdempotencia' => Claves::nueva(),
+            'restantesHoy' => $restantesHoy,
+        ]);
+    }
+}

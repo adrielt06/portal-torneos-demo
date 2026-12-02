@@ -59,6 +59,41 @@ final class Registro
     }
 
     /**
+     * Evento asistente.consulta: una línea por consulta enviada a Cloudflare (contrato, 11.3).
+     * El nivel es info si terminó en una respuesta del proveedor y warning si fue un error.
+     *
+     * @param  array<string, mixed>  $campos
+     */
+    public static function asistenteConsulta(array $campos, string $nivel): void
+    {
+        self::evento('asistente.consulta', ['solicitud' => Contexto::solicitud()] + $campos, $nivel);
+    }
+
+    /**
+     * Evento asistente.consulta_rechazada: rechazo antes de llamar, o consulta repetida.
+     */
+    public static function asistenteRechazada(string $motivo, int $http): void
+    {
+        self::evento('asistente.consulta_rechazada', [
+            'solicitud' => Contexto::solicitud(),
+            'motivo' => $motivo,
+            'http' => $http,
+        ], 'warning');
+    }
+
+    /**
+     * Evento asistente.consentimiento. Sin usuario.
+     */
+    public static function asistenteConsentimiento(string $resultado, string $version): void
+    {
+        self::evento('asistente.consentimiento', [
+            'solicitud' => Contexto::solicitud(),
+            'resultado' => $resultado,
+            'version' => $version,
+        ], 'info');
+    }
+
+    /**
      * Excepción no controlada: solo clase, archivo y línea. Nunca el mensaje, la consulta
      * SQL, los valores ni la traza.
      */

@@ -28,6 +28,16 @@ final class FormatoJson implements FormatterInterface
             'llamadas_usadas', 'tope',
         ],
         'ia.prueba_rechazada' => ['variante', 'motivo'],
+        // Contrato reglamentos-y-asistente.md, sección 11.3. Nunca: pregunta, respuesta, usuario, IP, claves.
+        'asistente.consulta' => [
+            'origen', 'modelo', 'torneo', 'reglamento_version', 'modo', 'por_admin', 'payload', 'estado',
+            'resultado', 'motivo_validacion', 'llamadas', 'reintento', 'http', 'ms', 'forma_respuesta',
+            'finish_reason', 'json_valido', 'esquema_ok', 'cita_valida', 'cifras_ok', 'citas',
+            'tokens_entrada', 'tokens_salida', 'tokens_total', 'tokens_razonamiento', 'neuronas',
+            'estructura_respuesta', 'usadas_cuenta_dia', 'usadas_sitio_dia', 'usadas_sitio_mes',
+        ],
+        'asistente.consulta_rechazada' => ['motivo', 'http'],
+        'asistente.consentimiento' => ['resultado', 'version'],
     ];
 
     public function format(LogRecord $record): string

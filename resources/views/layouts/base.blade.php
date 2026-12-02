@@ -19,6 +19,7 @@
         <nav aria-label="Principal">
             <ul class="menu">
                 <li><a href="{{ route('inicio') }}">Inicio</a></li>
+                <li><a href="{{ url('/torneos') }}">Torneos</a></li>
                 <li><a href="{{ route('reglas') }}">Reglas de uso</a></li>
                 <li><a href="{{ route('estado') }}">Estado</a></li>
             </ul>

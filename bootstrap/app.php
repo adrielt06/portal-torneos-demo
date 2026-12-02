@@ -1,5 +1,6 @@
 <?php
 
+use App\Asistente\Servicio\ErroresJsonAsistente;
 use App\Excepciones\RespuestaDeError;
 use App\Http\Middleware\PruebaIaHabilitada;
 use App\Http\Middleware\RegistrarSolicitud;
@@ -47,6 +48,9 @@ return Application::configure(basePath: dirname(__DIR__))
 
         // Solo clase, archivo y línea: nunca el mensaje de la excepción.
         $exceptions->report(fn (Throwable $e) => Registro::excepcion($e))->stop();
+
+        // POST /asistente/consultas es JSON: su 419 (CSRF) y su 503 (base) salen como JSON, no como página.
+        $exceptions->render(fn (Throwable $e, Request $request) => ErroresJsonAsistente::crear($e, $request));
 
         $exceptions->render(fn (Throwable $e, Request $request) => RespuestaDeError::crear($e, $request));
     })->create();

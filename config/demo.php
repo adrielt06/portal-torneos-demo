@@ -43,6 +43,31 @@ return [
 
     /*
     |--------------------------------------------------------------------------
+    | Asistente de reglamentos (contrato reglamentos-y-asistente.md, sección 10)
+    |--------------------------------------------------------------------------
+    |
+    | Valores crudos: se interpretan en App\Asistente\Servicio\ConfigAsistente.
+    | habilitado: solo la palabra "true" lo enciende; por omisión está apagado.
+    | modo_modelo: C, B o A (ausente equivale a C; otro valor es configuración inválida).
+    | topes: solo pueden BAJAR los topes fijos del código (20, 10, 100 y 1.000).
+    | Las claves de Cloudflare están en config/services.php (workers_ai).
+    |
+    */
+
+    'asistente' => [
+        'habilitado' => env('ASISTENTE_HABILITADO') === true,
+        'consentimiento_version' => env('ASISTENTE_CONSENTIMIENTO_VERSION') ?: 'v1',
+        'modo_modelo' => env('ASISTENTE_MODO_MODELO'),
+        'topes' => [
+            'cuenta_hora' => env('ASISTENTE_TOPE_CUENTA_HORA'),
+            'cuenta_dia' => env('ASISTENTE_TOPE_CUENTA_DIA'),
+            'sitio_dia' => env('ASISTENTE_TOPE_SITIO_DIA'),
+            'sitio_mes' => env('ASISTENTE_TOPE_SITIO_MES'),
+        ],
+    ],
+
+    /*
+    |--------------------------------------------------------------------------
     | Cuentas de prueba (php artisan demo:preparar)
     |--------------------------------------------------------------------------
     |

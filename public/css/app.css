@@ -322,9 +322,206 @@ input[aria-invalid="true"] {
     }
 }
 
+/* ---- Torneos, reglamento y asistente ---- */
+
+[hidden] {
+    display: none !important;
+}
+
+textarea,
+select {
+    display: block;
+    width: 100%;
+    padding: 0.5rem 0.75rem;
+    font: inherit;
+    color: var(--texto);
+    background: var(--fondo);
+    border: 2px solid var(--borde);
+    border-radius: 6px;
+}
+
+select {
+    min-height: 44px;
+}
+
+textarea {
+    min-height: 6rem;
+    resize: vertical;
+}
+
+textarea[aria-invalid="true"] {
+    border-color: var(--error);
+    border-width: 3px;
+}
+
+.lista-torneos {
+    list-style: none;
+    margin: 1rem 0;
+    padding: 0;
+}
+
+.tarjeta {
+    border: 2px solid var(--borde);
+    border-radius: 6px;
+    background: var(--superficie);
+    padding: 0.75rem 1rem;
+    margin: 0 0 0.75rem;
+}
+
+.tarjeta h2 a {
+    display: inline-block;
+    min-height: 44px;
+    padding: 0.5rem 0;
+}
+
+.tarjeta h2 {
+    margin: 0;
+}
+
+.detalle {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.25rem 1rem;
+    margin: 0 0 0.25rem;
+    color: var(--texto-suave);
+}
+
+.ficha {
+    margin: 1rem 0;
+}
+
+.ficha div {
+    padding: 0.5rem 0;
+    border-bottom: 1px solid var(--borde);
+}
+
+.ficha dt {
+    font-weight: 600;
+}
+
+.ficha dd {
+    margin: 0;
+}
+
+.articulo {
+    margin: 1rem 0;
+    padding: 0.5rem 0 0.5rem 0.75rem;
+    border-left: 4px solid var(--borde);
+    scroll-margin-top: 1rem;
+}
+
+.articulo:target {
+    border-left-color: var(--foco);
+    background: var(--superficie);
+}
+
+.articulo h3 {
+    font-size: 1.05rem;
+    margin: 0 0 0.25rem;
+}
+
+.articulo p {
+    margin: 0;
+}
+
+.consentimiento li {
+    margin: 0.75rem 0;
+}
+
+.asistente {
+    margin: 2rem 0;
+    padding: 1rem;
+    border: 2px solid var(--borde);
+    border-radius: 6px;
+}
+
+.estado-asistente {
+    min-height: 1.5rem;
+    font-weight: 600;
+}
+
+.mensaje-aviso {
+    background: var(--aviso-fondo);
+    border-color: var(--aviso-borde);
+}
+
+.etiqueta-aviso {
+    color: var(--texto);
+}
+
+.lista-errores {
+    margin: 0.5rem 0 0;
+    padding-left: 1.25rem;
+}
+
+.ayuda-error {
+    margin: 0.5rem 0 0;
+}
+
+.respuesta {
+    margin: 1rem 0;
+}
+
+.respuesta h3 {
+    font-size: 1.05rem;
+    margin: 0 0 0.5rem;
+}
+
+.respuesta-ia {
+    background: var(--superficie);
+    border: 2px dashed var(--borde);
+    border-radius: 6px;
+    padding: 0.75rem 1rem;
+    margin: 0 0 1rem;
+}
+
+.respuesta-ia p {
+    margin: 0;
+}
+
+.respuesta-literal {
+    margin: 0 0 1rem;
+}
+
+.cita {
+    background: var(--fondo);
+    border: 2px solid var(--borde);
+    border-left-width: 6px;
+    border-radius: 6px;
+    padding: 0.75rem 1rem;
+    margin: 0 0 0.75rem;
+}
+
+.cita h4 {
+    margin: 0 0 0.5rem;
+    font-size: 1rem;
+}
+
+.cita-texto {
+    margin: 0 0 0.5rem;
+}
+
+.cita-enlace {
+    margin: 0;
+}
+
+.cita-enlace a {
+    display: inline-block;
+    min-height: 44px;
+    padding: 0.55rem 0;
+}
+
+.aviso-ia {
+    margin: 0;
+    font-size: 0.9rem;
+    color: var(--texto-suave);
+}
+
 @media (forced-colors: active) {
     .boton,
-    input {
+    input,
+    textarea,
+    select {
         border: 2px solid ButtonText;
     }
 }

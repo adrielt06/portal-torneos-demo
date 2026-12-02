@@ -1,9 +1,12 @@
 <?php
 
 use App\Http\Controllers\Admin\PruebaIaController;
+use App\Http\Controllers\ConsentimientoController;
+use App\Http\Controllers\ConsultaAsistenteController;
 use App\Http\Controllers\IngresoController;
 use App\Http\Controllers\PaginasController;
 use App\Http\Controllers\RegistroController;
+use App\Http\Controllers\TorneosController;
 use App\Http\Middleware\SoloAdministrador;
 use Illuminate\Support\Facades\Route;
 
@@ -22,6 +25,21 @@ Route::middleware('guest')->group(function () {
 
 // Con o sin sesión iniciada; siempre exige el token CSRF.
 Route::post('/salida', [IngresoController::class, 'salir'])->name('salida');
+
+// Torneos y reglamentos: se leen sin sesión (grupo web). Ninguna página GET llama a la IA.
+Route::get('/torneos', [TorneosController::class, 'index'])->name('torneos.index');
+Route::get('/torneos/{slug}', [TorneosController::class, 'mostrar'])->name('torneos.mostrar');
+Route::get('/torneos/{slug}/reglamento/{version}', [TorneosController::class, 'reglamento'])->name('torneos.reglamento');
+
+// Consentimiento del asistente: exige sesión (sin sesión, 302 a /ingreso).
+Route::middleware('auth')->group(function () {
+    Route::get('/asistente/consentimiento', [ConsentimientoController::class, 'formulario'])->name('asistente.consentimiento');
+    Route::post('/asistente/consentimiento', [ConsentimientoController::class, 'guardar'])->name('asistente.consentimiento.guardar');
+});
+
+// Consulta al asistente (JSON). Sin middleware "auth": la falta de sesión es un 401 JSON, no una
+// redirección. El orden de los pasos (CSRF, sesión, configuración, ...) está en el controlador.
+Route::post('/asistente/consultas', [ConsultaAsistenteController::class, 'crear'])->name('asistente.consultas');
 
 // Prueba temporal de la IA. El 404 con el interruptor apagado lo da el middleware global
 // PruebaIaHabilitada (corre antes que la sesión); acá se exige sesión y rol administrador.
