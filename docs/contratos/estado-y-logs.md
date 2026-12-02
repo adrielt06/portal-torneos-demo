@@ -50,6 +50,14 @@ Las páginas de error se muestran **sin leer la sesión ni la base** (por ejempl
 
 Las rutas con sesión, cuando la base no responde, devuelven 503 con: "El servicio no está disponible en este momento. Probá de nuevo en un minuto." Nunca se muestran trazas, rutas internas ni mensajes de excepción (`APP_DEBUG=false` en producción).
 
+Textos generales, cuando otro contrato no define un mensaje para el caso:
+
+| Código | Mensaje |
+|---|---|
+| 404 | "La página que buscás no existe." |
+| 429 | "Hay demasiados pedidos en este momento. Probá de nuevo en unos minutos." |
+| 500 | "Ocurrió un error interno. Probá de nuevo más tarde." |
+
 Códigos de error del sitio: 403 sin permiso, 404 no existe, 409 prueba de IA en curso, 419 CSRF, 422 pedido inválido de la prueba de IA, 429 tope o límite, 500 error interno, 503 base o configuración no disponibles.
 
 ## 5. Https

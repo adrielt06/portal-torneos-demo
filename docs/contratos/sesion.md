@@ -78,6 +78,7 @@ Mensajes de validación:
 | `fecha_nacimiento` menor de 18 | "Esta demo es solo para personas de 18 años o más." |
 | `contrasena` corta | "La contraseña debe tener al menos 8 caracteres." |
 | `contrasena` larga | "La contraseña es demasiado larga: el máximo es 72 bytes (las letras con tilde y los emojis ocupan más de un byte)." |
+| `contrasena` con UTF-8 inválido o un byte nulo | "La contraseña contiene caracteres no válidos." |
 | `contrasena_confirmation` | "Las contraseñas no coinciden." |
 | `acepta_reglas` | "Tenés que aceptar las reglas de uso para registrarte." |
 
@@ -92,7 +93,7 @@ Decir que un correo ya existe permite averiguar qué correos tienen cuenta. Se a
 5. Insertar la cuenta. El índice único sobre el correo en minúsculas es la defensa real contra duplicados, también con pedidos simultáneos.
 6. Regenerar el identificador de sesión, iniciar sesión y redirigir.
 
-**Idempotencia:** repetir el pedido (doble clic) no crea dos cuentas: el segundo encuentra el correo ya usado, o la sesión iniciada y redirige a `/`.
+**Idempotencia:** repetir el pedido (doble clic) no crea dos cuentas: el segundo encuentra el correo ya usado, o la sesión iniciada y redirige a `/`. Si el segundo pedido sale con la cookie anterior al registro, esa sesión ya fue reemplazada y la respuesta es 419 (página vencida); la cuenta sigue siendo una sola.
 
 ## 5. Ingreso (POST `/ingreso`) y cierre (POST `/salida`)
 
