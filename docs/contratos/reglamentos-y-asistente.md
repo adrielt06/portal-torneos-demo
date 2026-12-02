@@ -2,7 +2,7 @@
 
 Estado: aprobado el 2 de diciembre de 2026 por la persona responsable (D-065 a D-070).
 
-Historial: propuesto el 2 de diciembre de 2026. Ronda 1 de corrección (D-062): incorpora las decisiones D-064 (modo del modelo), D-065 (propuestas de la primera versión), D-066 (topes por cuenta), D-067 (evaluación y administrador), D-068 (lista de citas) y D-069 (texto del consentimiento v1). Ronda 2: D-070 (torneos de videojuegos por género genérico, sin marcas ni títulos reales). **La sección 13 (jueves 3) sigue como borrador:** cada pieza del jueves tendrá su propio contrato y la tabla de clases del disyuntor se confirma ese día.
+Historial: propuesto el 2 de diciembre de 2026. Ronda 1 de corrección (D-062): incorpora las decisiones D-064 (modo del modelo), D-065 (propuestas de la primera versión), D-066 (topes por cuenta), D-067 (evaluación y administrador), D-068 (lista de citas) y D-069 (texto del consentimiento v1). Ronda 2: D-070 (torneos de videojuegos por género genérico, sin marcas ni títulos reales). Ronda 3: correcciones de coherencia, sin cambios de decisión (el campo del modelo es `articulos` en todo el contrato; cantidad de artículos de cada torneo de ejemplo; encabezado de la tabla 2.2; cifras en dígitos en el artículo 8 de la copa; cuándo se usa el motivo `esquema`). **La sección 13 (jueves 3) sigue como borrador:** cada pieza del jueves tendrá su propio contrato y la tabla de clases del disyuntor se confirma ese día.
 
 Proyecto: Portal de Torneos — demo académica. Los torneos, los reglamentos, las preguntas y los datos de este documento son ficticios.
 
@@ -61,10 +61,8 @@ Reglas de redacción de los reglamentos de ejemplo:
 
 ### 2.2 Datos de ejemplo
 
-3 torneos ficticios, de 8 a 10 artículos cada uno. Cada reglamento ronda las 250 a 450 palabras, lejos del máximo de 2.500.
+3 torneos ficticios, de 8 a 10 artículos cada uno (copa de shooter, 10; liga de fútbol virtual, 10; juego de cartas, 9). Los reglamentos de la liga y de cartas siguen la estructura de reglamentos de torneos de videojuegos (D-071); la lista de temas de abajo es orientativa y las cifras obligatorias se mantienen. Cada reglamento ronda las 250 a 450 palabras, lejos del máximo de 2.500.
 
-| `slug` | Nombre | Versiones | Para qué sirve en las pruebas |
-|---|---|---|---|
 | `slug` | Nombre | Descripción (ficha, hasta 300 caracteres) | Versiones | Para qué sirve en las pruebas |
 |---|---|---|---|---|
 | `copa-shooter-tactico-5v5` | Copa de shooter táctico 5 contra 5 (ficticia) | Torneo ficticio por equipos de un videojuego de disparos tácticos. Series al mejor de 3 mapas. | v1, vigente | Es el de la prueba real de Gemma: el artículo 2 dice 8 personas como máximo |
@@ -82,7 +80,7 @@ Reglas de redacción de los reglamentos de ejemplo:
 | 5 | Pausas tácticas | Cada equipo puede pedir hasta 2 pausas tácticas por mapa. Cada pausa dura 60 segundos. |
 | 6 | Puntos | La serie ganada vale 3 puntos y la serie perdida vale 0 puntos. No hay empates. |
 | 7 | Conducta | La primera falta de conducta en el chat o en la voz recibe una advertencia. La segunda expulsa al jugador del mapa en curso y lo suspende en la serie siguiente. |
-| 8 | Desempate | Si dos equipos empatan en puntos, se compara primero el resultado entre ellos y después la diferencia de rondas. |
+| 8 | Desempate | Si 2 equipos empatan en puntos, se compara primero el resultado entre ellos y después la diferencia de rondas. |
 | 9 | Fallas técnicas | Si un jugador pierde la conexión, su equipo puede pausar el mapa hasta 5 minutos para que vuelva. Si hay una caída general del servicio, la organización puede suspender la serie y fijar una nueva fecha, que se avisa con 24 horas de anticipación. |
 | 10 | Reclamos | Los reclamos se presentan por escrito al organizador dentro de las 24 horas posteriores a la serie. |
 
@@ -92,8 +90,8 @@ Unas 270 palabras (estimación). Respeta las reglas de 2.1: todas las cifras en 
 
 | Torneo | Artículos y cifra clave |
 |---|---|
-| `liga-futbol-virtual-1v1` (8 artículos) | Objeto (partidas de 1 contra 1, todos contra todos). Cupo de 16 participantes. **Artículo 3, duración: v1, 2 tiempos de 4 minutos; v2, 2 tiempos de 6 minutos.** Los demás artículos iguales en las dos versiones: configuración estándar de partida sin cambios, puntos (3 por victoria, 1 por empate, 0 por derrota), desempate por diferencia de goles, tolerancia de llegada de 5 minutos, desconexión (3 minutos para volver; si no vuelve, pierde por 3 a 0), reclamos dentro de 24 horas |
-| `torneo-cartas-digital` (8 artículos) | Objeto (partidas de 1 contra 1, al mejor de 3 partidas). Mazo de exactamente 30 cartas con hasta 2 copias de la misma carta. Tiempo por turno: 60 segundos. Rondas: 5, sistema suizo. Puntos: 1 por serie ganada y 0 por perdida. Desconexión: 2 minutos para volver. Reclamos dentro de 24 horas |
+| `liga-futbol-virtual-1v1` (10 artículos) | Objeto (partidas de 1 contra 1, todos contra todos). Cupo de 16 participantes. **Artículo 3, duración: v1, 2 tiempos de 4 minutos; v2, 2 tiempos de 6 minutos.** Los demás artículos iguales en las dos versiones: configuración estándar de partida sin cambios, puntos (3 por victoria, 1 por empate, 0 por derrota), desempate por diferencia de goles, tolerancia de llegada de 5 minutos, desconexión (3 minutos para volver; si no vuelve, pierde por 3 a 0), reclamos dentro de 24 horas |
+| `torneo-cartas-digital` (9 artículos) | Objeto (partidas de 1 contra 1, al mejor de 3 partidas). Mazo de exactamente 30 cartas con hasta 2 copias de la misma carta. Tiempo por turno: 60 segundos. Rondas: 5, sistema suizo. Puntos: 1 por serie ganada y 0 por perdida. Desempate. Desconexión: 2 minutos para volver. Reclamos dentro de 24 horas |
 
 **Cómo se cargan:** con una **migración de datos** (en `database/migrations/`). Solo inserta lo que no existe: un torneo si no hay otro con ese `slug` y una versión de reglamento (con sus artículos) si no existe esa versión en ese torneo. **Nunca borra, actualiza ni recrea.** Si el texto de un artículo ya publicado hubiera que corregirlo, es una versión nueva. `demo:preparar` no se toca y no carga torneos. La migración rechaza la carga si algún reglamento no cumple los límites de 2.1.
 
@@ -463,7 +461,7 @@ La pregunta puede contener datos personales si la persona los escribe pese al av
 | `pregunta_hmac`, `pregunta_largo` | Ver arriba |
 | `estado` | `reservada`, `respuesta_con_cita`, `no_se`, `no_verificada` o `error` |
 | `categoria_error` | `timeout`, `conexion`, `clave`, `limite_cloudflare`, `json_mode_no_cumplido`, `http_4xx`, `http_5xx` o `respuesta_invalida`; nulo si no hubo error |
-| `motivo_validacion` | `esquema`, `citas_invalidas`, `cita_inexistente`, `cifra_no_respaldada` o nulo |
+| `motivo_validacion` | Nulo, salvo en estos dos casos: con estado `no_verificada`, uno de `citas_invalidas`, `cita_inexistente` o `cifra_no_respaldada`; con estado `error` y `categoria_error = respuesta_invalida`, `esquema` **solo** si el contenido de `message.content` no cumple el formato de 8.4, punto 6 (JSON, campos o tipos). Los demás errores (3xx, cuerpo no JSON, forma de respuesta no aceptada, contenido vacío, esquema rechazado por Cloudflare) no llevan motivo |
 | `articulos_citados` | Lista de 1 a 3 enteros, o nulo. Solo en `respuesta_con_cita` |
 | `modo` | `A`, `B` o `C`: el modo con que se hizo la llamada |
 | `respuesta_texto` | Ver arriba |
@@ -650,7 +648,7 @@ Se usa PostgreSQL real y la IA simulada. Ninguna prueba llama a Cloudflare.
 16. Campos extra (`modelo=otro`, `reglamento=hola`, `max_completion_tokens=5`) no cambian lo que se envía.
 17. Con `ASISTENTE_HABILITADO=false`, el resultado es 503 `asistente_apagado` y no hay fila ni llamada; sin `WORKERS_AI_ACCOUNT_ID` o `WORKERS_AI_TOKEN`, 503 `no_configurado`, sin fila.
 18. El pedido simulado va a la ruta `ai/run` con el modelo fijo, con `max_completion_tokens` 1000 y `stream` en `false`; lleva **todos** los artículos de la versión **vigente** del torneo pedido (no los de otra versión ni de otro torneo) y la pregunta entre las marcas; no contiene apodo, correo, número de usuario, clave ni identificador de cuenta; una pregunta con `<` o `>` llega sin esos caracteres.
-19. Modo del modelo (8.3): sin `ASISTENTE_MODO_MODELO` o con `C`, el pedido simulado lleva `chat_template_kwargs.enable_thinking` en `false` y `response_format` con el esquema (`respuesta`, `articulo`, `no_se`, todos obligatorios, sin campos extra). Con `B`, lleva solo `chat_template_kwargs` y no `response_format`. Con `A`, no lleva ninguno de los dos. Con un valor inválido (`X`, vacío con espacios), 503 `no_configurado` sin fila ni llamada. Un error simulado de esquema no cumplido en modo `C` da 502 `respuesta_invalida`, cuenta en los topes y **no** hay un segundo pedido en otro modo.
+19. Modo del modelo (8.3): sin `ASISTENTE_MODO_MODELO` o con `C`, el pedido simulado lleva `chat_template_kwargs.enable_thinking` en `false` y `response_format` con el esquema (`respuesta`, `articulos` como lista de enteros y `no_se`, todos obligatorios, sin campos extra). Con `B`, lleva solo `chat_template_kwargs` y no `response_format`. Con `A`, no lleva ninguno de los dos. Con un valor inválido (`X`, vacío con espacios), 503 `no_configurado` sin fila ni llamada. Un error simulado de esquema no cumplido en modo `C` da 502 `respuesta_invalida`, cuenta en los topes y **no** hay un segundo pedido en otro modo.
 
 **Consulta: respuesta**
 
@@ -658,7 +656,7 @@ Se usa PostgreSQL real y la IA simulada. Ninguna prueba llama a Cloudflare.
 21. Con `no_se` verdadero: 200 `no_se` con el texto fijo y sin `citas`, aunque `articulos` traiga números, esté vacía o tenga más de 3 (mientras sea una lista de enteros); el texto del modelo no aparece.
 22. Citas inexistentes: `articulos` con 0, negativo, mayor que el último artículo o un artículo de otro torneo, con `no_se` falso, da 200 `no_verificada` con motivo `cita_inexistente`, y el texto del modelo no aparece en la respuesta ni en la base. Si `[2, 99]`, tampoco se muestra el artículo 2.
 23. Cifras: una respuesta con todas las cifras presentes en alguno de los artículos citados (incluida una cifra escrita con palabras, como "ocho" para 8, y el número de uno de los artículos citados) es `respuesta_con_cita`; una con una cifra que no está en ninguno de los citados (aunque esté en otro artículo del reglamento o en la pregunta) es `no_verificada` con motivo `cifra_no_respaldada`.
-24. Formas inválidas dan 502 `respuesta_invalida` y no se presentan como correctas: cuerpo no JSON, forma distinta de las dos aceptadas, contenido nulo o vacío, texto fuera del JSON, cercos de código, campo faltante o sobrante (incluido el campo viejo `articulo`), tipos equivocados (`articulos` que no es lista o con elementos de texto, decimales, nulos o booleanos; `no_se` como texto), `respuesta` de más de 400 caracteres, `respuesta` vacía con `no_se` falso, y una respuesta 3xx (sin repetir el pedido en el destino).
+24. Formas inválidas dan 502 `respuesta_invalida` y no se presentan como correctas: cuerpo no JSON, forma distinta de las dos aceptadas, contenido nulo o vacío, texto fuera del JSON, cercos de código, campo faltante o sobrante (por ejemplo, un `articulo` en lugar de `articulos`, que es a la vez un campo sobrante y uno faltante), tipos equivocados (`articulos` que no es lista o con elementos de texto, decimales, nulos o booleanos; `no_se` como texto), `respuesta` de más de 400 caracteres, `respuesta` vacía con `no_se` falso, y una respuesta 3xx (sin repetir el pedido en el destino).
 25. Mapa de errores del proveedor: tiempo agotado, 504 `tiempo_agotado`; falla de conexión (tras el reintento), 401, 403, 404, 400 y 500, 502 `proveedor_error`; 429, 503 `cupo_proveedor`; error de esquema ("JSON Mode couldn't be met"), 502 `respuesta_invalida`. El mensaje literal del proveedor y de excepciones no aparece en la respuesta, la base ni el log (se prueba con un texto marcador).
 26. Un campo simulado con texto de razonamiento no aparece en la base ni en el log.
 27. Toda respuesta que ya se envió a Cloudflare trae `clave_siguiente`; un rechazo previo a reservar (401, 403, 409 `ocupado`, 422, 429, 503) no la trae.
