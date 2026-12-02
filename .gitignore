@@ -52,3 +52,6 @@ CLAUDE.local.md
 .DS_Store
 Thumbs.db
 /storage/framework/hash-falso-*.txt
+
+# Examen de la evaluación: no se publica hasta usarlo (PLAN 2.6). Se publica su hash.
+/ia/evaluacion/examen.json
