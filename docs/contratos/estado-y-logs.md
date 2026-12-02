@@ -13,12 +13,15 @@ Proyecto: Portal de Torneos — demo académica. Todos los datos de este documen
 | `GET /reglas-de-uso` | HTML | No | No | No |
 | Páginas de error (403, 404, 409, 419, 422, 429, 500, 503) | HTML | No | No | No |
 | `/`, `/registro`, `/ingreso`, `/salida`, `/admin/prueba-ia` | HTML | Sí | Sí | Sí |
+| `GET /torneos`, `GET /torneos/{slug}`, `GET /torneos/{slug}/reglamento/{version}` *(aprobado el 2 de diciembre de 2026, `reglamentos-y-asistente.md`)* | HTML | Grupo web (se leen sin iniciar sesión) | Sí | Sí |
+| `GET` y `POST /asistente/consentimiento` *(aprobado el 2 de diciembre de 2026)* | HTML | Sí | Sí | Sí |
+| `POST /asistente/consultas` *(aprobado el 2 de diciembre de 2026)* | JSON | Sí | Sí | Sí |
 
-Ninguna de estas rutas llama a la IA, salvo la prueba temporal de `/admin/prueba-ia` (ver `prueba-ia.md`). Las rutas sin sesión quedan **fuera del grupo web**: sin middleware de sesión, cookies cifradas, CSRF ni limitador de velocidad (ese limitador usa la caché, que está en PostgreSQL).
+Ninguna de estas rutas llama a la IA, salvo `POST /asistente/consultas` *(aprobado el 2 de diciembre de 2026, `reglamentos-y-asistente.md`)* y la prueba temporal de `/admin/prueba-ia` (ver `prueba-ia.md`), que queda apagada de forma permanente. Las rutas sin sesión quedan **fuera del grupo web**: sin middleware de sesión, cookies cifradas, CSRF ni limitador de velocidad (ese limitador usa la caché, que está en PostgreSQL).
 
 ## 2. `GET /salud`
 
-Única ruta JSON de esta versión (aparece en `docs/openapi.yaml`).
+Ruta JSON de esta versión (aparece en `docs/openapi.yaml`). La otra es `POST /asistente/consultas` *(aprobado el 2 de diciembre de 2026, `reglamentos-y-asistente.md`)*.
 
 - Respuesta: `200`, `application/json`, cuerpo `{"estado":"ok"}`, `Cache-Control: no-store`. Sin `Set-Cookie`. No hay otro código: si el proceso no responde, Render lo detecta por la falta de respuesta.
 - **No usa la base, la sesión ni la caché.** Vale para la ruta completa: ningún middleware global ni de la ruta puede usarlas, ni un limitador de velocidad, ni el registro de accesos en la base.
@@ -60,6 +63,8 @@ Textos generales, cuando otro contrato no define un mensaje para el caso:
 
 Códigos de error del sitio: 403 sin permiso, 404 no existe, 409 prueba de IA en curso, 419 CSRF, 422 pedido inválido de la prueba de IA, 429 tope o límite, 500 error interno, 503 base o configuración no disponibles.
 
+Códigos que suma el asistente *(aprobado el 2 de diciembre de 2026 como parte de `reglamentos-y-asistente.md`; los textos están en su sección 4.4)*: 401 sin sesión (la ruta JSON no redirige); 403 también por falta de consentimiento; 409 también por consulta en curso, misma clave en curso o interrumpida; 422 también por pedido inválido del asistente y clave reutilizada; 429 también por los topes del asistente (cuenta por hora y por día, sitio por día y por mes); 502 falla o respuesta inválida del proveedor de IA; 503 también por asistente apagado, no disponible o sin cupo del proveedor; 504 el proveedor de IA no respondió en 20 s. Las respuestas JSON del asistente tienen el formato de esa sección y no usan estas páginas.
+
 ## 5. Https
 
 En producción (`APP_ENV=production`):
@@ -91,7 +96,10 @@ En local y en CI (`APP_ENV` distinto de `production`), se puede usar `http`, con
 | `sesion.registro`, `sesion.ingreso`, `sesion.salida` | `resultado`, `motivo`, `usuario` (número, solo con éxito) | Ver `sesion.md` |
 | `estado.consulta` | `base` (`ok` o `falla`), `ms`, `reutilizado` | Al abrir `/estado` |
 | `error.excepcion` | `clase`, `archivo` (solo el nombre), `linea` | Excepción no controlada |
-| `ia.prueba`, `ia.prueba_rechazada` | Ver `prueba-ia.md` | Prueba temporal |
+| `ia.prueba`, `ia.prueba_rechazada` | Ver `prueba-ia.md` | Prueba temporal (apagada de forma permanente) |
+| `asistente.consulta` *(aprobado el 2 de diciembre de 2026)* | Ver `reglamentos-y-asistente.md`, sección 11.3: `modo`, `por_admin`, `estado`, `resultado`, `http`, `ms`, tokens, `neuronas`, contadores, sin texto de la pregunta ni de la respuesta | Al terminar la llamada a Cloudflare del asistente |
+| `asistente.consulta_rechazada` *(aprobado el 2 de diciembre de 2026)* | `motivo`, `http` | Consulta rechazada antes de llamar, o repetida |
+| `asistente.consentimiento` *(aprobado el 2 de diciembre de 2026)* | `resultado`, `version`; sin usuario | Al enviar el formulario de consentimiento |
 
 Ejemplo:
 
@@ -149,6 +157,10 @@ Lista para esta versión, reunida de los tres contratos. Las claves se cargan di
 | `PRUEBA_IA_MAX_LLAMADAS` | Tope acumulado de la prueba; máximo efectivo de 12 | No | `0` |
 | `WORKERS_AI_ACCOUNT_ID` | Identificador de cuenta de Cloudflare | Se trata como secreta | — |
 | `WORKERS_AI_TOKEN` | Clave con permisos solo para Workers AI | Sí | — |
+| `ASISTENTE_HABILITADO` *(aprobado el 2 de diciembre de 2026)* | Interruptor del despliegue del asistente | No | `false` hasta autorización |
+| `ASISTENTE_CONSENTIMIENTO_VERSION` *(aprobado el 2 de diciembre de 2026)* | Versión del consentimiento | No | `v1` |
+| `ASISTENTE_MODO_MODELO` *(aprobado el 2 de diciembre de 2026)* | Modo del modelo (`C`, `B` o `A`) para las cuentas que no son administrador | No | `C` |
+| `ASISTENTE_TOPE_CUENTA_HORA`, `ASISTENTE_TOPE_CUENTA_DIA`, `ASISTENTE_TOPE_SITIO_DIA`, `ASISTENTE_TOPE_SITIO_MES` *(aprobado el 2 de diciembre de 2026)* | Solo pueden bajar los topes (20, 10, 100 y 1.000) | No | Sin definir |
 
 `PORT` la define Render y no se carga a mano. `TRUSTED_PROXIES` no se usa en esta versión: queda pendiente para el jueves 3 (sección 8). En local y en CI se usan valores propios, nunca los de producción.
 

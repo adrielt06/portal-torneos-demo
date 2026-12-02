@@ -1,20 +1,24 @@
 openapi: 3.0.3
 info:
   title: Portal de Torneos — demo académica
-  version: 0.1.0
+  version: 0.2.0
   description: |
-    Estado: aprobado el 1 de diciembre de 2026.
+    Estado de cada ruta:
 
-    Esta descripción contiene solo las rutas JSON de la primera versión. Por ahora hay una sola:
-    la comprobación de salud.
+    - `GET /salud`: aprobada el 1 de diciembre de 2026.
+    - `POST /asistente/consultas`: aprobada el 2 de diciembre de 2026 por la persona responsable
+      (D-065 a D-070).
 
-    Las páginas y los formularios del sitio son HTML (Blade) y no forman parte de esta API:
-    `/`, `/registro`, `/ingreso`, `/salida`, `/reglas-de-uso`, `/estado` y `/admin/prueba-ia`.
+    Esta descripción contiene solo las rutas JSON. Las páginas y los formularios del sitio son HTML
+    (Blade) y no forman parte de esta API: `/`, `/registro`, `/ingreso`, `/salida`, `/reglas-de-uso`,
+    `/estado`, `/admin/prueba-ia`, `/torneos`, `/torneos/{slug}`,
+    `/torneos/{slug}/reglamento/{version}` y `/asistente/consentimiento` (GET y POST).
     Sus reglas están en los contratos:
 
     - Registro, ingreso y salida: `docs/contratos/sesion.md`
     - Salud, estado, errores, https y logs: `docs/contratos/estado-y-logs.md`
     - Prueba temporal de IA: `docs/contratos/prueba-ia.md`
+    - Torneos, reglamentos, consentimiento y asistente: `docs/contratos/reglamentos-y-asistente.md`
 
     Proyecto académico con datos ficticios.
 servers:
@@ -22,6 +26,8 @@ servers:
 tags:
   - name: Salud
     description: Comprobación automática de Render
+  - name: Asistente
+    description: Consultas al asistente de reglamentos
 paths:
   /salud:
     get:
@@ -46,7 +52,179 @@ paths:
                 $ref: '#/components/schemas/Salud'
               example:
                 estado: ok
+  /asistente/consultas:
+    post:
+      tags: [Asistente]
+      operationId: crearConsultaAsistente
+      summary: Hacer una consulta sobre el reglamento vigente de un torneo
+      description: |
+        Estado: aprobado el 2 de diciembre de 2026 por la persona responsable (D-065 a D-070).
+        Contrato: `docs/contratos/reglamentos-y-asistente.md`, secciones 4 a 9.
+
+        Requiere sesión iniciada y el consentimiento vigente. El sitio reserva el uso en la base, cierra
+        la transacción y recién después llama a Cloudflare (20 s de espera total en el servidor; el
+        navegador espera hasta 30 s). Una consulta en curso por vez en todo el sitio.
+
+        Topes (ventanas UTC): por cuenta, 20 intentos por hora (cuentan también los fallidos) y 10
+        consultas respondidas por día; para todo el sitio, 100 llamadas por día y 1.000 por mes (cada
+        llamada enviada cuenta aunque falle, reintentos incluidos). La cuenta con rol `administrador`
+        no tiene topes por cuenta, pero sus llamadas cuentan en los del sitio. Principio: nunca debe
+        haber riesgo de superar el cupo diario del modelo.
+
+        El campo `modo` del pedido solo lo usa una cuenta administrador; para las demás se ignora.
+
+        El modelo cita de 1 a 3 artículos. Se muestran sus textos literales desde la base.
+
+        Idempotencia: repetir la misma `clave_idempotencia` con la misma pregunta y el mismo torneo
+        devuelve el mismo resultado (`repetida: true`) sin llamar de nuevo ni contar.
+
+        La respuesta del modelo se valida siempre. El texto literal del artículo sale de la base, no del
+        modelo. Los textos son texto plano.
+      security:
+        - sesion: []
+          csrf: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ConsultaPedido'
+            example:
+              pregunta: ¿Cuántas personas puede anotar cada equipo en la lista?
+              torneo: copa-shooter-tactico-5v5
+              clave_idempotencia: 00000000-0000-4000-8000-000000000002
+      responses:
+        '200':
+          description: |
+            La consulta terminó con una respuesta del proveedor (cuenta en los topes). `tipo` indica cuál.
+            `no_verificada` también se usa cuando la lista de citas es vacía, de más de 3 o con repetidas,
+            cuando un artículo citado no existe o cuando una cifra no está en los artículos citados.
+          content:
+            application/json:
+              schema:
+                oneOf:
+                  - $ref: '#/components/schemas/RespuestaConCita'
+                  - $ref: '#/components/schemas/RespuestaNoSe'
+                  - $ref: '#/components/schemas/RespuestaNoVerificada'
+              examples:
+                conCita:
+                  summary: Respuesta con cita
+                  value:
+                    tipo: respuesta_con_cita
+                    texto: Cada equipo puede anotar hasta 8 personas en su lista.
+                    citas:
+                      - torneo: copa-shooter-tactico-5v5
+                        reglamento_version: 1
+                        articulo: 2
+                        titulo: Lista del equipo
+                        texto_literal: Cada equipo puede anotar hasta 8 personas en su lista, entre titulares y suplentes. Una vez iniciada la copa no se pueden agregar personas a la lista.
+                        enlace: /torneos/copa-shooter-tactico-5v5/reglamento/1#articulo-2
+                    restantes_hoy: 9
+                    clave_siguiente: 00000000-0000-4000-8000-000000000003
+                    repetida: false
+                noSe:
+                  summary: Sin respuesta en el reglamento
+                  value:
+                    tipo: no_se
+                    texto: No encontré la respuesta en el reglamento de este torneo. Leé el reglamento completo o consultá a la organización.
+                    restantes_hoy: 8
+                    clave_siguiente: 00000000-0000-4000-8000-000000000004
+                    repetida: false
+        '401':
+          description: Sin sesión (`sin_sesion`).
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '403':
+          description: Sin consentimiento vigente (`consentimiento_requerido`).
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '409':
+          description: |
+            `ocupado` (otra consulta en curso en el sitio), `en_curso` (la misma clave sigue en curso) o
+            `interrumpida` (la misma clave quedó sin terminar; ya se contó, trae `clave_siguiente`).
+          headers:
+            Retry-After:
+              description: Segundos sugeridos (5) en `ocupado` y `en_curso`.
+              schema:
+                type: integer
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '419':
+          description: Token CSRF ausente o vencido (`csrf`).
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '422':
+          description: |
+            Pedido inválido (`pedido_invalido`, con `campos`; incluye `modo` inválido de un administrador) o clave usada con otra pregunta, otro
+            torneo u otra cuenta (`clave_reutilizada`). No reserva ni cuenta.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+              example:
+                codigo: pedido_invalido
+                mensaje: Pedido inválido.
+                campos:
+                  pregunta: La pregunta debe tener entre 3 y 500 caracteres.
+        '429':
+          description: |
+            Tope alcanzado: `limite_cuenta_hora`, `limite_cuenta_dia`, `limite_sitio_dia` o
+            `limite_sitio_mes`. No llama ni cuenta.
+          headers:
+            Retry-After:
+              description: Segundos que faltan para cerrar la ventana.
+              schema:
+                type: integer
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+              example:
+                codigo: limite_cuenta_dia
+                mensaje: Ya recibiste tus 10 respuestas de hoy. Se renuevan a las 21:00 (hora de Argentina).
+        '502':
+          description: |
+            `proveedor_error` (conexión, clave, 4xx o 5xx de Cloudflare) o `respuesta_invalida` (formato
+            que no se pudo verificar o esquema no cumplido). La consulta se contó. Trae `clave_siguiente`.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '503':
+          description: |
+            `asistente_apagado`, `no_configurado` (incluye un modo de modelo inválido),
+            `asistente_no_disponible` (jueves 3, con `motivo`), `cupo_proveedor` (Cloudflare sin cupo; se
+            contó y trae `clave_siguiente`) o `base_no_disponible`.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '504':
+          description: Cloudflare no respondió en 20 s (`tiempo_agotado`). La consulta se contó. Trae `clave_siguiente`.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
 components:
+  securitySchemes:
+    sesion:
+      type: apiKey
+      in: cookie
+      name: sesion
+      description: Cookie de sesión de Laravel (el nombre real lo define la configuración). Ver `sesion.md`.
+    csrf:
+      type: apiKey
+      in: header
+      name: X-CSRF-TOKEN
+      description: Token CSRF que la página trae en un `meta`.
   schemas:
     Salud:
       type: object
@@ -56,3 +234,163 @@ components:
         estado:
           type: string
           enum: [ok]
+    ConsultaPedido:
+      type: object
+      description: Los campos que no figuran se ignoran.
+      required: [pregunta, torneo, clave_idempotencia]
+      properties:
+        pregunta:
+          type: string
+          minLength: 3
+          maxLength: 500
+          description: |
+            Se normaliza en el servidor (espacios, saltos de línea, `<` y `>`) antes de contar el largo.
+            Sin caracteres de control.
+        torneo:
+          type: string
+          maxLength: 60
+          pattern: '^[a-z0-9-]+$'
+          description: '`slug` de un torneo con reglamento vigente.'
+        clave_idempotencia:
+          type: string
+          format: uuid
+          description: UUID versión 4. Identifica una consulta.
+        modo:
+          type: string
+          description: |
+            Opcional. Valores válidos: `A`, `B` o `C` (también en minúscula). Solo lo usa una cuenta con rol `administrador` para elegir el modo del modelo en
+            esa consulta (A: sin opciones; B: sin razonamiento; C: sin razonamiento y con esquema JSON).
+            Con ese rol, otro valor da 422. Para las demás cuentas se ignora, cualquiera sea su valor,
+            y se usa el modo de configuración.
+    Cita:
+      type: object
+      required: [torneo, reglamento_version, articulo, titulo, texto_literal, enlace]
+      properties:
+        torneo:
+          type: string
+        reglamento_version:
+          type: integer
+          minimum: 1
+        articulo:
+          type: integer
+          minimum: 1
+        titulo:
+          type: string
+        texto_literal:
+          type: string
+          description: Texto del artículo tomado de la base, no de lo que devolvió el modelo.
+        enlace:
+          type: string
+    RespuestaConCita:
+      type: object
+      required: [tipo, texto, citas, restantes_hoy, clave_siguiente, repetida]
+      properties:
+        tipo:
+          type: string
+          enum: [respuesta_con_cita]
+        texto:
+          type: string
+          maxLength: 400
+          description: Respuesta del modelo, validada. Texto plano.
+        citas:
+          type: array
+          minItems: 1
+          maxItems: 3
+          description: Artículos citados, ordenados por número de menor a mayor, sin repetir.
+          items:
+            $ref: '#/components/schemas/Cita'
+        restantes_hoy:
+          type: integer
+          nullable: true
+          minimum: 0
+          description: Respuestas que le quedan hoy a la cuenta. `null` para el administrador (sin tope por cuenta).
+        clave_siguiente:
+          type: string
+          format: uuid
+        repetida:
+          type: boolean
+    RespuestaNoSe:
+      type: object
+      required: [tipo, texto, restantes_hoy, clave_siguiente, repetida]
+      properties:
+        tipo:
+          type: string
+          enum: [no_se]
+        texto:
+          type: string
+          description: Texto fijo del sitio.
+        restantes_hoy:
+          type: integer
+          nullable: true
+          minimum: 0
+          description: Respuestas que le quedan hoy a la cuenta. `null` para el administrador (sin tope por cuenta).
+        clave_siguiente:
+          type: string
+          format: uuid
+        repetida:
+          type: boolean
+    RespuestaNoVerificada:
+      type: object
+      required: [tipo, texto, restantes_hoy, clave_siguiente, repetida]
+      properties:
+        tipo:
+          type: string
+          enum: [no_verificada]
+        texto:
+          type: string
+          description: Texto fijo del sitio. El texto del modelo no se muestra.
+        restantes_hoy:
+          type: integer
+          nullable: true
+          minimum: 0
+          description: Respuestas que le quedan hoy a la cuenta. `null` para el administrador (sin tope por cuenta).
+        clave_siguiente:
+          type: string
+          format: uuid
+        repetida:
+          type: boolean
+    Error:
+      type: object
+      required: [codigo, mensaje]
+      properties:
+        codigo:
+          type: string
+          enum:
+            - csrf
+            - sin_sesion
+            - consentimiento_requerido
+            - pedido_invalido
+            - clave_reutilizada
+            - ocupado
+            - en_curso
+            - interrumpida
+            - limite_cuenta_hora
+            - limite_cuenta_dia
+            - limite_sitio_dia
+            - limite_sitio_mes
+            - asistente_apagado
+            - no_configurado
+            - asistente_no_disponible
+            - base_no_disponible
+            - tiempo_agotado
+            - proveedor_error
+            - cupo_proveedor
+            - respuesta_invalida
+        mensaje:
+          type: string
+          description: Mensaje claro para la persona.
+        campos:
+          type: object
+          additionalProperties:
+            type: string
+          description: Solo en `pedido_invalido`. Mensaje por campo.
+        motivo:
+          type: string
+          description: Solo en `asistente_no_disponible` (jueves 3).
+        clave_siguiente:
+          type: string
+          format: uuid
+          description: Solo cuando la consulta ya se envió a Cloudflare o quedó interrumpida.
+        repetida:
+          type: boolean
+          description: '`true` si es la repetición de una consulta ya resuelta.'

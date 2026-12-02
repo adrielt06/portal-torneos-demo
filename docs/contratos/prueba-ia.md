@@ -2,6 +2,8 @@
 
 Estado: aprobado el 1 de diciembre de 2026. No autoriza las llamadas reales
 
+> **Nota del 2 de diciembre de 2026 (D-067):** esta página quedó **apagada de forma permanente** (`PRUEBA_IA_HABILITADA=false`) y **no suma al contador del asistente** (`reglamentos-y-asistente.md`). El contrato se conserva como registro de la prueba que se hizo; no se vuelve a encender sin revisar antes el principio del cupo diario de ese contrato.
+
 Proyecto: Portal de Torneos — demo académica. Los textos de ejemplo son ficticios.
 
 Esto no es el asistente. Es una prueba temporal para comprobar, con llamadas reales y limitadas, que el sitio publicado puede hablar con Gemma 4 en Cloudflare Workers AI, comparar tres formas de pedir la respuesta y ver qué datos de consumo informa el servicio. No reemplaza los logs del asistente, que se definen aparte. Se apaga o se retira al terminar.

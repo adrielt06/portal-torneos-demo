@@ -164,7 +164,7 @@ Se cargan en Render antes de la primera publicación con la aplicación y pueden
 5. Si falla **solo la creación de las cuentas**, el comando termina sin código de error, el sitio sigue arrancando y se registra `error` (ver `estado-y-logs.md`). Si falla **una migración**, el arranque se detiene antes de crear las cuentas y de iniciar el servidor web.
 6. El log del arranque dice solo el resultado: nunca correos, contraseñas ni cuál variable falló.
 
-Rol `administrador`: por ahora solo puede usar la prueba de IA (`prueba-ia.md`). No puede borrar datos, cambiar topes ni cambiar contraseñas.
+Rol `administrador`: puede usar el asistente sin topes por cuenta (sus llamadas cuentan en los topes del sitio) y elegir el modo del modelo en cada consulta (`reglamentos-y-asistente.md`, aprobado el 2 de diciembre de 2026, D-067). La prueba de IA (`prueba-ia.md`) queda apagada de forma permanente. No puede borrar datos, cambiar topes ni cambiar contraseñas.
 
 ## 9. Datos
 
