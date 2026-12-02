@@ -46,7 +46,7 @@ class RepositorioTest extends TestCase
 
             $revisados++;
             foreach (file($archivo->getPathname(), FILE_IGNORE_NEW_LINES) ?: [] as $numero => $linea) {
-                if (! str_contains($linea, 'CUENTA_')) {
+                if (preg_match('/(?<![A-Za-z0-9_])CUENTA_/', $linea) !== 1) {
                     continue;
                 }
                 if ($this->tieneValor($linea)) {
@@ -62,7 +62,7 @@ class RepositorioTest extends TestCase
     private function tieneValor(string $linea): bool
     {
         // NOMBRE=valor, NOMBRE: valor, "NOMBRE": "valor" (se permiten vacíos y marcadores como ${X}, <X> o {{ X }}).
-        if (preg_match_all('/CUENTA_[A-Z0-9_]+["\']?\s*[=:]\s*(.*)$/', $linea, $coincidencias) > 0) {
+        if (preg_match_all('/(?<![A-Za-z0-9_])CUENTA_[A-Z0-9_]+["\']?\s*[=:]\s*(.*)$/', $linea, $coincidencias) > 0) {
             foreach ($coincidencias[1] as $resto) {
                 $valor = trim($resto, " \t\"',;");
                 if ($valor !== '' && ! preg_match('/^([$<{\[#]|null$|false$|true$|\)$)/i', $valor)) {
@@ -72,7 +72,7 @@ class RepositorioTest extends TestCase
         }
 
         // env('CUENTA_X', 'valor por defecto') y ENV CUENTA_X valor (Dockerfile).
-        return preg_match('/env\(\s*["\']CUENTA_\w+["\']\s*,\s*(?!null\b|["\']{2}|\))\S/i', $linea) === 1
-            || preg_match('/^\s*(ENV|ARG)\s+CUENTA_\w+\s+\S/i', $linea) === 1;
+        return preg_match('/env\(\s*["\'](?<![A-Za-z0-9_])CUENTA_\w+["\']\s*,\s*(?!null\b|["\']{2}|\))\S/i', $linea) === 1
+            || preg_match('/^\s*(ENV|ARG)\s+(?<![A-Za-z0-9_])CUENTA_\w+\s+\S/i', $linea) === 1;
     }
 }

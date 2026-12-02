@@ -381,10 +381,25 @@ class RegistroTest extends TestCase
             'reglas_uso_version', 'reglas_uso_aceptadas_en', 'created_at', 'updated_at',
         ], BaseDePruebas::columnas($this->app, 'users'));
 
+        // En cualquier tabla: ninguna columna que hable de nacimiento, cumpleaños o edad. Las columnas de otras
+        // fechas (por ejemplo torneos.fecha_inicio, ficticia e informativa) son legítimas.
+        $patronDeNacimiento = '/nacim|birth|cumple|(^|_)(dob|nac|edad)(_|$)/i';
         foreach (BaseDePruebas::tablas($this->app) as $tabla) {
             foreach (BaseDePruebas::columnas($this->app, $tabla) as $columna) {
-                $this->assertDoesNotMatchRegularExpression('/nacim|birth|dob|fecha/i', $columna, "{$tabla}.{$columna}");
+                $this->assertDoesNotMatchRegularExpression($patronDeNacimiento, $columna, "{$tabla}.{$columna}");
+                if ($tabla === 'users') {
+                    // En la tabla de cuentas, cualquier columna "fecha..." podría ser la de nacimiento.
+                    $this->assertDoesNotMatchRegularExpression('/fecha/i', $columna, "{$tabla}.{$columna}");
+                }
             }
+        }
+
+        // Si alguien agrega una columna de nacimiento en cualquier tabla, el patrón la detecta.
+        foreach (['fecha_nacimiento', 'nacimiento', 'birthdate', 'birth_date', 'dob', 'fecha_nac', 'nac', 'cumpleanos', 'edad', 'edad_aprox'] as $columnaProhibida) {
+            $this->assertMatchesRegularExpression($patronDeNacimiento, $columnaProhibida, "El patrón debe detectar {$columnaProhibida}");
+        }
+        foreach (['fecha_inicio', 'creado_en', 'aceptado_en', 'publicado_en', 'created_at', 'updated_at', 'finish_reason', 'neuronas'] as $columnaLegitima) {
+            $this->assertDoesNotMatchRegularExpression($patronDeNacimiento, $columnaLegitima, "El patrón no debe rechazar {$columnaLegitima}");
         }
     }
 
