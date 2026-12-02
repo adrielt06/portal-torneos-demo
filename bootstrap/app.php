@@ -1,6 +1,7 @@
 <?php
 
 use App\Excepciones\RespuestaDeError;
+use App\Http\Middleware\PruebaIaHabilitada;
 use App\Http\Middleware\RegistrarSolicitud;
 use App\Http\Middleware\VerificarCsrf;
 use App\Logging\Registro;
@@ -23,6 +24,9 @@ return Application::configure(basePath: dirname(__DIR__))
     )
     ->withMiddleware(function (Middleware $middleware): void {
         $middleware->prepend(RegistrarSolicitud::class);
+
+        // Con el interruptor apagado, /admin/prueba-ia da 404 antes de sesión y CSRF.
+        $middleware->append(PruebaIaHabilitada::class);
 
         // Sin intermediarios de confianza: ningún encabezado X-Forwarded-* se usa (queda para el jueves 3).
         $middleware->remove(TrustProxies::class);

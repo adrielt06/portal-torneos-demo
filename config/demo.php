@@ -27,6 +27,22 @@ return [
 
     /*
     |--------------------------------------------------------------------------
+    | Prueba temporal de la conexión con la IA (/admin/prueba-ia)
+    |--------------------------------------------------------------------------
+    |
+    | habilitada: solo la palabra "true" la enciende; por omisión está apagada.
+    | max_llamadas: valor crudo; el tope efectivo (máximo fijo 12) se calcula en
+    | App\PruebaIa\Tope.
+    |
+    */
+
+    'prueba_ia' => [
+        'habilitada' => env('PRUEBA_IA_HABILITADA') === true,
+        'max_llamadas' => env('PRUEBA_IA_MAX_LLAMADAS'),
+    ],
+
+    /*
+    |--------------------------------------------------------------------------
     | Cuentas de prueba (php artisan demo:preparar)
     |--------------------------------------------------------------------------
     |

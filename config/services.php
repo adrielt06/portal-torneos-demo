@@ -35,4 +35,10 @@ return [
         ],
     ],
 
+    // Workers AI (Cloudflare). Sin valores predeterminados: ambas son secretas.
+    'workers_ai' => [
+        'account_id' => env('WORKERS_AI_ACCOUNT_ID'),
+        'token' => env('WORKERS_AI_TOKEN'),
+    ],
+
 ];

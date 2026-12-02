@@ -36,6 +36,29 @@ final class Registro
     }
 
     /**
+     * Evento ia.prueba: una línea por llamada enviada a Cloudflare. Solo los campos del contrato
+     * (nunca textos de pregunta o respuesta, claves, cuenta ni mensajes de error).
+     *
+     * @param  array<string, mixed>  $campos
+     */
+    public static function iaPrueba(array $campos, string $nivel = 'info'): void
+    {
+        self::evento('ia.prueba', ['solicitud' => Contexto::solicitud()] + $campos, $nivel);
+    }
+
+    /**
+     * Evento ia.prueba_rechazada. La variante solo sale si es A, B o C.
+     */
+    public static function iaPruebaRechazada(mixed $variante, string $motivo): void
+    {
+        self::evento('ia.prueba_rechazada', [
+            'solicitud' => Contexto::solicitud(),
+            'variante' => in_array($variante, ['A', 'B', 'C'], true) ? $variante : null,
+            'motivo' => $motivo,
+        ], 'warning');
+    }
+
+    /**
      * Excepción no controlada: solo clase, archivo y línea. Nunca el mensaje, la consulta
      * SQL, los valores ni la traza.
      */
