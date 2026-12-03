@@ -21,7 +21,7 @@ final class ReservadorConsulta
     /**
      * Reserva una consulta nueva (o encuentra la existente con esa clave).
      * Orden: clave repetida, consulta en curso en el sitio, cuenta por hora, cuenta por día
-     * (estos dos no se revisan si la cuenta es administrador), sitio por día, sitio por mes.
+     * (con el tope del rol: administrador 60 y 60, jugador 20 y 10), sitio por día, sitio por mes.
      */
     public function reservar(
         string $clave,
@@ -56,16 +56,14 @@ final class ReservadorConsulta
                 }
 
                 // 3. Topes. Con N usados y tope T, se frena si N + 1 > T, es decir, N >= T.
-                $usadasCuentaDia = null;
-                if (! $esAdministrador) {
-                    if (Contadores::cuentaHora($usuarioId, $v) >= ConfigAsistente::topeCuentaHora()) {
-                        return new Reserva(Reserva::TOPE, null, 'limite_cuenta_hora', $v->segundosHasta($v->finHora));
-                    }
+                // Todas las cuentas se revisan, cada una con el tope de su rol (D-079).
+                if (Contadores::cuentaHora($usuarioId, $v) >= ConfigAsistente::topeCuentaHora($esAdministrador)) {
+                    return new Reserva(Reserva::TOPE, null, 'limite_cuenta_hora', $v->segundosHasta($v->finHora));
+                }
 
-                    $usadasCuentaDia = Contadores::cuentaDia($usuarioId, $v);
-                    if ($usadasCuentaDia >= ConfigAsistente::topeCuentaDia()) {
-                        return new Reserva(Reserva::TOPE, null, 'limite_cuenta_dia', $v->segundosHasta($v->finDia));
-                    }
+                $usadasCuentaDia = Contadores::cuentaDia($usuarioId, $v);
+                if ($usadasCuentaDia >= ConfigAsistente::topeCuentaDia($esAdministrador)) {
+                    return new Reserva(Reserva::TOPE, null, 'limite_cuenta_dia', $v->segundosHasta($v->finDia));
                 }
 
                 // El sitio frena a todas las cuentas, administrador incluido.

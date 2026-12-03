@@ -257,7 +257,7 @@ class ConsultaAsistenteController extends Controller
             case Reserva::OCUPADO:
                 return $this->rechazo('ocupado', 409, 'ocupado', RespuestaAsistente::MENSAJE_OCUPADO, [], ['Retry-After' => (string) RespuestaAsistente::REINTENTO_OCUPADO]);
             case Reserva::TOPE:
-                [$codigo, $mensaje] = RespuestaAsistente::limite((string) $reserva->limite, $reserva->segundos);
+                [$codigo, $mensaje] = RespuestaAsistente::limite((string) $reserva->limite, $reserva->segundos, $esAdministrador);
 
                 return $this->rechazo($codigo, 429, $codigo, $mensaje, [], ['Retry-After' => (string) $reserva->segundos]);
         }
@@ -308,7 +308,7 @@ class ConsultaAsistenteController extends Controller
         if (! $guardado) {
             $respuesta = RespuestaAsistente::respuestaInvalida($clave);
         } else {
-            $restantes = $esAdministrador || ! $resultado->esRespondida() ? null : $this->restantes($usuarioId);
+            $restantes = ! $resultado->esRespondida() ? null : $this->restantes($usuarioId, $esAdministrador);
             $respuesta = RespuestaAsistente::desdeFila($fila, (string) $torneo->slug, (int) $reglamento->version, $reglamento->articulos, $restantes, false);
         }
 
@@ -360,7 +360,7 @@ class ConsultaAsistenteController extends Controller
             (string) $torneo->slug,
             (int) $reglamento->version,
             $reglamento->articulos,
-            $esAdministrador || ! in_array($fila->estado, ConsultaAsistente::ESTADOS_RESPONDIDA, true) ? null : $this->restantes($usuarioId),
+            ! in_array($fila->estado, ConsultaAsistente::ESTADOS_RESPONDIDA, true) ? null : $this->restantes($usuarioId, $esAdministrador),
             true,
         );
 
@@ -511,9 +511,9 @@ class ConsultaAsistenteController extends Controller
     }
 
     /** Respondidas que le quedan hoy a la cuenta (tope efectivo menos respondidas; nunca menos de 0). */
-    private function restantes(int $usuarioId): int
+    private function restantes(int $usuarioId, bool $esAdministrador): int
     {
-        return max(0, ConfigAsistente::topeCuentaDia() - Contadores::cuentaDia($usuarioId, Ventanas::ahora()));
+        return max(0, ConfigAsistente::topeCuentaDia($esAdministrador) - Contadores::cuentaDia($usuarioId, Ventanas::ahora()));
     }
 
     /**

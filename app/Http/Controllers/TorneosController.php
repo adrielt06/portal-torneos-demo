@@ -69,7 +69,7 @@ class TorneosController extends Controller
     /**
      * Variables de la vista torneos.mostrar: torneo, reglamento (con articulos, o null), esVigente,
      * haySesion, consentimientoVigente, esAdministrador, claveIdempotencia (UUID v4 nuevo por carga)
-     * y restantesHoy (int; null para administrador y cuando no se usa). Además:
+     * y restantesHoy (int; null solo cuando no se usa; también para el administrador, D-079). Además:
      * asistenteDisponible (bool; true también en versiones anteriores), asistenteAviso (?string: el
      * texto del 503 cuando no está disponible) y respuestasGuardadas (lista con la forma de
      * App\RespuestasGuardadas\Respaldo; vacía si el asistente está disponible o no hay vigentes).
@@ -91,9 +91,9 @@ class TorneosController extends Controller
                 ->where('version', ConfigAsistente::versionConsentimiento())
                 ->exists();
 
-            if ($consentimientoVigente && ! $esAdministrador) {
+            if ($consentimientoVigente) {
                 $usadas = Contadores::cuentaDia((int) $usuario->getKey(), Ventanas::ahora());
-                $restantesHoy = max(0, ConfigAsistente::topeCuentaDia() - $usadas);
+                $restantesHoy = max(0, ConfigAsistente::topeCuentaDia($esAdministrador) - $usadas);
             }
         }
 

@@ -24,7 +24,7 @@ final readonly class Reserva
     /**
      * @param  string|null  $limite  limite_cuenta_hora, limite_cuenta_dia, limite_sitio_dia o limite_sitio_mes.
      * @param  int  $segundos  Segundos que faltan para cerrar la ventana del tope (Retry-After).
-     * @param  int|null  $usadasCuentaDia  Respondidas del día de la cuenta (null para administrador).
+     * @param  int|null  $usadasCuentaDia  Respondidas del día de la cuenta (presente en una reserva, también para administrador; null en las demás respuestas).
      * @param  int|null  $usadasSitioDia  Llamadas del sitio en el día, con la de esta consulta.
      * @param  int|null  $usadasSitioMes  Llamadas del sitio en el mes, con la de esta consulta.
      */

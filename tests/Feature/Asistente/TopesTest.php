@@ -197,7 +197,7 @@ class TopesTest extends CasoDeAsistente
 
     // ---- Criterio 29a: cuenta administrador ----
 
-    public function test_criterio_29a_el_administrador_hace_25_intentos_en_una_hora_y_mas_de_10_respondidas_sin_topes_por_cuenta(): void
+    public function test_criterio_29a_el_administrador_tiene_topes_propios_de_60_y_no_los_del_jugador_25_intentos_en_una_hora_y_mas_de_10_respondidas_pasan(): void
     {
         $admin = $this->administradorConsentido();
         Sleep::fake();
@@ -208,12 +208,10 @@ class TopesTest extends CasoDeAsistente
             $tipo = $i < 15 ? 'cita' : ['timeout', 'http500', 'invalida', 'conexion', 'no_se'][$i % 5];
             $respuesta = $this->pregunta($admin, $tipo);
 
-            $this->assertNotSame(429, $respuesta->getStatusCode(), "Intento {$i}: el administrador no tiene topes por cuenta");
-            $this->assertNotContains($respuesta->json('codigo'), ['limite_cuenta_hora', 'limite_cuenta_dia']);
+            $this->assertNotSame(429, $respuesta->getStatusCode(), "Intento {$i}: más de 20 por hora y más de 10 por día no es tope para el administrador");
             if ($respuesta->getStatusCode() === 200) {
                 $respondidas++;
-                $this->assertNull($respuesta->json('restantes_hoy'), 'restantes_hoy es null para el administrador');
-                $this->assertArrayHasKey('restantes_hoy', (array) $respuesta->json());
+                $this->assertSame(60 - $respondidas, $respuesta->json('restantes_hoy'), 'restantes_hoy del administrador es un entero sobre 60 (D-079), nunca null');
             }
         }
 
@@ -221,18 +219,227 @@ class TopesTest extends CasoDeAsistente
         $this->assertSame(25, ConsultaAsistente::query()->where('usuario_id', $admin->id)->count());
     }
 
-    public function test_criterio_29a_el_administrador_si_recibe_limite_sitio_dia_al_llegar_al_tope_del_sitio_igual_que_un_jugador(): void
+    // ---- Criterios 65 a 68 (D-079): topes propios de la cuenta administrador ----
+
+    private function mensajeHora(TestResponse $respuesta): void
+    {
+        $this->vinculoDeHora($respuesta, $this->retryAfter($respuesta));
+    }
+
+    public function test_criterio_65_el_administrador_hace_60_intentos_fallidos_en_la_hora_el_61_da_429_limite_cuenta_hora_y_a_la_hora_siguiente_vuelve_a_poder(): void
+    {
+        $admin = $this->administradorConsentido();
+        Sleep::fake();
+        $this->en('2026-12-03 12:30:00');
+
+        for ($i = 0; $i < 60; $i++) {
+            $respuesta = $this->pregunta($admin, ['http500', 'invalida'][$i % 2]);
+            $this->assertSame(502, $respuesta->getStatusCode(), "Intento {$i}: pasa al simulado y falla");
+        }
+        $this->assertSame(60, ConsultaAsistente::query()->where('usuario_id', $admin->id)->count());
+        $antes = $this->conteo();
+
+        $respuesta = $this->pregunta($admin);
+
+        [, $espera] = $this->afirmar429($respuesta, 'limite_cuenta_hora');
+        $this->assertSame(1800, $espera, 'Faltan 30 minutos para cerrar la hora');
+        $this->mensajeHora($respuesta);
+        $this->assertSame($antes, $this->conteo(), 'El intento 61 no deja fila ni cambia contadores');
+
+        $this->en('2026-12-03 13:00:00');
+        $this->assertSame(200, $this->pregunta($admin)->getStatusCode(), 'En la hora siguiente vuelve a poder preguntar');
+    }
+
+    public function test_criterio_65_el_intento_60_de_la_hora_todavia_pasa_con_59_sembrados(): void
+    {
+        $admin = $this->administradorConsentido();
+        $this->en('2026-12-03 12:30:00');
+        $this->sembrar(59, ['usuario_id' => $admin->id, 'estado' => 'error', 'creada_en' => fn (int $i) => now()->subSeconds($i + 1)]);
+
+        $this->assertSame(200, $this->pregunta($admin)->getStatusCode(), 'El intento 60 pasa');
+        $this->afirmar429($this->pregunta($admin), 'limite_cuenta_hora');
+    }
+
+    public function test_criterio_65_el_tope_por_hora_del_administrador_es_por_cuenta_y_el_jugador_conserva_el_suyo(): void
+    {
+        $admin = $this->administradorConsentido();
+        $jugador = $this->jugadorConsentido();
+        $this->en('2026-12-03 12:30:00');
+        $this->sembrar(60, ['usuario_id' => $admin->id, 'estado' => 'error', 'creada_en' => fn (int $i) => now()->subSeconds($i + 1)]);
+
+        $this->afirmar429($this->pregunta($admin), 'limite_cuenta_hora');
+        $this->assertSame(200, $this->pregunta($jugador)->getStatusCode(), 'El jugador no se ve afectado');
+    }
+
+    public function test_criterio_66_el_administrador_responde_60_en_dos_horas_restantes_hoy_baja_de_59_a_0_nunca_null_y_la_61_da_429_limite_cuenta_dia_con_N_60(): void
+    {
+        $admin = $this->administradorConsentido();
+        $tipos = ['cita', 'no_se', 'no_verificada'];
+
+        for ($i = 0; $i < 60; $i++) {
+            $this->en($i < 30 ? '2026-12-03 02:10:00' : '2026-12-03 03:10:00');
+            $respuesta = $this->pregunta($admin, $tipos[$i % 3]);
+
+            $respuesta->assertOk();
+            $this->assertSame(59 - $i, $respuesta->json('restantes_hoy'), 'restantes_hoy baja de a uno y nunca es null');
+            $this->assertSame(1, count($this->llamadas), "La respondida {$i} llega al simulado");
+        }
+
+        $this->en('2026-12-03 04:00:00');
+        $respuesta = $this->pregunta($admin);
+        [, $espera] = $this->afirmar429($respuesta, 'limite_cuenta_dia', self::mensajeLimiteDia(60));
+        $this->assertSame($this->segundosHasta('2026-12-04 00:00:00'), $espera, 'Retry-After hasta las 00:00 UTC');
+        $this->assertSame(60, ConsultaAsistente::query()->where('usuario_id', $admin->id)->count(), 'La 61 no deja fila');
+        $this->assertSame(60, $this->conteo()['llamadas']);
+    }
+
+    public function test_criterio_66_las_fallidas_no_cuentan_en_las_60_del_dia_del_administrador(): void
+    {
+        $admin = $this->administradorConsentido();
+        $this->sembrar(30, ['usuario_id' => $admin->id, 'estado' => 'error', 'creada_en' => fn (int $i) => now()->subHours(1 + intdiv($i, 20))->subSeconds($i)]);
+        $this->sembrar(59, ['usuario_id' => $admin->id, 'creada_en' => fn (int $i) => now()->subHours(1 + intdiv($i, 30))->subMinutes(40 + $i % 10)]);
+
+        $ultima = $this->pregunta($admin);
+
+        $ultima->assertOk();
+        $this->assertSame(0, $ultima->json('restantes_hoy'), 'La respondida 60 deja 0');
+        $this->afirmar429($this->pregunta($admin), 'limite_cuenta_dia', self::mensajeLimiteDia(60));
+    }
+
+    public function test_criterio_66_el_dia_nuevo_a_las_00_00_utc_el_administrador_vuelve_a_tener_60(): void
+    {
+        $admin = $this->administradorConsentido();
+        $this->en('2026-12-03 23:59:59');
+        $this->sembrar(60, ['usuario_id' => $admin->id, 'creada_en' => fn (int $i) => Carbon::parse('2026-12-03 10:00:00', 'UTC')->addHours(intdiv($i, 30))->addMinutes($i % 30)]);
+
+        [, $espera] = $this->afirmar429($this->pregunta($admin), 'limite_cuenta_dia', self::mensajeLimiteDia(60));
+        $this->assertSame(1, $espera);
+
+        $this->en('2026-12-04 00:00:00');
+        $respuesta = $this->pregunta($admin);
+        $respuesta->assertOk();
+        $this->assertSame(59, $respuesta->json('restantes_hoy'));
+    }
+
+    public function test_criterio_67_con_variables_admin_en_5_el_administrador_recibe_429_en_el_intento_6_de_la_hora_y_el_jugador_no_cambia(): void
+    {
+        $this->conVariables(['ASISTENTE_TOPE_ADMIN_HORA' => '5', 'ASISTENTE_TOPE_ADMIN_DIA' => '5']);
+        Sleep::fake();
+        $admin = $this->administradorConsentido();
+        $jugador = $this->jugadorConsentido();
+
+        for ($i = 0; $i < 5; $i++) {
+            $this->assertSame(502, $this->pregunta($admin, 'http500')->getStatusCode(), "Intento {$i} del administrador");
+        }
+        $this->afirmar429($this->pregunta($admin), 'limite_cuenta_hora');
+
+        // El jugador sigue con 20 por hora: 19 intentos sembrados y el 20 pasa, el 21 no.
+        $this->sembrar(19, ['usuario_id' => $jugador->id, 'estado' => 'error', 'creada_en' => fn (int $i) => now()->subSeconds($i + 1)]);
+        $this->assertSame(200, $this->pregunta($jugador)->getStatusCode(), 'El intento 20 del jugador pasa');
+        $this->afirmar429($this->pregunta($jugador), 'limite_cuenta_hora');
+    }
+
+    public function test_criterio_67_con_variables_admin_en_5_el_administrador_recibe_429_en_la_respondida_6_del_dia_con_N_5_y_el_jugador_sigue_con_10(): void
+    {
+        $this->conVariables(['ASISTENTE_TOPE_ADMIN_HORA' => '5', 'ASISTENTE_TOPE_ADMIN_DIA' => '5']);
+        $admin = $this->administradorConsentido();
+        $jugador = $this->jugadorConsentido();
+        $this->sembrar(5, ['usuario_id' => $admin->id, 'creada_en' => fn (int $i) => now()->subHours($i + 1)]);
+        $this->sembrar(9, ['usuario_id' => $jugador->id, 'creada_en' => fn (int $i) => now()->subHours($i + 1)]);
+
+        $this->afirmar429($this->pregunta($admin), 'limite_cuenta_dia', self::mensajeLimiteDia(5));
+        $respuesta = $this->pregunta($jugador);
+        $respuesta->assertOk();
+        $this->assertSame(0, $respuesta->json('restantes_hoy'), 'El jugador conserva su tope de 10');
+    }
+
+    public function test_criterio_67_con_variables_de_la_cuenta_en_5_el_jugador_baja_a_5_por_hora_y_el_administrador_sigue_con_60(): void
+    {
+        $this->conVariables(['ASISTENTE_TOPE_CUENTA_HORA' => '5', 'ASISTENTE_TOPE_CUENTA_DIA' => '5']);
+        Sleep::fake();
+        $jugador = $this->jugadorConsentido();
+        $admin = $this->administradorConsentido();
+
+        for ($i = 0; $i < 5; $i++) {
+            $this->assertSame(502, $this->pregunta($jugador, 'http500')->getStatusCode());
+        }
+        $this->afirmar429($this->pregunta($jugador), 'limite_cuenta_hora');
+
+        for ($i = 0; $i < 12; $i++) {
+            $respuesta = $this->pregunta($admin);
+            $respuesta->assertOk();
+            $this->assertSame(59 - $i, $respuesta->json('restantes_hoy'), 'El administrador sigue con 60');
+        }
+    }
+
+    public function test_criterio_67_con_variables_de_la_cuenta_en_5_el_jugador_baja_a_5_por_dia_con_N_5_y_el_administrador_sigue_con_60(): void
+    {
+        $this->conVariables(['ASISTENTE_TOPE_CUENTA_HORA' => '5', 'ASISTENTE_TOPE_CUENTA_DIA' => '5']);
+        $jugador = $this->jugadorConsentido();
+        $admin = $this->administradorConsentido();
+        $this->sembrar(5, ['usuario_id' => $jugador->id, 'creada_en' => fn (int $i) => now()->subHours($i + 1)]);
+        $this->sembrar(5, ['usuario_id' => $admin->id, 'creada_en' => fn (int $i) => now()->subHours($i + 1)]);
+
+        $this->afirmar429($this->pregunta($jugador), 'limite_cuenta_dia', self::mensajeLimiteDia(5));
+        $respuesta = $this->pregunta($admin);
+        $respuesta->assertOk();
+        $this->assertSame(54, $respuesta->json('restantes_hoy'), '5 sembradas + esta: 6 de 60');
+    }
+
+    /**
+     * @return array<string, array{0: string, 1: string, 2: int}>
+     */
+    public static function variablesDelAdministradorFueraDeRango(): array
+    {
+        return [
+            'hora mayor que 60 se limita a 60' => ['ASISTENTE_TOPE_ADMIN_HORA', '500', 60],
+            'hora negativa equivale a 0' => ['ASISTENTE_TOPE_ADMIN_HORA', '-1', 0],
+            'hora no entera equivale a 0' => ['ASISTENTE_TOPE_ADMIN_HORA', 'abc', 0],
+            'dia mayor que 60 se limita a 60' => ['ASISTENTE_TOPE_ADMIN_DIA', '500', 60],
+            'dia negativo equivale a 0' => ['ASISTENTE_TOPE_ADMIN_DIA', '-1', 0],
+            'dia no entero equivale a 0' => ['ASISTENTE_TOPE_ADMIN_DIA', '2.5', 0],
+        ];
+    }
+
+    #[DataProvider('variablesDelAdministradorFueraDeRango')]
+    public function test_criterio_67_las_variables_del_administrador_solo_bajan_el_tope_nunca_lo_suben_y_un_valor_invalido_vale_0(string $variable, string $valor, int $efectivo): void
+    {
+        $this->conVariables([$variable => $valor]);
+        $admin = $this->administradorConsentido();
+        $esHora = $variable === 'ASISTENTE_TOPE_ADMIN_HORA';
+        $codigo = $esHora ? 'limite_cuenta_hora' : 'limite_cuenta_dia';
+        if ($efectivo === 60) {
+            $this->sembrar(60, $esHora
+                ? ['usuario_id' => $admin->id, 'estado' => 'error', 'creada_en' => fn (int $i) => now()->subSeconds($i + 1)]
+                : ['usuario_id' => $admin->id, 'creada_en' => fn (int $i) => now()->subHours(1 + intdiv($i, 30))->subMinutes($i % 30)]);
+        }
+
+        $respuesta = $this->pregunta($admin);
+
+        $this->afirmar429($respuesta, $codigo, $esHora ? null : self::mensajeLimiteDia($efectivo));
+        $this->assertSame($efectivo === 60 ? 60 : 0, ConsultaAsistente::query()->count());
+    }
+
+    public function test_criterio_68_con_tope_del_sitio_en_8_cinco_del_administrador_y_tres_del_jugador_llegan_al_simulado_la_novena_da_429_limite_sitio_dia_y_restantes_hoy_nunca_es_null(): void
     {
         $this->conVariables(['ASISTENTE_TOPE_SITIO_DIA' => '8']);
+        Sleep::fake();
         $admin = $this->administradorConsentido();
         $jugador = $this->jugadorConsentido();
         $otro = $this->jugadorConsentido();
 
         for ($i = 0; $i < 5; $i++) {
-            $this->assertSame(200, $this->pregunta($admin)->getStatusCode());
+            $respuesta = $this->pregunta($admin);
+            $respuesta->assertOk();
+            $restantes = $respuesta->json('restantes_hoy');
+            $this->assertIsInt($restantes, 'restantes_hoy del administrador es un entero');
+            $this->assertSame(59 - $i, $restantes);
+            $this->assertCount(1, $this->llamadas);
         }
-        for ($i = 0; $i < 3; $i++) {
-            $this->assertSame(200, $this->pregunta($i % 2 === 0 ? $jugador : $otro)->getStatusCode());
+        foreach (['cita', 'http500', 'no_se'] as $i => $tipo) {
+            $respuesta = $this->pregunta($i % 2 === 0 ? $jugador : $otro, $tipo);
+            $this->assertSame(self::HTTP_DE_SIMULACION[$tipo], $respuesta->getStatusCode(), "Llamada de jugador {$tipo}");
+            $this->assertCount(1, $this->llamadas, 'Llega al simulado');
         }
         $this->assertSame(8, $this->conteo()['llamadas'], '8 llamadas de todas las cuentas');
 

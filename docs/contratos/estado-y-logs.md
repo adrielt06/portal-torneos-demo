@@ -166,7 +166,8 @@ Lista para esta versión, reunida de los tres contratos. Las claves se cargan di
 | `ASISTENTE_HABILITADO` *(aprobado el 2 de diciembre de 2026)* | Interruptor del despliegue del asistente | No | `false` hasta autorización |
 | `ASISTENTE_CONSENTIMIENTO_VERSION` *(aprobado el 2 de diciembre de 2026)* | Versión del consentimiento | No | `v1` |
 | `ASISTENTE_MODO_MODELO` *(aprobado el 2 de diciembre de 2026)* | Modo del modelo (`C`, `B` o `A`) para las cuentas que no son administrador | No | `C` |
-| `ASISTENTE_TOPE_CUENTA_HORA`, `ASISTENTE_TOPE_CUENTA_DIA`, `ASISTENTE_TOPE_SITIO_DIA`, `ASISTENTE_TOPE_SITIO_MES` *(aprobado el 2 de diciembre de 2026)* | Solo pueden bajar los topes (20, 10, 100 y 1.000) | No | Sin definir |
+| `ASISTENTE_TOPE_CUENTA_HORA`, `ASISTENTE_TOPE_CUENTA_DIA`, `ASISTENTE_TOPE_SITIO_DIA`, `ASISTENTE_TOPE_SITIO_MES` *(aprobado el 2 de diciembre de 2026)* | Solo pueden bajar los topes. `ASISTENTE_TOPE_CUENTA_*` aplican solo al jugador (20 y 10); los del sitio (100 y 1.000) | No | Sin definir |
+| `ASISTENTE_TOPE_ADMIN_HORA`, `ASISTENTE_TOPE_ADMIN_DIA` *(D-079, propuesta del 3 de diciembre de 2026)* | Solo pueden bajar los topes de la cuenta administrador (60 por hora y 60 por día); no cambian los del jugador | No | Sin definir (valen 60 y 60) |
 | `ASISTENTE_FILTRO_INYECCION` *(aprobado el 3 de diciembre de 2026, `asistente-proteccion.md`, sección 5; D-076)* | `activo` o `apagado`: la categoría `instrucciones` del filtro de entrada. Se apaga solo durante la evaluación del modelo, con permiso de Adriel | No | `activo` |
 | `ASISTENTE_DISYUNTOR_FALLAS` *(aprobado el 3 de diciembre de 2026)* | Fallas seguidas que abren el disyuntor (1 a 10) | No | `3` |
 | `ASISTENTE_DISYUNTOR_VENTANA_SEGUNDOS` *(aprobado el 3 de diciembre de 2026)* | Ventana de la racha de fallas (60 a 3.600) | No | `600` |

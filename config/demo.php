@@ -61,6 +61,8 @@ return [
         'topes' => [
             'cuenta_hora' => env('ASISTENTE_TOPE_CUENTA_HORA'),
             'cuenta_dia' => env('ASISTENTE_TOPE_CUENTA_DIA'),
+            'admin_hora' => env('ASISTENTE_TOPE_ADMIN_HORA'),
+            'admin_dia' => env('ASISTENTE_TOPE_ADMIN_DIA'),
             'sitio_dia' => env('ASISTENTE_TOPE_SITIO_DIA'),
             'sitio_mes' => env('ASISTENTE_TOPE_SITIO_MES'),
         ],

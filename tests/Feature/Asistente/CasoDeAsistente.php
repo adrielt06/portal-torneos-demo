@@ -84,7 +84,13 @@ abstract class CasoDeAsistente extends TestCase
 
     protected const MSG_LIMITE_DIA = 'Ya recibiste tus 10 respuestas de hoy. Se renuevan a las 21:00 (hora de Argentina).';
 
-    protected const MSG_LIMITE_SITIO_DIA = 'El asistente alcanzó su límite de hoy para todo el sitio. Vuelve a las 21:00 (hora de Argentina). Podés leer el reglamento.';
+    /** Texto de limite_cuenta_dia con el tope efectivo N de la cuenta (D-079): 10 jugador, 60 administrador por defecto. */
+    protected static function mensajeLimiteDia(int $n): string
+    {
+        return "Ya recibiste tus {$n} respuestas de hoy. Se renuevan a las 21:00 (hora de Argentina).";
+    }
+
+    protected const MSG_LIMITE_SITIO_DIA ='El asistente alcanzó su límite de hoy para todo el sitio. Vuelve a las 21:00 (hora de Argentina). Podés leer el reglamento.';
 
     protected const MSG_LIMITE_SITIO_MES = 'El asistente alcanzó su límite de este mes. Vuelve el primer día del mes próximo. Podés leer el reglamento.';
 
@@ -108,6 +114,8 @@ abstract class CasoDeAsistente extends TestCase
         'ASISTENTE_MODO_MODELO' => null,
         'ASISTENTE_TOPE_CUENTA_HORA' => '20',
         'ASISTENTE_TOPE_CUENTA_DIA' => '10',
+        'ASISTENTE_TOPE_ADMIN_HORA' => '60',
+        'ASISTENTE_TOPE_ADMIN_DIA' => '60',
         'ASISTENTE_TOPE_SITIO_DIA' => '100',
         'ASISTENTE_TOPE_SITIO_MES' => '1000',
         'WORKERS_AI_ACCOUNT_ID' => 'cuenta-ficticia',

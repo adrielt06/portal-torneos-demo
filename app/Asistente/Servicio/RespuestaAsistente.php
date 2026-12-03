@@ -88,13 +88,13 @@ final class RespuestaAsistente
      *
      * @return array{0: string, 1: string}
      */
-    public static function limite(string $codigo, int $segundos): array
+    public static function limite(string $codigo, int $segundos, bool $esAdministrador = false): array
     {
         $minutos = max(1, (int) ceil($segundos / 60));
 
         return [$codigo, match ($codigo) {
             'limite_cuenta_hora' => "Hiciste demasiados intentos en esta hora (se cuentan también los que fallaron). Probá de nuevo en {$minutos} minutos.",
-            'limite_cuenta_dia' => 'Ya recibiste tus '.ConfigAsistente::topeCuentaDia().' respuestas de hoy. Se renuevan a las 21:00 (hora de Argentina).',
+            'limite_cuenta_dia' => 'Ya recibiste tus '.ConfigAsistente::topeCuentaDia($esAdministrador).' respuestas de hoy. Se renuevan a las 21:00 (hora de Argentina).',
             'limite_sitio_dia' => 'El asistente alcanzó su límite de hoy para todo el sitio. Vuelve a las 21:00 (hora de Argentina). Podés leer el reglamento.',
             default => 'El asistente alcanzó su límite de este mes. Vuelve el primer día del mes próximo. Podés leer el reglamento.',
         }];
@@ -105,7 +105,7 @@ final class RespuestaAsistente
      * El texto literal de cada cita sale de los artículos de la base, nunca de lo que devolvió el modelo.
      *
      * @param  iterable<\App\Models\Articulo>  $articulos  Artículos del reglamento de la fila.
-     * @param  int|null  $restantesHoy  Respondidas que le quedan hoy a la cuenta; null para administrador.
+     * @param  int|null  $restantesHoy  Respondidas que le quedan hoy a la cuenta (también para administrador).
      */
     public static function desdeFila(
         ConsultaAsistente $fila,

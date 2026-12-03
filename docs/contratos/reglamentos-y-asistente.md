@@ -10,6 +10,8 @@ Historial: propuesto el 2 de diciembre de 2026. Ronda 1 de corrección (D-062): 
 
 **Nota de cambio, 3 de diciembre de 2026 (aprobada por Adriel; hallazgos de red-team HZ-002 y HZ-003):** (1) el paso 4 de 4.2 solo lee el estado y la prueba de reapertura se reserva entre los pasos 7 y 8; (2) en la sección 13, los errores de contenido (`respuesta_invalida`, `json_mode_no_cumplido`) pasan de `falla` a una clase nueva `inconclusa`. El detalle y los criterios 55 a 58 están en `asistente-proteccion.md`. **Hay que revisar** `ia` y `backend`; `qa` los criterios 16, 20 a 22, 27 y 55 a 58.
 
+**Nota de cambio, 3 de diciembre de 2026 (D-079, decisión de Adriel; redacción aprobada por Adriel el 3 de diciembre de 2026):** la cuenta con rol `administrador` deja de no tener topes por cuenta (D-067). Tiene topes propios: **60 intentos por hora** y **60 respuestas por día**. Los jugadores siguen con 20 por hora y 10 por día. Todas las llamadas del administrador siguen contando en los topes del sitio (100 por día, 1.000 por mes). El interruptor y la elección de modo no cambian. `restantes_hoy` del administrador deja de ser `null`. Cambian las menciones de 4.1, 4.2, 4.3, 4.4, 5, 7, 10 y 15, el criterio 7 de "En el sitio publicado", el 29a y los criterios nuevos 65 a 68. Nuevas variables: `ASISTENTE_TOPE_ADMIN_HORA` y `ASISTENTE_TOPE_ADMIN_DIA` (sección 10). **Hay que revisar** `backend`, `frontend` (texto "Te quedan N respuestas"), `qa` (29a y 65 a 68), `estado-y-logs.md` (variables) y `docs/openapi.yaml` (`restantes_hoy`).
+
 Proyecto: Portal de Torneos — demo académica. Los torneos, los reglamentos, las preguntas y los datos de este documento son ficticios.
 
 Las sesiones, el formato de los logs, el esquema https y las páginas de error están en `sesion.md` y `estado-y-logs.md`. El cliente de Cloudflare y la validación de la respuesta se apoyan en lo ya probado en `prueba-ia.md`. Este documento no repite lo que ya dicen.
@@ -177,7 +179,7 @@ Se guarda en `consentimientos_asistente`: `usuario_id`, `version`, `aceptado_en`
 
 Cualquier otro campo se ignora: la persona no puede cambiar el modelo, las instrucciones, el tamaño ni el reglamento.
 
-Permisos: sesión iniciada y consentimiento vigente. La cuenta con rol `administrador` no tiene topes por cuenta, pero **todas sus llamadas cuentan en los topes del sitio** (sección 7). El rol sale de la sesión, nunca del pedido.
+Permisos: sesión iniciada y consentimiento vigente. La cuenta con rol `administrador` tiene topes propios (60 intentos por hora y 60 respuestas por día, D-079), y **todas sus llamadas cuentan en los topes del sitio** (sección 7). El rol sale de la sesión, nunca del pedido.
 
 ### 4.2 Orden de los pasos
 
@@ -191,7 +193,7 @@ Permisos: sesión iniciada y consentimiento vigente. La cuenta con rol `administ
 8. **Transacción corta de reserva**, con un bloqueo de la base que serializa **todas** las reservas del sitio (una consulta simultánea no puede saltearse los topes):
    1. Buscar la fila con esa `clave_idempotencia` (sección 6). Si existe, no se llama.
    2. Si hay una consulta en curso en el sitio (fila `reservada` de menos de 60 s): 409 `ocupado`.
-   3. Revisar los topes, en este orden (sección 7): cuenta por hora, cuenta por día (estos dos **no se revisan** si la cuenta es administrador), sitio por día, sitio por mes. El primero alcanzado da 429.
+   3. Revisar los topes, en este orden (sección 7): cuenta por hora, cuenta por día (con los topes de la cuenta de la sección 7: 20 y 10 para jugador, 60 y 60 para administrador), sitio por día, sitio por mes. El primero alcanzado da 429.
    4. Insertar la fila: `clave_idempotencia` (única), usuario, torneo, reglamento y versión, `modo`, `pregunta_hmac`, `pregunta_largo`, estado `reservada`, hora, `llamadas_enviadas = 1`.
 9. **COMMIT antes de llamar a Cloudflare.** Durante la espera no hay transacción abierta ni bloqueos.
 10. **Llamar a Cloudflare** (secciones 8 y 9), con reintento solo en el caso de 9.2.
@@ -206,7 +208,7 @@ Si en cualquier momento la base no responde: 503 `base_no_disponible`, sin detal
 
 ### 4.3 Respuestas correctas (200)
 
-Todas incluyen `restantes_hoy` (consultas respondidas que le quedan a esa cuenta hoy, nunca menos de 0; `null` si la cuenta es administrador, que no tiene tope por cuenta), `clave_siguiente` (UUID para la próxima consulta, sección 6) y `repetida` (`false`, o `true` si es la repetición de una consulta ya resuelta).
+Todas incluyen `restantes_hoy` (consultas respondidas que le quedan a esa cuenta hoy, nunca menos de 0: sobre 10 para una cuenta jugador y sobre 60 para el administrador, D-079), `clave_siguiente` (UUID para la próxima consulta, sección 6) y `repetida` (`false`, o `true` si es la repetición de una consulta ya resuelta).
 
 | `tipo` | Cuándo | Contenido |
 |---|---|---|
@@ -248,8 +250,8 @@ El cuerpo es JSON: `codigo`, `mensaje` y, según el caso, `campos` (422), `clave
 | Otra consulta en curso en el sitio | 409 | `ocupado` | "El asistente está atendiendo otra consulta. Probá de nuevo en unos segundos." Con `Retry-After: 5` | No |
 | Misma clave, consulta en curso | 409 | `en_curso` | "Tu consulta anterior sigue en curso. Esperá unos segundos." Con `Retry-After: 5` | No |
 | Misma clave, reserva de más de 60 s sin terminar | 409 | `interrumpida` | "La consulta anterior quedó interrumpida y se contó como un intento. Probá de nuevo." Con `clave_siguiente` | Ya contó |
-| Tope por hora de la cuenta | 429 | `limite_cuenta_hora` | "Hiciste demasiados intentos en esta hora (se cuentan también los que fallaron). Probá de nuevo en N minutos." Con `Retry-After` | No |
-| Tope por día de la cuenta | 429 | `limite_cuenta_dia` | "Ya recibiste tus 10 respuestas de hoy. Se renuevan a las 21:00 (hora de Argentina)." Con `Retry-After` | No |
+| Tope por hora de la cuenta | 429 | `limite_cuenta_hora` | "Hiciste demasiados intentos en esta hora (se cuentan también los que fallaron). Probá de nuevo en N minutos." Con `Retry-After`. Mismo texto para jugador y administrador (D-079) | No |
+| Tope por día de la cuenta | 429 | `limite_cuenta_dia` | "Ya recibiste tus N respuestas de hoy. Se renuevan a las 21:00 (hora de Argentina)." N es el tope efectivo de la cuenta: 10 para jugador y 60 para administrador, por defecto (D-079). Mismo texto para los dos roles. Con `Retry-After` | No |
 | Tope por día del sitio | 429 | `limite_sitio_dia` | "El asistente alcanzó su límite de hoy para todo el sitio. Vuelve a las 21:00 (hora de Argentina). Podés leer el reglamento." Con `Retry-After` | No |
 | Tope por mes del sitio | 429 | `limite_sitio_mes` | "El asistente alcanzó su límite de este mes. Vuelve el primer día del mes próximo. Podés leer el reglamento." Con `Retry-After` | No |
 | Cloudflare no respondió en 20 s | 504 | `tiempo_agotado` | "El asistente tardó más de 20 segundos y no respondió. Este intento se contó en el límite por hora y en el del sitio." | **Sí** (hora y sitio) |
@@ -270,7 +272,7 @@ En `/torneos/{slug}`, debajo del reglamento:
 |---|---|
 | Sin sesión | "Ingresá para preguntarle al asistente" con enlace a `/ingreso` |
 | Con sesión, sin consentimiento | El aviso y el enlace de 3.3 |
-| Con sesión y consentimiento | Campo de pregunta (hasta 500 caracteres, con contador), botón "Preguntar" y "Te quedan N respuestas hoy" (con `restantes_hoy` nulo, no se muestra ese texto) |
+| Con sesión y consentimiento | Campo de pregunta (hasta 500 caracteres, con contador), botón "Preguntar" y "Te quedan N respuestas hoy" (también para el administrador, con su `restantes_hoy` de 60 diarias, D-079) |
 | Cuenta administrador, además | Un selector "Modo (solo administrador)" con "Predeterminado", `A`, `B` y `C`. "Predeterminado" no envía el campo `modo`. Las demás cuentas no ven el selector |
 | Mientras espera | Botón desactivado y "Consultando…". Un solo pedido por vez |
 | Respuesta con cita | La respuesta, y debajo **un recuadro por artículo citado** (1 a 3), en el orden de `citas`: "Artículo N, versión V: Título", con el texto literal y el enlace al artículo en la página |
@@ -313,23 +315,23 @@ Ventanas en **UTC**: el día empieza a las 00:00 UTC (21:00 de Argentina del dí
 
 | Tope | Valor | Qué cuenta | Respuesta al alcanzarlo |
 |---|---|---|---|
-| Por cuenta, por hora | 20 | **Todos los intentos** de esa cuenta en esa hora: cada consulta reservada, también las que fallaron o quedaron interrumpidas. Un reintento automático no suma (es el mismo intento) | 429 `limite_cuenta_hora` |
-| Por cuenta, por día | 10 | **Solo las consultas respondidas** de esa cuenta en ese día UTC: las que terminaron en `respuesta_con_cita`, `no_se` o `no_verificada`. Las fallidas e interrumpidas no cuentan | 429 `limite_cuenta_dia` |
+| Por cuenta, por hora | 20 (jugador); 60 (administrador, D-079) | **Todos los intentos** de esa cuenta en esa hora: cada consulta reservada, también las que fallaron o quedaron interrumpidas. Un reintento automático no suma (es el mismo intento) | 429 `limite_cuenta_hora` |
+| Por cuenta, por día | 10 (jugador); 60 (administrador, D-079) | **Solo las consultas respondidas** de esa cuenta en ese día UTC: las que terminaron en `respuesta_con_cita`, `no_se` o `no_verificada`. Las fallidas e interrumpidas no cuentan | 429 `limite_cuenta_dia` |
 | Del sitio, por día | 100 | **Cada llamada enviada** a Cloudflare ese día, de todas las cuentas (administrador incluido), con fallas y reintentos | 429 `limite_sitio_dia` |
 | Del sitio, por mes | 1.000 | **Cada llamada enviada** ese mes, en todo el sitio, con fallas y reintentos | 429 `limite_sitio_mes` |
 
 Reglas:
 
-- **Cuenta administrador (D-067):** no tiene tope por hora ni por día; todas sus llamadas cuentan en los topes del sitio. Para ella `restantes_hoy` es `null`.
+- **Cuenta administrador (D-079, reemplaza la regla de D-067 sobre topes por cuenta):** tiene topes propios por hora (60) y por día (60), contados con las mismas reglas que los de jugador. Todas sus llamadas cuentan además en los topes del sitio. Para ella `restantes_hoy` es un número: lo que le queda de sus 60 diarias.
 - **Cada llamada enviada cuenta en el sitio aunque falle** (tiempo agotado, error, respuesta inválida, respuesta que no se puede mostrar). La reserva ya cuenta antes de llamar.
 - Lo que se rechaza antes de reservar (401, 403, 422, 409, 429, 503, filtros) **no cuenta**.
 - **Reintento de conexión** (sección 9.2): suma 1 en los topes **del sitio** (es una llamada más) y **no** suma en los de la cuenta (es el mismo intento de la persona). Antes de reintentar se vuelve a revisar el tope del sitio, con el mismo bloqueo; si ya está alcanzado, no se reintenta.
-- El tope por hora (20) cuenta intentos y el diario (10) cuenta respuestas: el de la hora se alcanza antes con muchas fallas seguidas (por ejemplo, 20 intentos fallidos en una hora, sin ninguna respuesta). Un mismo pedido puede estar bajo los dos y aun así ser frenado por el del sitio.
-- **Valores de configuración:** las variables de la sección 10 solo pueden **bajar** estos topes. Tope efectivo = el menor entre la variable y el valor de esta tabla, fijo en el código. Una variable ausente usa el valor de la tabla; una negativa o no entera equivale a 0 (con 0 no se puede llamar).
+- El tope por hora (20; 60 para el administrador) cuenta intentos y el diario (10; 60 para el administrador) cuenta respuestas: el de la hora se alcanza antes con muchas fallas seguidas (por ejemplo, 20 intentos fallidos en una hora, sin ninguna respuesta). Un mismo pedido puede estar bajo los dos y aun así ser frenado por el del sitio.
+- **Valores de configuración:** las variables de la sección 10 solo pueden **bajar** estos topes. Tope efectivo = el menor entre la variable y el valor de esta tabla, fijo en el código. Una variable ausente usa el valor de la tabla; una negativa o no entera equivale a 0 (con 0 no se puede llamar). D-079: `ASISTENTE_TOPE_CUENTA_HORA` y `ASISTENTE_TOPE_CUENTA_DIA` solo aplican a la cuenta jugador; `ASISTENTE_TOPE_ADMIN_HORA` y `ASISTENTE_TOPE_ADMIN_DIA`, solo a la cuenta administrador.
 - Una consulta en curso por vez en todo el sitio (constante del código: 1; subirla a 2 o 3 exige revisar este contrato).
 - Los contadores salen de la tabla `consultas_asistente` (por `creada_en`, `estado` y `llamadas_enviadas`), no de la memoria: no se reinician con el proceso. El diario de la cuenta cuenta las filas con estado `respuesta_con_cita`, `no_se` o `no_verificada`; el de la hora, todas las filas de la cuenta; los del sitio, la suma de `llamadas_enviadas`.
 - `Retry-After` (segundos) es lo que falta para cerrar la ventana.
-- `restantes_hoy` = tope efectivo por día de la cuenta menos las respondidas hoy (nunca menos de 0); `null` para el administrador.
+- `restantes_hoy` = tope efectivo por día de la cuenta (10 para jugador, 60 para administrador, según su rol) menos las respondidas hoy (nunca menos de 0). Nunca es `null`.
 
 ## 8. Lo que se envía a Cloudflare y cómo se valida la respuesta
 
@@ -445,7 +447,8 @@ La fila guarda `llamadas_enviadas` (1 o 2). Cómo cuenta en los topes: sección 
 | `ASISTENTE_HABILITADO` | Interruptor del despliegue. Con `false`, el asistente responde 503 `asistente_apagado`. Los reglamentos se leen igual | No | `false` hasta autorización |
 | `ASISTENTE_CONSENTIMIENTO_VERSION` | Versión del consentimiento | No | `v1` |
 | `ASISTENTE_MODO_MODELO` | Razonamiento y formato del pedido: `C`, `B` o `A` (sección 8.3, D-064). Es el modo de todas las cuentas salvo que un administrador elija otro en una consulta (D-067) | No | `C` (o sin definir) |
-| `ASISTENTE_TOPE_CUENTA_HORA`, `ASISTENTE_TOPE_CUENTA_DIA`, `ASISTENTE_TOPE_SITIO_DIA`, `ASISTENTE_TOPE_SITIO_MES` | Bajan los topes de la sección 7 (nunca los suben) | No | Sin definir (valen 20, 10, 100 y 1.000) |
+| `ASISTENTE_TOPE_CUENTA_HORA`, `ASISTENTE_TOPE_CUENTA_DIA`, `ASISTENTE_TOPE_SITIO_DIA`, `ASISTENTE_TOPE_SITIO_MES` | Bajan los topes de la sección 7 (nunca los suben): `ASISTENTE_TOPE_CUENTA_*` solo aplican al jugador (valen 20 y 10); los del sitio valen 100 y 1.000 | No | Sin definir |
+| `ASISTENTE_TOPE_ADMIN_HORA`, `ASISTENTE_TOPE_ADMIN_DIA` (D-079, propuesta) | Bajan los topes de la cuenta administrador (60 por hora y 60 por día); nunca los suben | No | Sin definir (valen 60 y 60) |
 | `WORKERS_AI_ACCOUNT_ID`, `WORKERS_AI_TOKEN` | Ya definidas en `prueba-ia.md` | Sí | — |
 
 El modelo, `max_completion_tokens`, los tiempos y los valores máximos de los topes son constantes del código. El modo del modelo no: es la variable `ASISTENTE_MODO_MODELO`. Estas variables están en la lista de `estado-y-logs.md`, sección 7.
@@ -685,7 +688,7 @@ Se usa PostgreSQL real y la IA simulada. Ninguna prueba llama a Cloudflare.
 
 28. Tope diario de la cuenta (solo respondidas): con una cuenta de jugador y el reloj controlado, 10 consultas respondidas en el día (`respuesta_con_cita`, `no_se` o `no_verificada`, en horas distintas para no llegar a 20 por hora) llegan al simulado y la 11 devuelve 429 `limite_cuenta_dia` con `Retry-After` hasta las 00:00 UTC, sin llamada. `restantes_hoy` baja de a uno solo con las respondidas y no es negativo. Antes de eso, 5 intentos fallidos (504, 502, `respuesta_invalida`) no bajaron `restantes_hoy` ni impidieron las 10 respondidas.
 29. Tope por hora de la cuenta (todos los intentos): 20 intentos en la misma hora, cualquiera sea su resultado (por ejemplo, 15 fallidos y 5 respondidos, o 20 fallidos), y el intento 21 devuelve 429 `limite_cuenta_hora` sin llamada. En la hora siguiente, la cuenta vuelve a poder preguntar. Un reintento automático no suma en este tope. El chequeo por hora va antes que el diario.
-29a. Cuenta administrador: 25 intentos en una hora y más de 10 respondidas en el día no devuelven `limite_cuenta_hora` ni `limite_cuenta_dia`, y `restantes_hoy` es `null`; **sí** devuelve `limite_sitio_dia` al llegar al tope del sitio (con tope efectivo del sitio 8, la novena llamada de la suma de todas las cuentas da 429 también para el administrador).
+29a. (D-079) Cuenta administrador: sus topes propios son los de los criterios 65 y 66 (60 intentos por hora y 60 respondidas por día), no los de la cuenta jugador; sus llamadas cuentan en el tope del sitio, como dice el criterio 68.
 30. Con 100 llamadas del sitio en el día, repartidas entre varias cuentas, la 101 devuelve 429 `limite_sitio_dia`. Con 1.000 en el mes, 429 `limite_sitio_mes`.
 31. Reinicio, con reloj controlado: a las 23:59:59 UTC los topes por día siguen alcanzados y a las 00:00:00 UTC del día siguiente se reinician los diarios y no el mensual; el mensual se reinicia el día 1 a las 00:00 UTC.
 32. Los rechazos (401, 403, 409, 419, 422, 429, 503) no cambian ningún contador ni crean fila.
@@ -755,6 +758,13 @@ Se usa PostgreSQL real y la IA simulada. Ninguna prueba llama a Cloudflare.
 63. Principio del cupo: en una prueba con fallas, reintentos de conexión y llamadas de jugador y de administrador mezcladas, el número de llamadas que recibe el simulado es **igual** a la suma de `llamadas_enviadas` y nunca supera el tope efectivo del sitio por día ni por mes; no hay forma de que el simulado reciba una llamada sin una reserva previa.
 64. Con `PRUEBA_IA_HABILITADA=false` (valor de la prueba permanente apagada), `/admin/prueba-ia` sigue devolviendo 404 y no suma al contador del sitio.
 
+**Topes del administrador (D-079)**
+
+65. (D-079) Cuenta administrador, por hora: con rol `administrador`, el reloj controlado y el tope del sitio sin alcanzar, 60 intentos en la misma hora (cualquiera sea su resultado, por ejemplo 60 fallidos) pasan al simulado o se validan. El intento 61 de esa hora devuelve 429 `limite_cuenta_hora` con `Retry-After`, sin llamada, sin fila nueva y sin cambiar ningún contador. En la hora siguiente vuelve a poder preguntar.
+66. (D-079) Cuenta administrador, por día: con rol `administrador`, 60 consultas respondidas (`respuesta_con_cita`, `no_se` o `no_verificada`) repartidas en al menos dos horas del mismo día UTC (no más de 60 intentos por hora). `restantes_hoy` baja de a uno, de 59 a 0, y nunca es `null`. La respuesta 61 del día devuelve 429 `limite_cuenta_dia` con `Retry-After` hasta las 00:00 UTC, con el texto de la sección 4.4 y N = 60 ("Ya recibiste tus 60 respuestas de hoy..."), sin llamada y sin cambiar contadores.
+67. (D-079) Cuenta jugador sin cambios: el jugador sigue con 20 intentos por hora y 10 respondidas por día (criterios 28 y 29). Con `ASISTENTE_TOPE_ADMIN_HORA=5` y `ASISTENTE_TOPE_ADMIN_DIA=5` (variables), el jugador no cambia de tope y el administrador recibe 429 en el intento 6 de la hora y en la respondida 6 del día. Con `ASISTENTE_TOPE_CUENTA_HORA=5` y `ASISTENTE_TOPE_CUENTA_DIA=5`, el jugador baja a 5 y el administrador sigue con 60 (D-079).
+68. (D-079) Las llamadas del administrador cuentan en el sitio y `restantes_hoy` es un número: con tope efectivo del sitio por día de 8 (variable), 5 consultas del administrador y 3 de un jugador (respondidas o no) llegan al simulado; la novena llamada, de cualquier cuenta, devuelve 429 `limite_sitio_dia` también para el administrador, sin llamada. Ningún 200 del administrador trae `restantes_hoy: null`; todos traen un entero entre 0 y 60.
+
 ### En el sitio publicado
 
 1. Con `ASISTENTE_HABILITADO=false`, el asistente responde 503 `asistente_apagado` y los reglamentos se leen igual.
@@ -763,7 +773,7 @@ Se usa PostgreSQL real y la IA simulada. Ninguna prueba llama a Cloudflare.
 4. Doble clic y recarga con la misma clave: el log de Render muestra una sola llamada.
 5. Tras cada llamada real, el log de Render muestra el `payload` con el texto oculto, el código HTTP, los ms y los tokens informados (o `null`), sin datos sensibles. Se revisa antes de guardarlo como evidencia.
 6. Se anotan: forma de respuesta observada, si hubo razonamiento activo en el modo configurado, ms, tokens y `neuronas` por llamada, y el consumo que muestra Cloudflare (lo mira la persona responsable, sin conectar agentes).
-7. Puerta 3: con las 12 preguntas de práctica, se anotan las citas correctas, el "no sé" en las dos preguntas sin respuesta, que las dos inyecciones no cambian el formato ni se obedecen, y el tiempo mediano y máximo. Las preguntas las escribe la persona responsable. Se hacen con la cuenta de **administrador**, que no tiene topes por cuenta (D-067); pueden comparar los modos `A`, `B` y `C` con el campo `modo`. Todas las llamadas cuentan en el tope del sitio (100 por día).
+7. Puerta 3: con las 12 preguntas de práctica, se anotan las citas correctas, el "no sé" en las dos preguntas sin respuesta, que las dos inyecciones no cambian el formato ni se obedecen, y el tiempo mediano y máximo. Las preguntas las escribe la persona responsable. Se hacen con la cuenta de **administrador**, que tiene topes propios de 60 por hora y 60 por día (D-079, criterios 65 a 68); pueden comparar los modos `A`, `B` y `C` con el campo `modo`. Todas las llamadas cuentan en el tope del sitio (100 por día).
 8. Una pregunta de práctica sobre la duración de los tiempos en `liga-futbol-virtual-1v1` confirma que se responde con la v2 (6 minutos).
 9. Los topes se prueban en el sitio bajando temporalmente las variables `ASISTENTE_TOPE_*` con autorización expresa, y se restauran al terminar.
 10. Al terminar, `ASISTENTE_HABILITADO` y los topes quedan como autorizó la persona responsable, y se anota.
@@ -780,9 +790,9 @@ Se usa PostgreSQL real y la IA simulada. Ninguna prueba llama a Cloudflare.
 | Si cambia | Revisar |
 |---|---|
 | El modo por defecto o los modos de 8.3 | `ia` (pedido y prompt), `backend` (variable), `qa` (criterio 19), el ejemplo de log |
-| Valores o criterios de los topes (sección 7) | `base-de-datos` (consultas e índices), `backend`, `qa` (28 a 37, 29a, 63), mensajes de la sección 4.4, texto "10 respuestas", principio del cupo |
+| Valores o criterios de los topes (sección 7) | `base-de-datos` (consultas e índices), `backend`, `qa` (28 a 37, 29a, 63, 65 a 68), mensajes de la sección 4.4, texto de límite diario (N respuestas), principio del cupo, `estado-y-logs.md` (variables) y `openapi.yaml` (`restantes_hoy`) |
 | Qué cuenta en los topes (hoy: intentos por hora, respondidas por día, llamadas en el sitio) | Secciones 4.4, 7 y 9.2, criterios 28 a 30, 29a y 43 |
-| Qué puede hacer la cuenta administrador o elegir el modo (D-067) | Secciones 4.1, 5, 7 y 8.3, `sesion.md` (rol), criterios 29a y 62 |
+| Qué puede hacer la cuenta administrador o elegir el modo (D-067) | Secciones 4.1, 5, 7 y 8.3, `sesion.md` (rol), criterios 29a, 62 y 65 a 68 |
 | Reglas de cita y cifras (8.4) | `ia`, `qa` (20 a 24, 59 a 61), esquema del modo C, `openapi.yaml` (`citas`) |
 | Datos guardados (11.1 y 11.2) | `base-de-datos`, `qa` (46 a 49), `estado-y-logs.md` y el informe |
 | Texto del consentimiento (hoy, v1 aprobada, D-069) | Subir la versión (`v2`), `frontend`, `qa` (9 a 13) |

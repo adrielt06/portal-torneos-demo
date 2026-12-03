@@ -65,10 +65,10 @@ paths:
         la transacción y recién después llama a Cloudflare (20 s de espera total en el servidor; el
         navegador espera hasta 30 s). Una consulta en curso por vez en todo el sitio.
 
-        Topes (ventanas UTC): por cuenta, 20 intentos por hora (cuentan también los fallidos) y 10
-        consultas respondidas por día; para todo el sitio, 100 llamadas por día y 1.000 por mes (cada
-        llamada enviada cuenta aunque falle, reintentos incluidos). La cuenta con rol `administrador`
-        no tiene topes por cuenta, pero sus llamadas cuentan en los del sitio. Principio: nunca debe
+        Topes (ventanas UTC): por cuenta jugador, 20 intentos por hora (cuentan también los fallidos) y
+        10 consultas respondidas por día. La cuenta con rol `administrador` tiene 60 intentos por hora y
+        60 respuestas por día (D-079). Para todo el sitio, 100 llamadas por día y 1.000 por mes (cada
+        llamada enviada cuenta aunque falle, reintentos incluidos), también las del administrador. Principio: nunca debe
         haber riesgo de superar el cupo diario del modelo.
 
         El campo `modo` del pedido solo lo usa una cuenta administrador; para las demás se ignora.
@@ -200,7 +200,7 @@ paths:
                 $ref: '#/components/schemas/Error'
               example:
                 codigo: limite_cuenta_dia
-                mensaje: Ya recibiste tus 10 respuestas de hoy. Se renuevan a las 21:00 (hora de Argentina).
+                mensaje: Ya recibiste tus 10 respuestas de hoy. Se renuevan a las 21:00 (hora de Argentina). # ejemplo de jugador; N es el tope de la cuenta (10 jugador, 60 administrador, D-079)
         '502':
           description: |
             `proveedor_error` (conexión, clave, 4xx o 5xx de Cloudflare) o `respuesta_invalida` (formato
@@ -326,9 +326,8 @@ components:
             $ref: '#/components/schemas/Cita'
         restantes_hoy:
           type: integer
-          nullable: true
           minimum: 0
-          description: Respuestas que le quedan hoy a la cuenta. `null` para el administrador (sin tope por cuenta).
+          description: Respuestas que le quedan hoy a la cuenta, nunca menos de 0. Para el administrador, de sus 60 diarias (D-079); nunca es `null`.
         clave_siguiente:
           type: string
           format: uuid
@@ -346,9 +345,8 @@ components:
           description: Texto fijo del sitio.
         restantes_hoy:
           type: integer
-          nullable: true
           minimum: 0
-          description: Respuestas que le quedan hoy a la cuenta. `null` para el administrador (sin tope por cuenta).
+          description: Respuestas que le quedan hoy a la cuenta, nunca menos de 0. Para el administrador, de sus 60 diarias (D-079); nunca es `null`.
         clave_siguiente:
           type: string
           format: uuid
@@ -366,9 +364,8 @@ components:
           description: Texto fijo del sitio. El texto del modelo no se muestra.
         restantes_hoy:
           type: integer
-          nullable: true
           minimum: 0
-          description: Respuestas que le quedan hoy a la cuenta. `null` para el administrador (sin tope por cuenta).
+          description: Respuestas que le quedan hoy a la cuenta, nunca menos de 0. Para el administrador, de sus 60 diarias (D-079); nunca es `null`.
         clave_siguiente:
           type: string
           format: uuid

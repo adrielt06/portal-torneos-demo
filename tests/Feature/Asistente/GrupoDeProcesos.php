@@ -224,6 +224,8 @@ final class GrupoDeProcesos
             'ASISTENTE_CONSENTIMIENTO_VERSION' => 'v1',
             'ASISTENTE_TOPE_CUENTA_HORA' => '20',
             'ASISTENTE_TOPE_CUENTA_DIA' => '10',
+            'ASISTENTE_TOPE_ADMIN_HORA' => '60',
+            'ASISTENTE_TOPE_ADMIN_DIA' => '60',
             'ASISTENTE_TOPE_SITIO_DIA' => '100',
             'ASISTENTE_TOPE_SITIO_MES' => '1000',
             'WORKERS_AI_ACCOUNT_ID' => 'cuenta-ficticia',

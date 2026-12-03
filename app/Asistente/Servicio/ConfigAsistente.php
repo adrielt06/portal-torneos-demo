@@ -15,6 +15,10 @@ final class ConfigAsistente
 
     public const TOPE_CUENTA_DIA = 10;
 
+    public const TOPE_ADMIN_HORA = 60;
+
+    public const TOPE_ADMIN_DIA = 60;
+
     public const TOPE_SITIO_DIA = 100;
 
     public const TOPE_SITIO_MES = 1000;
@@ -63,14 +67,20 @@ final class ConfigAsistente
         return Modo::desde($crudo);
     }
 
-    public static function topeCuentaHora(): int
+    /** Tope de intentos por hora de la cuenta: del administrador (60) o de un jugador (20). */
+    public static function topeCuentaHora(bool $esAdministrador = false): int
     {
-        return self::tope('cuenta_hora', self::TOPE_CUENTA_HORA);
+        return $esAdministrador
+            ? self::tope('admin_hora', self::TOPE_ADMIN_HORA)
+            : self::tope('cuenta_hora', self::TOPE_CUENTA_HORA);
     }
 
-    public static function topeCuentaDia(): int
+    /** Tope de respuestas por día de la cuenta: del administrador (60) o de un jugador (10). */
+    public static function topeCuentaDia(bool $esAdministrador = false): int
     {
-        return self::tope('cuenta_dia', self::TOPE_CUENTA_DIA);
+        return $esAdministrador
+            ? self::tope('admin_dia', self::TOPE_ADMIN_DIA)
+            : self::tope('cuenta_dia', self::TOPE_CUENTA_DIA);
     }
 
     public static function topeSitioDia(): int
