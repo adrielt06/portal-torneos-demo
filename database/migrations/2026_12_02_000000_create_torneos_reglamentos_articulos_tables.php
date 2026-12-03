@@ -72,7 +72,7 @@ return new class extends Migration
 
         // Los artículos nunca se modifican ni se borran (un cambio es una versión nueva).
         DB::unprepared(<<<'SQL'
-CREATE FUNCTION articulos_no_modificables() RETURNS trigger LANGUAGE plpgsql AS $$
+CREATE OR REPLACE FUNCTION articulos_no_modificables() RETURNS trigger LANGUAGE plpgsql AS $$
 BEGIN
     RAISE EXCEPTION 'Los articulos publicados no se modifican ni se borran: crear una version nueva del reglamento'
         USING ERRCODE = 'integrity_constraint_violation';
@@ -83,7 +83,7 @@ SQL);
 
         // De un reglamento solo puede cambiar "vigente" (al publicar una versión nueva). No se borra.
         DB::unprepared(<<<'SQL'
-CREATE FUNCTION reglamentos_no_modificables() RETURNS trigger LANGUAGE plpgsql AS $$
+CREATE OR REPLACE FUNCTION reglamentos_no_modificables() RETURNS trigger LANGUAGE plpgsql AS $$
 BEGIN
     IF TG_OP = 'DELETE' THEN
         RAISE EXCEPTION 'Los reglamentos publicados no se borran'
@@ -106,7 +106,7 @@ SQL);
         // (diferido), así se pueden insertar los artículos en cualquier orden dentro de ella.
         // Con unique(reglamento_id, numero) y numero >= 1, "cantidad = máximo" implica 1..N.
         DB::unprepared(<<<'SQL'
-CREATE FUNCTION articulos_consecutivos() RETURNS trigger LANGUAGE plpgsql AS $$
+CREATE OR REPLACE FUNCTION articulos_consecutivos() RETURNS trigger LANGUAGE plpgsql AS $$
 DECLARE
     total integer;
     maximo integer;
