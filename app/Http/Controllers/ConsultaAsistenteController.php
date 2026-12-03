@@ -347,10 +347,17 @@ class ConsultaAsistenteController extends Controller
         $razon = $fila['finish_reason'] ?? null;
         $fila['finish_reason'] = in_array($razon, ConsultaAsistente::FINISH_REASONS, true) ? $razon : null;
 
-        foreach (['tokens_entrada', 'tokens_salida', 'tokens_total', 'tokens_razonamiento', 'neuronas'] as $campo) {
+        foreach (['tokens_entrada', 'tokens_salida', 'tokens_total', 'tokens_razonamiento'] as $campo) {
             $valor = $fila[$campo] ?? null;
             $fila[$campo] = is_int($valor) && $valor >= 0 ? $valor : null;
         }
+
+        // Neuronas: int o float finito, >= 0 y < 100.000.000. Ya llega redondeado a 4 decimales (no se redondea de nuevo).
+        $neuronas = $fila['neuronas'] ?? null;
+        $fila['neuronas'] = (is_int($neuronas) || (is_float($neuronas) && is_finite($neuronas)))
+            && $neuronas >= 0 && $neuronas < 100000000
+            ? $neuronas
+            : null;
 
         if ($resultado->tipo === ConsultaAsistente::ESTADO_RESPUESTA_CON_CITA) {
             $texto = is_string($fila['respuesta_texto'] ?? null) ? $fila['respuesta_texto'] : '';

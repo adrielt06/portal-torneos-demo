@@ -112,7 +112,7 @@ final class ValidadorConsulta
             'tokensRazonamiento' => self::entero(
                 is_array($usage['completion_tokens_details'] ?? null) ? ($usage['completion_tokens_details']['reasoning_tokens'] ?? null) : null
             ),
-            'neuronas' => self::entero($usage['neurons'] ?? null),
+            'neuronas' => self::neuronas($usage['neurons'] ?? null),
             'estructuraRespuesta' => self::estructura($datos, $forma === 'result' ? $contenedor : null, $mensaje, $usage),
         ];
 
@@ -265,6 +265,28 @@ final class ValidadorConsulta
     private static function entero(mixed $valor): ?int
     {
         return is_int($valor) && $valor >= 0 ? $valor : null;
+    }
+
+    /**
+     * Neuronas (D-072): solo un número JSON (int o float) finito, >= 0 y < 100.000.000,
+     * redondeado una vez a 4 decimales. Texto, booleano, lista, objeto, negativo, NaN,
+     * infinito, fuera de rango o ausente dan null. Nunca se estima ni se convierte.
+     */
+    private static function neuronas(mixed $valor): ?float
+    {
+        if (! is_int($valor) && ! is_float($valor)) {
+            return null;
+        }
+
+        $numero = (float) $valor;
+        if (! is_finite($numero) || $numero < 0 || $numero >= 100000000) {
+            return null;
+        }
+
+        $redondeado = round($numero, 4);
+
+        // Un valor que al redondear llega a 100.000.000 tampoco entra en numeric(12,4).
+        return $redondeado < 100000000 ? $redondeado : null;
     }
 
     private static function decodificar(string $cuerpo): mixed

@@ -58,7 +58,7 @@ final readonly class ResultadoConsulta
         public ?int $tokensSalida = null,
         public ?int $tokensTotal = null,
         public ?int $tokensRazonamiento = null,
-        public ?int $neuronas = null,
+        public ?float $neuronas = null,
         public array $estructuraRespuesta = [],
         public int $llamadasEnviadas = 1,
         public ?string $causaLocal = null,

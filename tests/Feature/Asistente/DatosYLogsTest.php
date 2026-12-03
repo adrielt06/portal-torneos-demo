@@ -3,6 +3,7 @@
 namespace Tests\Feature\Asistente;
 
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Sleep;
 use PHPUnit\Framework\Attributes\DataProvider;
 
@@ -154,8 +155,8 @@ class DatosYLogsTest extends CasoDeAsistente
 
         return [
             'usage completo con neuronas y razonamiento' => [
-                ['prompt_tokens' => 820, 'completion_tokens' => 424, 'total_tokens' => 1244, 'neurons' => 77, 'completion_tokens_details' => ['reasoning_tokens' => 354]],
-                ['tokens_entrada' => 820, 'tokens_salida' => 424, 'tokens_total' => 1244, 'tokens_razonamiento' => 354, 'neuronas' => 77],
+                ['prompt_tokens' => 820, 'completion_tokens' => 424, 'total_tokens' => 1244, 'neurons' => 77.5, 'completion_tokens_details' => ['reasoning_tokens' => 354]],
+                ['tokens_entrada' => 820, 'tokens_salida' => 424, 'tokens_total' => 1244, 'tokens_razonamiento' => 354, 'neuronas' => 77.5],
             ],
             'usage sin neuronas ni razonamiento' => [
                 ['prompt_tokens' => 820, 'completion_tokens' => 70, 'total_tokens' => 890],
@@ -186,9 +187,106 @@ class DatosYLogsTest extends CasoDeAsistente
         $evento = $this->eventos($logs, 'asistente.consulta');
         $this->assertCount(1, $evento);
         foreach ($esperado as $campo => $valor) {
-            $this->assertSame($valor, $fila[$campo] === null ? null : (int) $fila[$campo], "Columna {$campo}");
             $this->assertArrayHasKey($campo, $evento[0], "El log trae el campo {$campo} (con null si no se informó)");
+            if ($campo === 'neuronas') {
+                // Con decimales (D-072): se compara con tolerancia, no como entero.
+                if ($valor === null) {
+                    $this->assertNull($fila[$campo]);
+                    $this->assertNull($evento[0][$campo]);
+                } else {
+                    $this->assertEqualsWithDelta($valor, (float) $fila[$campo], 0.00005, 'Columna neuronas');
+                    $this->assertTrue(is_int($evento[0][$campo]) || is_float($evento[0][$campo]), 'neuronas en el log es un número JSON');
+                    $this->assertEqualsWithDelta($valor, $evento[0][$campo], 0.00005, 'Campo neuronas del log');
+                }
+
+                continue;
+            }
+            $this->assertSame($valor, $fila[$campo] === null ? null : (int) $fila[$campo], "Columna {$campo}");
             $this->assertSame($valor, $evento[0][$campo], "Campo {$campo} del log");
+        }
+    }
+
+    /**
+     * Literal JSON de usage.neurons (null = campo ausente), neuronas esperada en la fila (texto de numeric(12,4)) y en el log.
+     * Se envía el JSON a mano porque 1e999 no se puede construir con json_encode.
+     *
+     * @return array<string, array{0: string|null, 1: string|null, 2: float|null}>
+     */
+    public static function neuronasDelContrato(): array
+    {
+        return [
+            '63 entero' => ['63', '63.0000', 63.0],
+            '63.2514 decimal' => ['63.2514', '63.2514', 63.2514],
+            '63.25149 mas de 4 decimales, redondeo a 63.2515' => ['63.25149', '63.2515', 63.2515],
+            '0' => ['0', '0.0000', 0.0],
+            'texto "63.25"' => ['"63.25"', null, null],
+            'booleano true' => ['true', null, null],
+            'negativo -1' => ['-1', null, null],
+            'negativo -0.5' => ['-0.5', null, null],
+            'infinito 1e999' => ['1e999', null, null],
+            '100000000 no entra en la columna' => ['100000000', null, null],
+            'campo ausente' => [null, null, null],
+        ];
+    }
+
+    /**
+     * @return \Closure(int): \GuzzleHttp\Promise\PromiseInterface
+     */
+    private function simuladoConNeuronas(?string $literal): \Closure
+    {
+        $usage = ['prompt_tokens' => 820, 'completion_tokens' => 70, 'total_tokens' => 890];
+        if ($literal !== null) {
+            $usage['neurons'] = '__NEURONAS__';
+        }
+        $cuerpo = str_replace('"__NEURONAS__"', (string) $literal, (string) json_encode(self::cloudflare(self::contenido(), 'result', $usage), JSON_UNESCAPED_UNICODE));
+
+        return fn (int $n) => \GuzzleHttp\Promise\Create::promiseFor(Http::response($cuerpo, 200, ['Content-Type' => 'application/json']));
+    }
+
+    #[DataProvider('neuronasDelContrato')]
+    public function test_criterio_48_neuronas_con_decimales_la_fila_y_el_log_siguen_la_tabla_del_contrato_y_el_navegador_no_las_ve(?string $literal, ?string $enFila, ?float $enLog): void
+    {
+        $logs = $this->capturarLogs();
+        $usuario = $this->jugadorConsentido();
+
+        $respuesta = $this->preguntar($usuario, $this->simuladoConNeuronas($literal));
+
+        $respuesta->assertOk();
+        $this->assertStringNotContainsStringIgnoringCase('neuron', (string) $respuesta->getContent(), 'La respuesta al navegador no incluye neuronas');
+        $fila = (array) $this->ultimaFila();
+        $this->assertSame('respuesta_con_cita', $fila['estado'], 'Un neurons inválido no cambia el estado');
+        $this->assertSame(200, (int) $fila['http']);
+        $this->assertSame([820, 70, 890], [(int) $fila['tokens_entrada'], (int) $fila['tokens_salida'], (int) $fila['tokens_total']], 'Los otros tokens se guardan');
+        $this->assertNull($fila['tokens_razonamiento'], 'Nada se estima');
+        $this->assertSame($enFila, $fila['neuronas'] === null ? null : (string) $fila['neuronas'], 'Fila: neuronas');
+
+        $evento = $this->eventos($logs, 'asistente.consulta');
+        $this->assertCount(1, $evento);
+        $this->assertArrayHasKey('neuronas', $evento[0], 'El log trae neuronas (null si no es válida)');
+        if ($enLog === null) {
+            $this->assertNull($evento[0]['neuronas']);
+        } else {
+            $this->assertTrue(is_int($evento[0]['neuronas']) || is_float($evento[0]['neuronas']), 'Log: neuronas es número JSON, no texto');
+            $this->assertEqualsWithDelta($enLog, $evento[0]['neuronas'], 0.00005, 'Log: neuronas');
+            $this->assertEqualsWithDelta((float) $fila['neuronas'], $evento[0]['neuronas'], 0.00005, 'Fila y log tienen el mismo valor');
+        }
+        $this->assertSame(820, $evento[0]['tokens_entrada']);
+        $this->assertSame('ok', $evento[0]['estado']);
+        $this->assertSame(200, $evento[0]['http']);
+    }
+
+    #[DataProvider('neuronasDelContrato')]
+    public function test_criterio_48_un_neurons_invalido_deja_la_consulta_igual_que_si_el_campo_faltara(?string $literal, ?string $enFila, ?float $enLog): void
+    {
+        $usuario = $this->jugadorConsentido();
+
+        $base = $this->preguntar($usuario, $this->simuladoConNeuronas(null), ['pregunta' => '¿Cuántas personas hay por equipo?']);
+        $filaBase = (array) $this->ultimaFila();
+        $this->preguntar($usuario, $this->simuladoConNeuronas($literal), ['pregunta' => '¿Cuántas personas hay por equipo?'])->assertStatus($base->getStatusCode());
+        $fila = (array) $this->ultimaFila();
+
+        foreach (['estado', 'http', 'categoria_error', 'motivo_validacion', 'articulos_citados', 'respuesta_texto', 'llamadas_enviadas', 'forma_respuesta', 'finish_reason', 'tokens_entrada', 'tokens_salida', 'tokens_total', 'tokens_razonamiento'] as $campo) {
+            $this->assertEquals($filaBase[$campo], $fila[$campo], "Con neurons={$literal} la columna {$campo} no cambia");
         }
     }
 

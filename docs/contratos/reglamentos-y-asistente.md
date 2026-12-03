@@ -4,6 +4,8 @@ Estado: aprobado el 2 de diciembre de 2026 por la persona responsable (D-065 a D
 
 Historial: propuesto el 2 de diciembre de 2026. Ronda 1 de corrección (D-062): incorpora las decisiones D-064 (modo del modelo), D-065 (propuestas de la primera versión), D-066 (topes por cuenta), D-067 (evaluación y administrador), D-068 (lista de citas) y D-069 (texto del consentimiento v1). Ronda 2: D-070 (torneos de videojuegos por género genérico, sin marcas ni títulos reales). Ronda 3: correcciones de coherencia, sin cambios de decisión (el campo del modelo es `articulos` en todo el contrato; cantidad de artículos de cada torneo de ejemplo; encabezado de la tabla 2.2; cifras en dígitos en el artículo 8 de la copa; cuándo se usa el motivo `esquema`). **La sección 13 (jueves 3) sigue como borrador:** cada pieza del jueves tendrá su propio contrato y la tabla de clases del disyuntor se confirma ese día.
 
+**Nota de cambio, 3 de diciembre de 2026 (propuesta, pendiente de que la persona responsable apruebe el texto; decisión D-072, aceptada por Adriel):** las `neuronas` de cada consulta se guardan y se registran **con decimales**. Cambian solo: la sección 8.5 (cómo se lee `usage.neurons`), la fila `neuronas` de 11.2, la de 11.3 y su ejemplo, y el criterio 48. **No cambian** los topes, los modos ni el resto del contrato. **La causa sigue sin confirmar:** no está comprobado que Cloudflare informe decimales; el valor real se ve en la próxima consulta real autorizada. Hasta entonces, la regla de esta nota acepta tanto enteros como decimales. **Hay que revisar** el código y las pruebas que hoy suponen un entero (validador, controlador, modelo, migración nueva y criterio 48).
+
 Proyecto: Portal de Torneos — demo académica. Los torneos, los reglamentos, las preguntas y los datos de este documento son ficticios.
 
 Las sesiones, el formato de los logs, el esquema https y las páginas de error están en `sesion.md` y `estado-y-logs.md`. El cliente de Cloudflare y la validación de la respuesta se apoyan en lo ya probado en `prueba-ia.md`. Este documento no repite lo que ya dicen.
@@ -401,7 +403,16 @@ El formato JSON no está garantizado, incluso con la opción C. Se aplican las r
 
 Igual que `prueba-ia.md`, sección 7: `tokens_entrada`, `tokens_salida`, `tokens_total` y `tokens_razonamiento` salen **solo** de `usage.prompt_tokens`, `completion_tokens`, `total_tokens` y `completion_tokens_details.reasoning_tokens`, cuando existen y son enteros; si no, `null`. **Nunca se estiman.**
 
-Se agrega `neuronas`: el valor de `usage.neurons` solo si existe y es entero; si no, `null`. Es un campo **observado en una prueba, no documentado**: su significado y su ubicación exacta se confirman contra el consumo que muestre Cloudflare. Sirve para ajustar el tope diario de 100 llamadas.
+Se agrega `neuronas` (cambio del 3 de diciembre, D-072): el valor de `usage.neurons`, **con decimales**. Es un campo **observado en una prueba, no documentado**: su significado y su ubicación exacta se confirman contra el consumo que muestre Cloudflare. Sirve para ajustar el tope diario de 100 llamadas. Reglas:
+
+- **Qué se acepta:** un número JSON (entero o con decimales) que sea finito y mayor o igual a 0. Ejemplos válidos: `0`, `63`, `63.2514`.
+- **Qué queda en `null` y no se estima:** campo ausente, `null`, texto (incluso `"63.25"`), booleano, lista u objeto, número negativo, `NaN`, infinito (por ejemplo `1e999`, que PHP lee como infinito) y un valor igual o mayor que 100.000.000 (no entra en la columna). Nunca se corrige ni se convierte.
+- **Redondeo:** la aplicación redondea **una sola vez, a 4 decimales** (mitad hacia arriba), antes de guardar y de registrar, para que la fila y el log tengan el mismo valor. No se trunca a entero.
+- **Columna:** `consultas_asistente.neuronas` pasa a numérico exacto `numeric(12,4)`, nulo permitido, con la restricción `>= 0` (la misma de la migración original). Se cambia con una migración **nueva**: la del 2 de diciembre ya corrió en Neon y no se edita. La restricción que hoy agrupa a todos los contadores (`consultas_asistente_tokens_check`) debe seguir cubriendo `neuronas >= 0` después del cambio. La migración no borra ni recrea la tabla y conserva los valores ya guardados (todos nulos o enteros).
+- **Los demás contadores no cambian:** `tokens_entrada`, `tokens_salida`, `tokens_total` y `tokens_razonamiento` siguen siendo enteros, con la regla de 8.5.
+- **Modelo:** el atributo se lee como número con decimales y **no** como entero (hoy el modelo lo convierte a entero y descarta los decimales).
+- **Las neuronas nunca salen en la respuesta JSON al navegador:** solo la fila y el log.
+- **Fuera de alcance:** la página interna `/admin/prueba-ia` (tabla `pruebas_ia`, apagada de forma permanente por D-067) no guarda neuronas y no se toca.
 
 ## 9. Tiempos y reintentos
 
@@ -468,7 +479,8 @@ La pregunta puede contener datos personales si la persona los escribe pese al av
 | `llamadas_enviadas` | 1 o 2 |
 | `http`, `ms` | Resultado y tiempo total medido por el sitio |
 | `forma_respuesta`, `finish_reason` | Como en `prueba-ia.md` |
-| `tokens_entrada`, `tokens_salida`, `tokens_total`, `tokens_razonamiento`, `neuronas` | Nulos si no se informan |
+| `tokens_entrada`, `tokens_salida`, `tokens_total`, `tokens_razonamiento` | Enteros no negativos; nulos si no se informan |
+| `neuronas` | Numérico `numeric(12,4)`, no negativo, con decimales; nulo si no se informa o no es válido (8.5) |
 | `creada_en`, `terminada_en` | Horas (UTC) |
 
 Índices para los contadores y el panel: `(usuario_id, creada_en)` y `creada_en`. Se guarda el estado `reservada` con la hora para detectar las interrumpidas.
@@ -494,7 +506,8 @@ Formato general: `estado-y-logs.md`. Una línea JSON por evento. Estos eventos e
 | `forma_respuesta`, `finish_reason` | Como en `prueba-ia.md` |
 | `json_valido`, `esquema_ok`, `cita_valida`, `cifras_ok` | Booleanos, o `null` si no se llegó a ese paso. `cita_valida` es verdadero solo si la lista de citas cumple 8.4, punto 7 |
 | `citas` | Cantidad de artículos citados (entero) o `null`; nunca los números ni los textos |
-| `tokens_entrada`, `tokens_salida`, `tokens_total`, `tokens_razonamiento`, `neuronas` | Los informados o `null` |
+| `tokens_entrada`, `tokens_salida`, `tokens_total`, `tokens_razonamiento` | Los informados (enteros) o `null` |
+| `neuronas` | **Número JSON** (no texto), con hasta 4 decimales y ya redondeado como en 8.5, o `null`. Ejemplo: `63.2514`; un entero informado se registra como `63` o `63.0` (da igual) |
 | `estructura_respuesta` | Nombres de campos, con las mismas reglas de `prueba-ia.md`, sección 7 |
 | `usadas_cuenta_dia`, `usadas_sitio_dia`, `usadas_sitio_mes` | Contadores después de reservar |
 
@@ -505,7 +518,7 @@ Formato general: `estado-y-logs.md`. Una línea JSON por evento. Estos eventos e
 Ejemplo ficticio (los números son inventados; solo muestran el formato; este ejemplo es del modo `C`):
 
 ```json
-{"ts":"2026-12-03T15:00:00Z","nivel":"info","evento":"asistente.consulta","solicitud":"ejemplo-0002","origen":"cloudflare","modelo":"@cf/google/gemma-4-26b-a4b-it","torneo":1,"reglamento_version":1,"payload":{"messages":[{"rol":"system","texto":"[oculto: 900 caracteres]"},{"rol":"user","texto":"[oculto: 2400 caracteres]"}],"max_completion_tokens":1000,"stream":false,"modo":"C","chat_template_kwargs":{"enable_thinking":false},"response_format":"presente"},"estado":"ok","resultado":"respuesta_con_cita","motivo_validacion":null,"llamadas":1,"reintento":false,"http":200,"ms":3400,"forma_respuesta":"result","finish_reason":"stop","json_valido":true,"esquema_ok":true,"cita_valida":true,"cifras_ok":true,"tokens_entrada":820,"tokens_salida":70,"tokens_total":890,"tokens_razonamiento":null,"neuronas":null,"estructura_respuesta":["result","success","choices","usage"],"usadas_cuenta_dia":3,"usadas_sitio_dia":17,"usadas_sitio_mes":120}
+{"ts":"2026-12-03T15:00:00Z","nivel":"info","evento":"asistente.consulta","solicitud":"ejemplo-0002","origen":"cloudflare","modelo":"@cf/google/gemma-4-26b-a4b-it","torneo":1,"reglamento_version":1,"payload":{"messages":[{"rol":"system","texto":"[oculto: 900 caracteres]"},{"rol":"user","texto":"[oculto: 2400 caracteres]"}],"max_completion_tokens":1000,"stream":false,"modo":"C","chat_template_kwargs":{"enable_thinking":false},"response_format":"presente"},"estado":"ok","resultado":"respuesta_con_cita","motivo_validacion":null,"llamadas":1,"reintento":false,"http":200,"ms":3400,"forma_respuesta":"result","finish_reason":"stop","json_valido":true,"esquema_ok":true,"cita_valida":true,"cifras_ok":true,"tokens_entrada":820,"tokens_salida":70,"tokens_total":890,"tokens_razonamiento":null,"neuronas":63.2514,"estructura_respuesta":["result","success","choices","usage"],"usadas_cuenta_dia":3,"usadas_sitio_dia":17,"usadas_sitio_mes":120}
 ```
 
 Con `modo`, `por_admin` y `citas` (el ejemplo anterior los incluye así, entre `reglamento_version` y `payload`, `json_valido` y `tokens_entrada`; el orden de los campos no importa):
@@ -690,7 +703,22 @@ Se usa PostgreSQL real y la IA simulada. Ninguna prueba llama a Cloudflare.
 
 46. La base no guarda el texto de la pregunta: ninguna columna lo contiene (solo `pregunta_hmac` y `pregunta_largo`) y una pregunta con un texto marcador no aparece en ninguna tabla.
 47. La base guarda `respuesta_texto` (hasta 400 caracteres) y `articulos_citados` solo en `respuesta_con_cita`; en `no_se`, `no_verificada` y errores no hay texto del modelo. Toda fila guarda `modo`.
-48. Con `usage` completo, la fila y el log tienen los tokens y, si existe, `neuronas` y `tokens_razonamiento`. Sin `usage`, o con nombres distintos, quedan en `null` y nada se estima.
+48. Con `usage` completo, la fila y el log tienen los tokens y, si existe, `neuronas` y `tokens_razonamiento`. Sin `usage`, o con nombres distintos, quedan en `null` y nada se estima. **Neuronas (D-072)**, con una respuesta simulada de la IA y el resto de `usage` igual:
+
+    | `usage.neurons` simulado | Fila (`neuronas`) | Log (`neuronas`) |
+    |---|---|---|
+    | `63` (entero) | `63.0000` | `63` o `63.0` |
+    | `63.2514` (decimal) | `63.2514` | `63.2514` (número, no texto) |
+    | `63.25149` (más de 4 decimales) | `63.2515` | `63.2515` |
+    | `0` | `0.0000` | `0` o `0.0` |
+    | `"63.25"` (texto) | `null` | `null` |
+    | `true` (booleano) | `null` | `null` |
+    | `-1` o `-0.5` (negativo) | `null` | `null` |
+    | `1e999` (infinito al leerlo) | `null` | `null` |
+    | `100000000` (no entra en la columna) | `null` | `null` |
+    | Campo ausente | `null` | `null` |
+
+    En todos los casos la consulta termina igual que sin ese problema (un `neurons` inválido no cambia el estado ni el código HTTP), los otros tokens se guardan, nada se estima y la respuesta JSON al navegador no incluye `neuronas`. La base rechaza un `neuronas` negativo escrito directamente (restricción `>= 0`) y un valor decimal guardado no se convierte en entero al leerlo desde el modelo.
 49. El log de cada consulta es una línea JSON con los campos de 11.3, el `payload` con el texto oculto, `http`, `ms` y los tokens (o `null`). No contiene la pregunta, su HMAC, la respuesta, el artículo literal, el reglamento, la clave de idempotencia, el token CSRF, el número de usuario, la clave, el identificador de cuenta, la dirección completa del servicio ni un mensaje de excepción (se prueba con textos marcador).
 50. Cada rechazo genera `asistente.consulta_rechazada` con su `motivo`, sin los datos prohibidos. El consentimiento genera `asistente.consentimiento` sin usuario.
 

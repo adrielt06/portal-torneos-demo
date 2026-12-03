@@ -86,7 +86,9 @@ class ConsultaAsistente extends Model
             'tokens_salida' => 'integer',
             'tokens_total' => 'integer',
             'tokens_razonamiento' => 'integer',
-            'neuronas' => 'integer',
+            // numeric(12,4) llega como texto desde PostgreSQL; 'float' lo devuelve como número
+            // (null si es nulo). 'decimal:4' devolvería texto, por eso no se usa.
+            'neuronas' => 'float',
             'creada_en' => 'datetime',
             'terminada_en' => 'datetime',
         ];
