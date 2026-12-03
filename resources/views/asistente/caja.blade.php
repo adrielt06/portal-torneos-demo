@@ -1,13 +1,16 @@
 {{--
     Caja del asistente. Se incluye desde torneos/mostrar solo para el reglamento vigente.
     Variables (heredadas): $torneo, $reglamento, $haySesion, $consentimientoVigente, $esAdministrador,
-    $claveIdempotencia, $restantesHoy.
+    $claveIdempotencia, $restantesHoy, $asistenteDisponible, $asistenteAviso, $respuestasGuardadas.
     Nada de lo que muestra el navegador sale de aquí: las respuestas se pintan con textContent en public/js/asistente.js.
 --}}
 <section class="asistente" aria-labelledby="asistente-titulo">
     <h2 id="asistente-titulo">Asistente de consultas</h2>
 
-    @if (! $haySesion)
+    @if (! ($asistenteDisponible ?? true))
+        <p class="mensaje mensaje-aviso" role="status"><span class="etiqueta etiqueta-aviso">Asistente no disponible.</span> {{ $asistenteAviso }}</p>
+        @include('asistente.guardadas', ['respuestasGuardadas' => $respuestasGuardadas ?? []])
+    @elseif (! $haySesion)
         <p>Ingresá para preguntarle al asistente.</p>
         <p class="acciones">
             <a class="boton" href="{{ route('ingreso') }}">Ingresar</a>

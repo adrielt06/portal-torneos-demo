@@ -84,6 +84,56 @@ final class ConfigAsistente
     }
 
     /**
+     * ASISTENTE_FILTRO_INYECCION: solo el valor exacto `apagado` desactiva la categoría
+     * `instrucciones` del filtro; cualquier otro (o ausente) equivale a `activo`
+     * (contrato asistente-proteccion, sección 5; apagado solo durante la evaluación, D-076).
+     * Lee `demo.asistente.filtro_inyeccion`.
+     */
+    public static function filtroInyeccionActivo(): bool
+    {
+        return config('demo.asistente.filtro_inyeccion') !== 'apagado';
+    }
+
+    /** Fallas seguidas que abren el disyuntor (1 a 10; por defecto 3). `demo.asistente.disyuntor.fallas`. */
+    public static function disyuntorFallas(): int
+    {
+        return self::entero('demo.asistente.disyuntor.fallas', 3, 1, 10);
+    }
+
+    /** Ventana de la racha, en segundos (60 a 3.600; por defecto 600). `demo.asistente.disyuntor.ventana_segundos`. */
+    public static function disyuntorVentanaSegundos(): int
+    {
+        return self::entero('demo.asistente.disyuntor.ventana_segundos', 600, 60, 3600);
+    }
+
+    /** Espera con el disyuntor abierto antes de la prueba, en segundos (30 a 3.600; por defecto 300). `demo.asistente.disyuntor.espera_segundos`. */
+    public static function disyuntorEsperaSegundos(): int
+    {
+        return self::entero('demo.asistente.disyuntor.espera_segundos', 300, 30, 3600);
+    }
+
+    /**
+     * Entero dentro del rango. Ausente, vacío, no entero (solo dígitos) o fuera de rango:
+     * el valor por defecto.
+     */
+    private static function entero(string $clave, int $porDefecto, int $minimo, int $maximo): int
+    {
+        $crudo = config($clave);
+
+        if (is_int($crudo)) {
+            $crudo = (string) $crudo;
+        }
+
+        if (! is_string($crudo) || ! ctype_digit($crudo) || strlen($crudo) > 6) {
+            return $porDefecto;
+        }
+
+        $valor = (int) $crudo;
+
+        return $valor >= $minimo && $valor <= $maximo ? $valor : $porDefecto;
+    }
+
+    /**
      * Tope efectivo = el menor entre la variable y el máximo del código. Variable ausente (o vacía):
      * el máximo. Negativa o no entera: 0 (con 0 no se puede llamar).
      */

@@ -164,16 +164,27 @@ paths:
         '422':
           description: |
             Pedido inválido (`pedido_invalido`, con `campos`; incluye `modo` inválido de un administrador) o clave usada con otra pregunta, otro
-            torneo u otra cuenta (`clave_reutilizada`). No reserva ni cuenta.
+            torneo u otra cuenta (`clave_reutilizada`), o pregunta desviada por el filtro de entrada
+            (`pregunta_desviada`, con `motivo`: `datos_personales`, `instrucciones` o `fuera_de_alcance`;
+            aprobado por Adriel el 3 de diciembre de 2026, ver `contratos/asistente-proteccion.md`, sección 2).
+            Ninguno reserva ni cuenta. `pregunta_desviada` no trae `clave_siguiente` (la misma clave se
+            puede volver a usar), no repite el texto de la pregunta y no trae `campos` ni `restantes_hoy`.
           content:
             application/json:
               schema:
                 $ref: '#/components/schemas/Error'
-              example:
-                codigo: pedido_invalido
-                mensaje: Pedido inválido.
-                campos:
-                  pregunta: La pregunta debe tener entre 3 y 500 caracteres.
+              examples:
+                pedido_invalido:
+                  value:
+                    codigo: pedido_invalido
+                    mensaje: Pedido inválido.
+                    campos:
+                      pregunta: La pregunta debe tener entre 3 y 500 caracteres.
+                pregunta_desviada:
+                  value:
+                    codigo: pregunta_desviada
+                    motivo: instrucciones
+                    mensaje: No puedo responder pedidos que intentan cambiar cómo funciona el asistente. Preguntá sobre el reglamento del torneo.
         '429':
           description: |
             Tope alcanzado: `limite_cuenta_hora`, `limite_cuenta_dia`, `limite_sitio_dia` o
@@ -201,12 +212,26 @@ paths:
         '503':
           description: |
             `asistente_apagado`, `no_configurado` (incluye un modo de modelo inválido),
-            `asistente_no_disponible` (jueves 3, con `motivo`), `cupo_proveedor` (Cloudflare sin cupo; se
+            `asistente_no_disponible` (con `motivo`: `apagado_manual` o `disyuntor_abierto`; el apagado por
+            clave se muestra como `apagado_manual`), `cupo_proveedor` (Cloudflare sin cupo; se
             contó y trae `clave_siguiente`) o `base_no_disponible`.
+            `asistente_apagado` y `asistente_no_disponible` traen el campo opcional `respuestas_guardadas`
+            (lista, vacía si no hay); los demás 503 no. Aprobado por Adriel el 3 de diciembre de 2026, ver
+            `contratos/asistente-proteccion.md`, secciones 3.7 y 4.3.
+          headers:
+            Retry-After:
+              description: Solo con `asistente_no_disponible` y `motivo` `disyuntor_abierto`. Segundos que faltan para la prueba de reapertura (mínimo 1), o 5 si hay una prueba en curso.
+              schema:
+                type: integer
           content:
             application/json:
               schema:
                 $ref: '#/components/schemas/Error'
+              example:
+                codigo: asistente_no_disponible
+                mensaje: El asistente no está disponible ahora. Podés leer el reglamento.
+                motivo: disyuntor_abierto
+                respuestas_guardadas: []
         '504':
           description: Cloudflare no respondió en 20 s (`tiempo_agotado`). La consulta se contó. Trae `clave_siguiente`.
           content:
@@ -349,6 +374,39 @@ components:
           format: uuid
         repetida:
           type: boolean
+    RespuestaGuardada:
+      type: object
+      required: [pregunta, respuesta, generada_en, modelo, reglamento_version, torneo, citas]
+      properties:
+        pregunta:
+          type: string
+          minLength: 3
+          maxLength: 150
+          description: Pregunta sugerida (no es una pregunta de un usuario).
+        respuesta:
+          type: string
+          maxLength: 400
+          description: Texto validado y aceptado sin reescribir. Texto plano.
+        generada_en:
+          type: string
+          format: date
+          description: Fecha de generación (AAAA-MM-DD, UTC).
+        modelo:
+          type: string
+          description: Identificador del modelo que la generó.
+        reglamento_version:
+          type: integer
+          minimum: 1
+        torneo:
+          type: string
+          description: '`slug` del torneo.'
+        citas:
+          type: array
+          minItems: 1
+          maxItems: 3
+          description: Artículos citados, ordenados por número; el texto sale de la base, no de lo guardado.
+          items:
+            $ref: '#/components/schemas/Cita'
     Error:
       type: object
       required: [codigo, mensaje]
@@ -360,6 +418,7 @@ components:
             - sin_sesion
             - consentimiento_requerido
             - pedido_invalido
+            - pregunta_desviada
             - clave_reutilizada
             - ocupado
             - en_curso
@@ -386,7 +445,18 @@ components:
           description: Solo en `pedido_invalido`. Mensaje por campo.
         motivo:
           type: string
-          description: Solo en `asistente_no_disponible` (jueves 3).
+          enum: [apagado_manual, disyuntor_abierto, datos_personales, instrucciones, fuera_de_alcance]
+          description: |
+            En `asistente_no_disponible`: `apagado_manual` (incluye el apagado por clave, que no se
+            revela) o `disyuntor_abierto`. En `pregunta_desviada`: `datos_personales`, `instrucciones`
+            o `fuera_de_alcance`.
+        respuestas_guardadas:
+          type: array
+          description: |
+            Opcional. Solo en los 503 `asistente_apagado` y `asistente_no_disponible`. Lista vacía si no
+            hay respuestas vigentes. No son respuestas del momento: se generaron antes con IA y se revisaron.
+          items:
+            $ref: '#/components/schemas/RespuestaGuardada'
         clave_siguiente:
           type: string
           format: uuid

@@ -160,6 +160,7 @@ $json = is_array($json) ? $json : [];
 fwrite(STDOUT, json_encode(['resultado' => [
     'estado' => $respuesta->getStatusCode(),
     'codigo' => $json['codigo'] ?? null,
+    'motivo' => $json['motivo'] ?? null,
     'tipo' => $json['tipo'] ?? null,
     'repetida' => $json['repetida'] ?? null,
     'retry_after' => $respuesta->headers->get('Retry-After'),

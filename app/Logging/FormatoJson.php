@@ -36,8 +36,14 @@ final class FormatoJson implements FormatterInterface
             'tokens_entrada', 'tokens_salida', 'tokens_total', 'tokens_razonamiento', 'neuronas',
             'estructura_respuesta', 'usadas_cuenta_dia', 'usadas_sitio_dia', 'usadas_sitio_mes',
         ],
-        'asistente.consulta_rechazada' => ['motivo', 'http'],
+        // `causa` solo con motivo `no_disponible` (contrato asistente-proteccion.md, sección 6).
+        'asistente.consulta_rechazada' => ['motivo', 'http', 'causa'],
         'asistente.consentimiento' => ['resultado', 'version'],
+        // Contrato asistente-proteccion.md, sección 6. Nunca un usuario, la pregunta ni mensajes de excepción.
+        'asistente.estado' => ['de', 'a', 'motivo', 'fallas'],
+        'asistente.apagado' => ['motivo'],
+        'asistente.encendido' => ['motivo'],
+        'asistente.interruptor' => ['accion', 'cambio'],
     ];
 
     public function format(LogRecord $record): string

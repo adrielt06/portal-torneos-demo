@@ -68,7 +68,8 @@
         cupo_proveedor: LEER,
         asistente_apagado: LEER,
         asistente_no_disponible: LEER,
-        no_configurado: LEER
+        no_configurado: LEER,
+        pregunta_desviada: 'Podés corregir tu pregunta y volver a preguntar. Este rechazo no cuenta como consulta.'
     };
 
     var ETIQUETAS = {
@@ -78,7 +79,8 @@
         limite_sitio_mes: 'Cupo agotado.',
         cupo_proveedor: 'Cupo agotado.',
         asistente_apagado: 'Asistente apagado.',
-        asistente_no_disponible: 'Asistente no disponible.'
+        asistente_no_disponible: 'Asistente no disponible.',
+        pregunta_desviada: 'Pregunta no aceptada.'
     };
 
     function el(etiqueta, clase, texto) {
@@ -236,6 +238,59 @@
         zonaResultado.appendChild(caja);
     }
 
+    // Respuestas guardadas: mismo formato que resources/views/asistente/guardadas.blade.php. Todo con textContent.
+    function nombreModelo(modelo) {
+        return typeof modelo === 'string' && modelo.indexOf('gemma-4') !== -1 ? 'Gemma 4' : String(modelo);
+    }
+
+    function detalleGuardada(r) {
+        var detalle = el('details', 'guardada');
+        detalle.appendChild(el('summary', null, r.pregunta));
+
+        var cuerpo = el('div', 'guardada-cuerpo');
+        cuerpo.appendChild(el('p')).appendChild(el('span', 'etiqueta etiqueta-aviso', 'Respuesta guardada'));
+        cuerpo.appendChild(el('div', 'respuesta-ia')).appendChild(el('p', null, r.respuesta));
+        cuerpo.appendChild(el('p', 'ayuda',
+            'Fecha: ' + r.generada_en + '. Modelo: ' + nombreModelo(r.modelo) + '. Reglamento versión ' + r.reglamento_version + '.'));
+
+        (Array.isArray(r.citas) ? r.citas : []).forEach(function (c) {
+            cuerpo.appendChild(cajaCita(c));
+        });
+
+        cuerpo.appendChild(el('p', 'aviso-ia', 'Respuesta generada por IA. Puede equivocarse: verificá con los artículos.'));
+        detalle.appendChild(cuerpo);
+        return detalle;
+    }
+
+    // 503 asistente_apagado o asistente_no_disponible: el formulario se reemplaza por el aviso y la lista.
+    function mostrarNoDisponible(cuerpo, mensaje, codigo) {
+        form.hidden = true;
+        notaEspera.hidden = true;
+        restantes.hidden = true;
+        vaciar(zonaResultado);
+        mostrarError(mensaje, codigo);
+
+        var lista = (Array.isArray(cuerpo.respuestas_guardadas) ? cuerpo.respuestas_guardadas : []).filter(function (r) {
+            return r && typeof r.pregunta === 'string' && typeof r.respuesta === 'string';
+        });
+        if (lista.length > 0) {
+            var seccion = el('section', 'guardadas');
+            seccion.setAttribute('aria-labelledby', 'guardadas-titulo-js');
+            var titulo = el('h3', null, 'Respuestas guardadas');
+            titulo.id = 'guardadas-titulo-js';
+            seccion.appendChild(titulo);
+            seccion.appendChild(el('p', 'ayuda', 'No son respuestas del momento: se generaron antes con IA y se revisaron.'));
+            lista.forEach(function (r) {
+                seccion.appendChild(detalleGuardada(r));
+            });
+            zonaResultado.appendChild(seccion);
+        }
+
+        // El botón Preguntar ya no está: el foco va al aviso.
+        zonaError.tabIndex = -1;
+        zonaError.focus();
+    }
+
     function esperando(si) {
         enviando = si;
         botonEnviar.disabled = si;
@@ -282,6 +337,18 @@
         var mensaje = typeof cuerpo.mensaje === 'string' ? cuerpo.mensaje : MENSAJES_PROPIOS.desconocida;
         var codigo = typeof cuerpo.codigo === 'string' ? cuerpo.codigo : '';
         var extras = [];
+
+        if (status === 503 && (codigo === 'asistente_apagado' || codigo === 'asistente_no_disponible' || Array.isArray(cuerpo.respuestas_guardadas))) {
+            mostrarNoDisponible(cuerpo, mensaje, codigo);
+            return;
+        }
+
+        if (status === 422 && codigo === 'pregunta_desviada') {
+            // La pregunta queda en el campo y la clave no cambia (no llega clave_siguiente).
+            mostrarError(mensaje, codigo);
+            campo.focus();
+            return;
+        }
 
         if (cuerpo.campos && typeof cuerpo.campos === 'object') {
             if (typeof cuerpo.campos.pregunta === 'string') {

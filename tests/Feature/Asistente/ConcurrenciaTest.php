@@ -17,6 +17,9 @@ class ConcurrenciaTest extends CasoDeAsistente
     {
         parent::setUp();
         $this->travelBack();
+        // Estas pruebas no son de la creación de la fila de estado (eso lo cubre Proteccion/DisyuntorConcurrenciaTest):
+        // la fila ya existe, así los 20 procesos no compiten por crearla al abrir la página del torneo.
+        \Illuminate\Support\Facades\DB::statement("INSERT INTO estado_asistente (id, estado) VALUES (1, 'cerrado') ON CONFLICT (id) DO NOTHING");
     }
 
     private function rutaTemporal(): string

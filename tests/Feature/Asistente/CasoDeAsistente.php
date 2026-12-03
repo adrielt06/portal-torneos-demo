@@ -139,12 +139,30 @@ abstract class CasoDeAsistente extends TestCase
         $this->restaurarEntorno();
     }
 
+    /**
+     * Las pruebas que no son del disyuntor no deben abrirlo (tras 3 fallas simuladas el sitio daría 503):
+     * por defecto el registro del resultado para el disyuntor no hace nada. Las pruebas del disyuntor
+     * (Proteccion/CasoDeProteccion) lo ponen en false para usar el real.
+     */
+    protected bool $neutralizarDisyuntor = true;
+
+    private function neutralizarElDisyuntor(): void
+    {
+        if ($this->neutralizarDisyuntor) {
+            $this->app->instance(\App\Asistente\Servicio\Puntos\ResultadoParaDisyuntor::class, new class extends \App\Asistente\Servicio\Puntos\ResultadoParaDisyuntor
+            {
+                public function registrar(string $clase): void {}
+            });
+        }
+    }
+
     private function prepararAsistente(): void
     {
         $this->configurarServicios();
         $this->sembrarEjemplos();
         $this->congelar(self::HORA_BASE);
         $this->simular();
+        $this->neutralizarElDisyuntor();
     }
 
     protected function configurarServicios(): void
@@ -206,6 +224,7 @@ abstract class CasoDeAsistente extends TestCase
         $this->reconfigurarAplicacion();
         $this->configurarServicios();
         $this->simular();
+        $this->neutralizarElDisyuntor();
     }
 
     // ---- Datos ----

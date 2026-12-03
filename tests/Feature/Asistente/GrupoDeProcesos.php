@@ -25,7 +25,7 @@ final class GrupoDeProcesos
     /**
      * @param  array<string, string>  $entornoExtra  Variables de entorno de los hijos (por ejemplo, ASISTENTE_TOPE_SITIO_DIA).
      */
-    public function __construct(private readonly Application $app, private readonly array $entornoExtra = [])
+    public function __construct(private readonly Application $app, private readonly array $entornoExtra = [], private readonly string $archivoHijo = 'hijo_asistente.php')
     {
         $this->clave = (string) ($app->make('db')->connection()->getConfig('password') ?? '');
     }
@@ -39,7 +39,7 @@ final class GrupoDeProcesos
     {
         // Las variables de la prueba van primero: reemplazan a las de base.
         $entorno = $this->entornoExtra + $this->entorno();
-        $script = __DIR__.'/hijo_asistente.php';
+        $script = __DIR__.'/'.$this->archivoHijo;
         $raiz = dirname(__DIR__, 3);
 
         foreach ($trabajos as $trabajo) {
@@ -167,7 +167,13 @@ final class GrupoDeProcesos
                     break;
                 }
             }
-            $salidas[] = ['resultado' => $resultado, 'errores' => $this->enmascarar(substr($proceso->getErrorOutput(), 0, 300)), 'codigo' => $proceso->getExitCode()];
+            $salidas[] = [
+                'resultado' => $resultado,
+                'errores' => $this->enmascarar(substr($proceso->getErrorOutput(), 0, 300)),
+                'codigo' => $proceso->getExitCode(),
+                // Salida de error completa (los logs JSON del hijo), para contar eventos.
+                'stderr' => $this->enmascarar($proceso->getErrorOutput()),
+            ];
         }
         $this->procesos = [];
 

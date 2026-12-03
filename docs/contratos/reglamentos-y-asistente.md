@@ -6,6 +6,8 @@ Historial: propuesto el 2 de diciembre de 2026. Ronda 1 de corrección (D-062): 
 
 **Nota de cambio, 3 de diciembre de 2026 (propuesta, pendiente de que la persona responsable apruebe el texto; decisión D-072, aceptada por Adriel):** las `neuronas` de cada consulta se guardan y se registran **con decimales**. Cambian solo: la sección 8.5 (cómo se lee `usage.neurons`), la fila `neuronas` de 11.2, la de 11.3 y su ejemplo, y el criterio 48. **No cambian** los topes, los modos ni el resto del contrato. **La causa sigue sin confirmar:** no está comprobado que Cloudflare informe decimales; el valor real se ve en la próxima consulta real autorizada. Hasta entonces, la regla de esta nota acepta tanto enteros como decimales. **Hay que revisar** el código y las pruebas que hoy suponen un entero (validador, controlador, modelo, migración nueva y criterio 48).
 
+**Nota de cambio, 3 de diciembre de 2026 (aprobada por Adriel el 3 de diciembre de 2026; alinea este contrato con `asistente-proteccion.md`):** cambian solo la fila del 503 `asistente_no_disponible` y las dos filas nuevas de 4.4 (422 `pregunta_desviada`, campo `respuestas_guardadas` en los 503), y la sección 13. `apagado_por_clave` deja de ser un `motivo` público: el 503 lo muestra como `apagado_manual` (la causa real queda en el log, campo `causa`, y en el panel). El campo se llama `respuestas_guardadas`, en plural. **No cambian** los topes, los modos ni el resto. **Hay que revisar** `ia`, `backend`, `frontend` y `qa` (criterio 28 de `asistente-proteccion.md`) y `docs/openapi.yaml`.
+
 Proyecto: Portal de Torneos — demo académica. Los torneos, los reglamentos, las preguntas y los datos de este documento son ficticios.
 
 Las sesiones, el formato de los logs, el esquema https y las páginas de error están en `sesion.md` y `estado-y-logs.md`. El cliente de Cloudflare y la validación de la respuesta se apoyan en lo ya probado en `prueba-ia.md`. Este documento no repite lo que ya dicen.
@@ -231,9 +233,10 @@ El cuerpo es JSON: `codigo`, `mensaje` y, según el caso, `campos` (422), `clave
 |---|---|---|---|---|
 | CSRF ausente o vencido | 419 | `csrf` | "La página caducó. Volvé a cargar la página." | No |
 | Sin sesión | 401 | `sin_sesion` | "Ingresá a tu cuenta para usar el asistente." | No |
-| Asistente no habilitado | 503 | `asistente_apagado` | "El asistente no está habilitado por ahora. Podés leer el reglamento." | No |
+| Asistente no habilitado | 503 | `asistente_apagado` | "El asistente no está habilitado por ahora. Podés leer el reglamento." Con el campo opcional `respuestas_guardadas` (`asistente-proteccion.md`, 4.3) | No |
 | Faltan variables de la IA | 503 | `no_configurado` | "La conexión con la IA no está configurada." | No |
-| Asistente no disponible (jueves 3) | 503 | `asistente_no_disponible` | "El asistente no está disponible ahora. Podés leer el reglamento." con `motivo` | No |
+| Asistente no disponible | 503 | `asistente_no_disponible` | "El asistente no está disponible ahora. Podés leer el reglamento." con `motivo` (`apagado_manual` o `disyuntor_abierto`; el apagado por clave se muestra como `apagado_manual`) y el campo opcional `respuestas_guardadas`. Detalle en `asistente-proteccion.md` (3.7 y 4.3) | No |
+| Pregunta desviada por el filtro de entrada | 422 | `pregunta_desviada` | Mensaje según `motivo` (`datos_personales`, `instrucciones` o `fuera_de_alcance`), sin repetir la pregunta ni `clave_siguiente`. Detalle en `asistente-proteccion.md` (sección 2) | No |
 | Sin consentimiento | 403 | `consentimiento_requerido` | "Para usar el asistente tenés que aceptar cómo se envía tu pregunta." | No |
 | Pregunta inválida | 422 | `pedido_invalido` | `campos.pregunta`: "La pregunta debe tener entre 3 y 500 caracteres." | No |
 | Torneo inválido | 422 | `pedido_invalido` | `campos.torneo`: "Elegí un torneo válido." | No |
@@ -615,16 +618,18 @@ Pregunta combinada (`¿Cuántos puntos vale ganar una serie y cuántos jugadores
 
 ## 13. Jueves 3, fuera de este contrato: puntos de conexión
 
+**Desde el 3 de diciembre de 2026 el detalle de estado, disyuntor, interruptor, filtro de entrada, registro del resultado y respuestas guardadas está en `asistente-proteccion.md`** (propuesta, pendiente de aprobación; sus 11 dudas las decidió Adriel el 3 de diciembre de 2026). Esta tabla queda como el punto de partida: si difiere, vale `asistente-proteccion.md`. El motivo público del 503 es solo `apagado_manual` o `disyuntor_abierto`: el apagado por clave se muestra como `apagado_manual` y su causa real queda solo en el log y en el panel.
+
 Nada de esto se implementa hoy. Se definen solo los puntos para que el jueves se conecten sin cambiar el recorrido de la consulta. Hoy cada punto es un componente que **no hace nada** (deja pasar). Cada pieza tendrá su propio contrato, que se aprueba antes de programarla.
 
 | Pieza (jueves 3) | Dónde se conecta | Qué recibe | Qué devuelve | Hoy |
 |---|---|---|---|---|
-| Estado del asistente: interruptor del panel, disyuntor, apagado por clave o modelo | Paso 4 del orden | Nada de la persona | `disponible` (sí o no) y, si no, un `motivo` (`apagado_manual`, `disyuntor_abierto`, `apagado_por_clave`) | Siempre disponible, salvo `ASISTENTE_HABILITADO=false` |
+| Estado del asistente: interruptor del panel, disyuntor, apagado por clave o modelo | Paso 4 del orden | Nada de la persona | `disponible` (sí o no) y, si no, un `motivo` público (`apagado_manual` o `disyuntor_abierto`; la causa real `apagado_por_clave` se muestra como `apagado_manual`, ver `asistente-proteccion.md` 3.7) | Siempre disponible, salvo `ASISTENTE_HABILITADO=false` |
 | Prueba de reapertura del disyuntor | Mismo punto | — | `disponible` con una marca de prueba: deja pasar una consulta, que cuenta en el tope diario como cualquier otra | No existe |
 | Filtros de entrada | Paso 7 | Pregunta ya normalizada y torneo | Pasa, o desvía con una respuesta propia sin llamar ni contar | Pasa siempre |
 | Límite por IP | Paso 7 | La IP comprobada (pendiente, `estado-y-logs.md`, sección 8) | Pasa o 429 con código propio | Pasa siempre. **Hoy no se usa ni se guarda la IP** |
 | Registro del resultado para el disyuntor | Paso 14 | Una clase: `exito` (cualquier respuesta del proveedor, incluidas `no_se` y `no_verificada`), `falla` (`timeout`, `conexion`, `http_5xx`, `respuesta_invalida`, `json_mode_no_cumplido`, `http_4xx` sin otra regla), `apagar` (`clave`) o `cupo` (`limite_cloudflare`, no suma fallas) | Nada | No hace nada |
-| Respuestas guardadas | Cuando el estado dice "no disponible" | El `slug` del torneo | Una lista, hoy vacía | El cuerpo 503 `asistente_no_disponible` puede traer un campo opcional `respuesta_guardada`; hoy no existe y el navegador lo ignora |
+| Respuestas guardadas | Cuando el estado dice "no disponible" | El `slug` del torneo | Una lista (vacía si no hay) | Los cuerpos 503 `asistente_apagado` y `asistente_no_disponible` pueden traer el campo opcional `respuestas_guardadas` (plural). Forma en `asistente-proteccion.md`, 4.3. Hasta que se implemente, el navegador lo ignora |
 | Panel de uso | Lee `consultas_asistente` y los topes | — | Uso por día y mes, alertas | No existe |
 
 La tabla de clases es una **propuesta** para que el jueves se confirme; no está aprobada. Si se agrega el límite por IP o su hash, se actualizan las secciones de datos y los criterios de logs de este contrato y de `sesion.md`.
@@ -763,8 +768,8 @@ Se usa PostgreSQL real y la IA simulada. Ninguna prueba llama a Cloudflare.
 
 ### Pendientes para el jueves 3 (obligatorios antes de cerrar la parte de seguridad)
 
-1. Contratos y pruebas de: filtros de entrada, límite por IP, disyuntor, interruptor del panel, panel de uso, respuestas guardadas. Conectan en los puntos de la sección 13.
-2. Confirmar la tabla de clases del registro del resultado (sección 13).
+1. Contratos y pruebas de: filtros de entrada, límite por IP, disyuntor, interruptor del panel, panel de uso, respuestas guardadas. Conectan en los puntos de la sección 13. **Desde el 3 de diciembre de 2026, filtros de entrada, disyuntor, interruptor del panel y respuestas guardadas están en `asistente-proteccion.md`** (propuesta; sus criterios de aceptación 1 a 52 reemplazan a los de esta lista para esas piezas). Siguen pendientes, con contrato propio: el límite por IP y el panel de uso.
+2. La tabla de clases del registro del resultado (sección 13) se confirma en `asistente-proteccion.md`, 3.2 (con dos aclaraciones); ese contrato fue aprobado por Adriel el 3 de diciembre de 2026.
 3. Si se guarda la IP o su hash, actualizar la sección 11.1 y los criterios 46 y 49.
 4. Las filas del asistente en `estado-y-logs.md` (rutas, códigos, eventos y variables) ya están agregadas como parte de este contrato: si el contrato cambia, hay que revisarlas.
 

@@ -16,6 +16,7 @@ Proyecto: Portal de Torneos — demo académica. Todos los datos de este documen
 | `GET /torneos`, `GET /torneos/{slug}`, `GET /torneos/{slug}/reglamento/{version}` *(aprobado el 2 de diciembre de 2026, `reglamentos-y-asistente.md`)* | HTML | Grupo web (se leen sin iniciar sesión) | Sí | Sí |
 | `GET` y `POST /asistente/consentimiento` *(aprobado el 2 de diciembre de 2026)* | HTML | Sí | Sí | Sí |
 | `POST /asistente/consultas` *(aprobado el 2 de diciembre de 2026)* | JSON | Sí | Sí | Sí |
+| `GET /admin/asistente`, `POST /admin/asistente/apagar`, `POST /admin/asistente/encender` *(aprobado el 3 de diciembre de 2026, `asistente-proteccion.md`, 3.5)* | HTML (formularios, no JSON) | Sí, rol `administrador` | Sí | Sí |
 
 Ninguna de estas rutas llama a la IA, salvo `POST /asistente/consultas` *(aprobado el 2 de diciembre de 2026, `reglamentos-y-asistente.md`)* y la prueba temporal de `/admin/prueba-ia` (ver `prueba-ia.md`), que queda apagada de forma permanente. Las rutas sin sesión quedan **fuera del grupo web**: sin middleware de sesión, cookies cifradas, CSRF ni limitador de velocidad (ese limitador usa la caché, que está en PostgreSQL).
 
@@ -63,7 +64,7 @@ Textos generales, cuando otro contrato no define un mensaje para el caso:
 
 Códigos de error del sitio: 403 sin permiso, 404 no existe, 409 prueba de IA en curso, 419 CSRF, 422 pedido inválido de la prueba de IA, 429 tope o límite, 500 error interno, 503 base o configuración no disponibles.
 
-Códigos que suma el asistente *(aprobado el 2 de diciembre de 2026 como parte de `reglamentos-y-asistente.md`; los textos están en su sección 4.4)*: 401 sin sesión (la ruta JSON no redirige); 403 también por falta de consentimiento; 409 también por consulta en curso, misma clave en curso o interrumpida; 422 también por pedido inválido del asistente y clave reutilizada; 429 también por los topes del asistente (cuenta por hora y por día, sitio por día y por mes); 502 falla o respuesta inválida del proveedor de IA; 503 también por asistente apagado, no disponible o sin cupo del proveedor; 504 el proveedor de IA no respondió en 20 s. Las respuestas JSON del asistente tienen el formato de esa sección y no usan estas páginas.
+Códigos que suma el asistente *(aprobado el 2 de diciembre de 2026 como parte de `reglamentos-y-asistente.md`; los textos están en su sección 4.4)*: 401 sin sesión (la ruta JSON no redirige); 403 también por falta de consentimiento; 409 también por consulta en curso, misma clave en curso o interrumpida; 422 también por pedido inválido del asistente y clave reutilizada; 429 también por los topes del asistente (cuenta por hora y por día, sitio por día y por mes); 502 falla o respuesta inválida del proveedor de IA; 503 también por asistente apagado, no disponible o sin cupo del proveedor; 504 el proveedor de IA no respondió en 20 s. Aprobado el 3 de diciembre de 2026 (`asistente-proteccion.md`): 422 también `pregunta_desviada` (filtro de entrada) y 503 `asistente_no_disponible` con `respuestas_guardadas` opcional. Las respuestas JSON del asistente tienen el formato de esa sección y no usan estas páginas.
 
 ## 5. Https
 
@@ -98,7 +99,11 @@ En local y en CI (`APP_ENV` distinto de `production`), se puede usar `http`, con
 | `error.excepcion` | `clase`, `archivo` (solo el nombre), `linea` | Excepción no controlada |
 | `ia.prueba`, `ia.prueba_rechazada` | Ver `prueba-ia.md` | Prueba temporal (apagada de forma permanente) |
 | `asistente.consulta` *(aprobado el 2 de diciembre de 2026)* | Ver `reglamentos-y-asistente.md`, sección 11.3: `modo`, `por_admin`, `estado`, `resultado`, `http`, `ms`, tokens, `neuronas`, contadores, sin texto de la pregunta ni de la respuesta | Al terminar la llamada a Cloudflare del asistente |
-| `asistente.consulta_rechazada` *(aprobado el 2 de diciembre de 2026)* | `motivo`, `http` | Consulta rechazada antes de llamar, o repetida |
+| `asistente.consulta_rechazada` *(aprobado el 2 de diciembre de 2026; motivos nuevos: aprobados el 3 de diciembre de 2026, `asistente-proteccion.md`)* | `motivo`, `http`; con `motivo` `no_disponible`, el campo opcional `causa` (`apagado_manual`, `apagado_por_clave` o `disyuntor_abierto`) | Consulta rechazada antes de llamar, o repetida. Motivos nuevos: `filtro_datos_personales`, `filtro_instrucciones`, `filtro_fuera_de_alcance` (422, nivel `warning`) |
+| `asistente.estado` *(aprobado el 3 de diciembre de 2026, `asistente-proteccion.md`, sección 6)* | `de`, `a` (`cerrado`, `abierto` o `prueba`), `motivo` (`fallas_seguidas`, `prueba_iniciada`, `prueba_ok`, `prueba_fallida`, `prueba_liberada`, `prueba_vencida`, `cupo`), `fallas` | Cada cambio del disyuntor. `warning` al abrir o reabrir; `info` en el resto |
+| `asistente.apagado` *(aprobado el 3 de diciembre de 2026)* | `motivo` (`clave` o `manual`) | Al apagarse el asistente (el sistema por clave, la persona por el interruptor). `warning` |
+| `asistente.encendido` *(aprobado el 3 de diciembre de 2026)* | `motivo` (`manual`) | Al reencender desde el interruptor |
+| `asistente.interruptor` *(aprobado el 3 de diciembre de 2026)* | `accion` (`apagar` o `encender`), `cambio` (booleano: `false` si ya estaba así) | Cada POST aceptado de `/admin/asistente/apagar` o `/encender`. **Sin usuario** |
 | `asistente.consentimiento` *(aprobado el 2 de diciembre de 2026)* | `resultado`, `version`; sin usuario | Al enviar el formulario de consentimiento |
 
 Ejemplo:
@@ -109,7 +114,8 @@ Ejemplo:
 
 ### Qué NO se registra nunca
 
-- Texto de preguntas o respuestas, de personas o del modelo.
+- Texto de preguntas o respuestas, de personas o del modelo. Tampoco el fragmento ni la regla exacta con que coincidió un filtro de entrada, el texto de las respuestas guardadas ni cuál se abrió.
+- Quién usó el interruptor del asistente (ni siquiera el número de usuario): `asistente.interruptor`, `asistente.apagado` y `asistente.encendido` no llevan `usuario`.
 - Correos, apodos, fechas de nacimiento, contraseñas ni hashes.
 - IP (completa o parcial), agente de usuario, cookies, identificadores de sesión, tokens CSRF, encabezados y cuerpos de pedidos.
 - Cadenas de consulta ni rutas con valores reales.
@@ -161,6 +167,10 @@ Lista para esta versión, reunida de los tres contratos. Las claves se cargan di
 | `ASISTENTE_CONSENTIMIENTO_VERSION` *(aprobado el 2 de diciembre de 2026)* | Versión del consentimiento | No | `v1` |
 | `ASISTENTE_MODO_MODELO` *(aprobado el 2 de diciembre de 2026)* | Modo del modelo (`C`, `B` o `A`) para las cuentas que no son administrador | No | `C` |
 | `ASISTENTE_TOPE_CUENTA_HORA`, `ASISTENTE_TOPE_CUENTA_DIA`, `ASISTENTE_TOPE_SITIO_DIA`, `ASISTENTE_TOPE_SITIO_MES` *(aprobado el 2 de diciembre de 2026)* | Solo pueden bajar los topes (20, 10, 100 y 1.000) | No | Sin definir |
+| `ASISTENTE_FILTRO_INYECCION` *(aprobado el 3 de diciembre de 2026, `asistente-proteccion.md`, sección 5; D-076)* | `activo` o `apagado`: la categoría `instrucciones` del filtro de entrada. Se apaga solo durante la evaluación del modelo, con permiso de Adriel | No | `activo` |
+| `ASISTENTE_DISYUNTOR_FALLAS` *(aprobado el 3 de diciembre de 2026)* | Fallas seguidas que abren el disyuntor (1 a 10) | No | `3` |
+| `ASISTENTE_DISYUNTOR_VENTANA_SEGUNDOS` *(aprobado el 3 de diciembre de 2026)* | Ventana de la racha de fallas (60 a 3.600) | No | `600` |
+| `ASISTENTE_DISYUNTOR_ESPERA_SEGUNDOS` *(aprobado el 3 de diciembre de 2026)* | Espera antes de la prueba de reapertura (30 a 3.600) | No | `300` |
 
 `PORT` la define Render y no se carga a mano. `TRUSTED_PROXIES` no se usa en esta versión: queda pendiente para el jueves 3 (sección 8). En local y en CI se usan valores propios, nunca los de producción.
 

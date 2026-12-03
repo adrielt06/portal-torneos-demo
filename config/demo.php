@@ -64,6 +64,15 @@ return [
             'sitio_dia' => env('ASISTENTE_TOPE_SITIO_DIA'),
             'sitio_mes' => env('ASISTENTE_TOPE_SITIO_MES'),
         ],
+        // Protección (contrato asistente-proteccion.md, sección 5). Valores crudos: se interpretan
+        // en ConfigAsistente. filtro_inyeccion: solo el valor "apagado" desactiva la categoría
+        // `instrucciones` (solo durante la evaluación del modelo, con permiso); otro valor es `activo`.
+        'filtro_inyeccion' => env('ASISTENTE_FILTRO_INYECCION'),
+        'disyuntor' => [
+            'fallas' => env('ASISTENTE_DISYUNTOR_FALLAS'),
+            'ventana_segundos' => env('ASISTENTE_DISYUNTOR_VENTANA_SEGUNDOS'),
+            'espera_segundos' => env('ASISTENTE_DISYUNTOR_ESPERA_SEGUNDOS'),
+        ],
     ],
 
     /*

@@ -1,5 +1,6 @@
 <?php
 
+use App\Http\Controllers\Admin\AsistenteController;
 use App\Http\Controllers\Admin\PruebaIaController;
 use App\Http\Controllers\ConsentimientoController;
 use App\Http\Controllers\ConsultaAsistenteController;
@@ -46,4 +47,9 @@ Route::post('/asistente/consultas', [ConsultaAsistenteController::class, 'crear'
 Route::middleware(['auth', SoloAdministrador::class])->prefix('admin')->group(function () {
     Route::get('/prueba-ia', [PruebaIaController::class, 'mostrar'])->name('admin.prueba-ia');
     Route::post('/prueba-ia', [PruebaIaController::class, 'ejecutar'])->name('admin.prueba-ia.ejecutar');
+
+    // Interruptor manual del asistente (contrato asistente-proteccion.md, 3.5). Formularios Blade con CSRF.
+    Route::get('/asistente', [AsistenteController::class, 'mostrar'])->name('admin.asistente');
+    Route::post('/asistente/apagar', [AsistenteController::class, 'apagar'])->name('admin.asistente.apagar');
+    Route::post('/asistente/encender', [AsistenteController::class, 'encender'])->name('admin.asistente.encender');
 });

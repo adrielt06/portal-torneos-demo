@@ -2,11 +2,11 @@
 
 namespace Tests\Feature\Asistente;
 
-use App\Asistente\Servicio\Puntos\EstadoAsistente;
 use App\Asistente\Servicio\Puntos\FiltroEntrada;
 use App\Asistente\Servicio\Puntos\ResultadoParaDisyuntor;
 use App\Models\Torneo;
 use Illuminate\Http\JsonResponse;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Sleep;
 use PHPUnit\Framework\Attributes\DataProvider;
@@ -20,31 +20,43 @@ class PuntosDeConexionTest extends CasoDeAsistente
 {
     // ---- Criterio 51: estado del asistente ----
 
+    // Ajustado al contrato de protección (asistente-proteccion.md, 3.1 y 3.7): el estado ya no es un punto que se
+    // reemplace con un doble que devuelve un texto; vive en la fila `estado_asistente` y el apagado por clave
+    // se muestra como `apagado_manual`. Estas pruebas usan el estado guardado de verdad (las de fondo están en
+    // Proteccion/DisyuntorTest e InterruptorTest).
+
     /**
-     * @return array<string, array{0: string}>
+     * @param  array<string, mixed>  $campos
+     */
+    private function guardarEstado(array $campos): void
+    {
+        DB::table('estado_asistente')->insertOrIgnore([
+            'id' => 1, 'estado' => 'cerrado', 'fallas_seguidas' => 0, 'apagado_manual' => false,
+            'apagado_por_clave' => false, 'cambiado_en' => '2026-12-03 15:30:00+00',
+        ]);
+        DB::table('estado_asistente')->where('id', 1)->update($campos);
+    }
+
+    /**
+     * @return array<string, array{0: array<string, mixed>, 1: string}> estado guardado, motivo público
      */
     public static function motivosDeNoDisponible(): array
     {
-        return ['apagado manual' => ['apagado_manual'], 'disyuntor abierto' => ['disyuntor_abierto'], 'apagado por clave' => ['apagado_por_clave']];
+        return [
+            'apagado manual' => [['apagado_manual' => true], 'apagado_manual'],
+            'disyuntor abierto' => [['estado' => 'abierto', 'fallas_seguidas' => 3, 'abierto_hasta' => '2026-12-03 15:33:00+00'], 'disyuntor_abierto'],
+            'apagado por clave (se muestra como apagado manual)' => [['apagado_por_clave' => true], 'apagado_manual'],
+        ];
     }
 
+    /**
+     * @param  array<string, mixed>  $estado
+     */
     #[DataProvider('motivosDeNoDisponible')]
-    public function test_criterio_51_con_un_estado_que_dice_no_disponible_la_consulta_da_503_con_el_motivo_sin_reservar_contar_ni_llamar(string $motivo): void
+    public function test_criterio_51_con_un_estado_que_dice_no_disponible_la_consulta_da_503_con_el_motivo_sin_reservar_contar_ni_llamar(array $estado, string $motivo): void
     {
         $usuario = $this->jugadorConsentido();
-        $this->app->instance(EstadoAsistente::class, new class($motivo) extends EstadoAsistente
-        {
-            public int $consultas = 0;
-
-            public function __construct(private readonly string $motivo) {}
-
-            public function motivoNoDisponible(): ?string
-            {
-                $this->consultas++;
-
-                return $this->motivo;
-            }
-        });
+        $this->guardarEstado($estado);
         $this->simular();
 
         $respuesta = $this->consultar($usuario);
@@ -53,19 +65,12 @@ class PuntosDeConexionTest extends CasoDeAsistente
         $this->assertSame($motivo, $json['motivo']);
         $this->afirmarSinClaveSiguiente($json);
         $this->afirmarNadaReservado(['filas' => 0, 'llamadas' => 0]);
-        $this->assertSame(1, $this->app->make(EstadoAsistente::class)->consultas, 'El estado se consulta una vez por pedido');
     }
 
     public function test_criterio_51_con_un_estado_disponible_la_consulta_sigue_su_recorrido_normal(): void
     {
         $usuario = $this->jugadorConsentido();
-        $this->app->instance(EstadoAsistente::class, new class extends EstadoAsistente
-        {
-            public function motivoNoDisponible(): ?string
-            {
-                return null;
-            }
-        });
+        $this->guardarEstado(['estado' => 'cerrado']);
 
         $this->preguntar($usuario)->assertOk();
 

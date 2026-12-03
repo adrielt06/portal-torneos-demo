@@ -24,6 +24,7 @@ use App\Models\ConsultaAsistente;
 use App\Models\Reglamento;
 use App\Models\Torneo;
 use App\Models\User;
+use App\RespuestasGuardadas\Respaldo;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Arr;
@@ -65,9 +66,12 @@ class ConsultaAsistenteController extends Controller
     {
         // Se completa apenas la consulta queda reservada: desde ahí, toda respuesta trae clave_siguiente.
         $claveSiguiente = null;
+        // Marca de la prueba de reapertura (3.6) y si la consulta llegó a llamar a Cloudflare.
+        $marcaPrueba = null;
+        $llamo = false;
 
         try {
-            return $this->procesar($request, $reservador, $claveSiguiente);
+            return $this->procesar($request, $reservador, $claveSiguiente, $marcaPrueba, $llamo);
         } catch (Throwable $e) {
             if (! FallaDeBase::es($e)) {
                 throw $e;
@@ -83,10 +87,54 @@ class ConsultaAsistenteController extends Controller
                 RespuestaAsistente::MENSAJE_BASE,
                 $claveSiguiente === null ? [] : ['clave_siguiente' => $claveSiguiente],
             );
+        } finally {
+            // Todo final que no llegó a Cloudflare (rechazos, repeticiones, excepciones) libera la
+            // prueba de reapertura. Corre después de COMMIT: no hay transacción abierta.
+            if ($marcaPrueba !== null && ! $llamo) {
+                $this->liberarPrueba($marcaPrueba);
+            }
         }
     }
 
-    private function procesar(Request $request, ReservadorConsulta $reservador, ?string &$claveSiguiente): JsonResponse
+    /** Devuelve la prueba a `abierto`. Nunca rompe la respuesta: si falla, la reserva vence sola a los 60 s. */
+    private function liberarPrueba(string $marca): void
+    {
+        try {
+            app(EstadoAsistente::class)->liberarPrueba($marca);
+        } catch (Throwable $e) {
+            Registro::excepcion($e);
+        }
+    }
+
+    /**
+     * Hubo una llamada real a Cloudflare: se envió el pedido y el problema no fue local. Un resultado
+     * sin llamada o con causa local no cuenta para el disyuntor (3.2, aclaración 1).
+     */
+    private function huboLlamada(ResultadoConsulta $resultado): bool
+    {
+        return $resultado->llamadasEnviadas >= 1 && $resultado->causaLocal === null;
+    }
+
+    /**
+     * Respuestas guardadas para los 503 de apagado y de no disponible (4.3). El torneo sale del
+     * campo `torneo` del pedido todavía sin validar; si no sirve, la lista va vacía. Nunca rompe el 503.
+     *
+     * @return list<array<string, mixed>>
+     */
+    private function respuestasGuardadas(Request $request): array
+    {
+        try {
+            $cuerpo = $request->isJson() ? json_decode($request->getContent(), true) : null;
+
+            return Respaldo::paraSlug(is_array($cuerpo) ? ($cuerpo['torneo'] ?? null) : null);
+        } catch (Throwable $e) {
+            Registro::excepcion($e);
+
+            return [];
+        }
+    }
+
+    private function procesar(Request $request, ReservadorConsulta $reservador, ?string &$claveSiguiente, ?string &$marcaPrueba, bool &$llamo): JsonResponse
     {
         // 2. Sesión. El rol sale de la sesión, nunca del pedido.
         $usuario = $request->user();
@@ -98,17 +146,30 @@ class ConsultaAsistenteController extends Controller
 
         // 3. Configuración. Nada se reserva si falta.
         if (! ConfigAsistente::habilitado()) {
-            return $this->rechazo('apagado', 503, 'asistente_apagado', RespuestaAsistente::MENSAJE_APAGADO);
+            return $this->rechazo('apagado', 503, 'asistente_apagado', RespuestaAsistente::MENSAJE_APAGADO, [
+                'respuestas_guardadas' => $this->respuestasGuardadas($request),
+            ]);
         }
         if (! ConfigAsistente::iaConfigurada()) {
             return $this->rechazo('no_configurado', 503, 'no_configurado', RespuestaAsistente::MENSAJE_NO_CONFIGURADO);
         }
 
-        // 4. Estado del asistente (hoy siempre disponible).
-        $motivoNoDisponible = app(EstadoAsistente::class)->motivoNoDisponible();
-        if ($motivoNoDisponible !== null) {
-            return $this->rechazo('no_disponible', 503, 'asistente_no_disponible', RespuestaAsistente::MENSAJE_NO_DISPONIBLE, ['motivo' => $motivoNoDisponible]);
+        // 4. Estado del asistente (3.1 a 3.7). Si el disyuntor está abierto y la espera terminó, esta
+        // consulta puede ganar la prueba de reapertura: lleva la marca hasta el final.
+        $entrada = app(EstadoAsistente::class)->reservarEntrada();
+        if (! $entrada->permitida) {
+            // El motivo público disfraza el apagado por clave; la causa real solo va al log.
+            return $this->rechazo(
+                'no_disponible',
+                503,
+                'asistente_no_disponible',
+                RespuestaAsistente::MENSAJE_NO_DISPONIBLE,
+                ['motivo' => $entrada->motivoPublico, 'respuestas_guardadas' => $this->respuestasGuardadas($request)],
+                $entrada->retryAfter === null ? [] : ['Retry-After' => (string) $entrada->retryAfter],
+                $entrada->causa,
+            );
         }
+        $marcaPrueba = $entrada->marcaPrueba;
 
         // 5. Consentimiento vigente.
         $consiente = ConsentimientoAsistente::query()
@@ -140,10 +201,25 @@ class ConsultaAsistenteController extends Controller
         $pregunta = (string) $pedido->pregunta;
         $clave = (string) $pedido->clave;
 
-        // 7. Filtros de entrada y límite por IP (hoy dejan pasar siempre; no reservan ni cuentan).
-        $desvio = app(FiltroEntrada::class)->evaluar($pregunta, $torneo) ?? app(LimitePorIp::class)->evaluar($request);
+        // 7. Filtro de entrada (antes del límite por IP). Un desvío no reserva, no crea fila, no llama,
+        // no cuenta y no trae clave_siguiente. En el log solo va el motivo (nunca la pregunta).
+        $desvio = app(FiltroEntrada::class)->evaluar($pregunta, $torneo);
         if ($desvio !== null) {
+            $motivoFiltro = $desvio->getData(true)['motivo'] ?? null;
+            $motivoFiltro = in_array($motivoFiltro, [
+                FiltroEntrada::MOTIVO_DATOS_PERSONALES,
+                FiltroEntrada::MOTIVO_INSTRUCCIONES,
+                FiltroEntrada::MOTIVO_FUERA_DE_ALCANCE,
+            ], true) ? $motivoFiltro : 'desconocido';
+            Registro::asistenteRechazada('filtro_'.$motivoFiltro, $desvio->getStatusCode());
+
             return $desvio;
+        }
+
+        // Límite por IP (hoy deja pasar siempre; no reserva ni cuenta).
+        $limite = app(LimitePorIp::class)->evaluar($request);
+        if ($limite !== null) {
+            return $limite;
         }
 
         // 8 y 9. Reserva en una transacción corta; al volver ya hubo COMMIT y el cerrojo está suelto.
@@ -180,7 +256,12 @@ class ConsultaAsistenteController extends Controller
 
         $llamadas = 1;
         $reintento = false;
+        // Desde acá puede haber salido una llamada: si el cliente lanzara, no se libera la prueba.
+        $llamo = true;
         $resultado = $cliente->consultar($modo, $enviado, $pregunta, self::TIEMPO_TOTAL);
+        $llamo = $this->huboLlamada($resultado);
+        // Resultado que cuenta para el disyuntor: una vez por consulta, aunque haya un reintento (3.2).
+        $paraDisyuntor = $resultado;
 
         // Un solo reintento, solo si la conexión falló enseguida (9.2): sin respuesta HTTP, categoría
         // `conexion`, en menos de 2 s, con tiempo para la pausa y sin superar el tope del sitio.
@@ -192,7 +273,11 @@ class ConsultaAsistenteController extends Controller
                 Sleep::for(1)->second();
                 $llamadas = 2;
                 $reintento = true;
+                $llamo = true;
                 $resultado = $cliente->consultar($modo, $enviado, $pregunta, $quedan);
+                if ($this->huboLlamada($resultado)) {
+                    $paraDisyuntor = $resultado;
+                }
             }
         }
         $msTotal = (int) round((hrtime(true) - $inicio) / 1e6);
@@ -210,11 +295,14 @@ class ConsultaAsistenteController extends Controller
             $respuesta = RespuestaAsistente::desdeFila($fila, (string) $torneo->slug, (int) $reglamento->version, $reglamento->articulos, $restantes, false);
         }
 
-        // 14. Resultado para el disyuntor (hoy no hace nada). Nunca rompe el pedido.
-        try {
-            app(ResultadoParaDisyuntor::class)->registrar(ResultadoParaDisyuntor::clase($resultado));
-        } catch (Throwable $e) {
-            Registro::excepcion($e);
+        // 14. Resultado para el disyuntor: solo si hubo llamada. Sin llamada (o con causa local) no
+        // registra nada y, si era la prueba, crear() la libera. Nunca rompe el pedido.
+        if ($llamo) {
+            try {
+                app(ResultadoParaDisyuntor::class)->registrarResultado($paraDisyuntor);
+            } catch (Throwable $e) {
+                Registro::excepcion($e);
+            }
         }
 
         return $respuesta;
@@ -417,9 +505,9 @@ class ConsultaAsistenteController extends Controller
      * @param  array<string, mixed>  $extra
      * @param  array<string, string>  $cabeceras
      */
-    private function rechazo(string $motivo, int $http, string $codigo, string $mensaje, array $extra = [], array $cabeceras = []): JsonResponse
+    private function rechazo(string $motivo, int $http, string $codigo, string $mensaje, array $extra = [], array $cabeceras = [], ?string $causa = null): JsonResponse
     {
-        Registro::asistenteRechazada($motivo, $http);
+        Registro::asistenteRechazada($motivo, $http, $causa);
 
         return RespuestaAsistente::error($http, $codigo, $mensaje, $extra, $cabeceras);
     }

@@ -5,11 +5,14 @@ namespace App\Http\Controllers;
 use App\Asistente\Servicio\ConfigAsistente;
 use App\Asistente\Servicio\Contadores;
 use App\Asistente\Servicio\Claves;
+use App\Asistente\Servicio\Puntos\EstadoAsistente;
+use App\Asistente\Servicio\RespuestaAsistente;
 use App\Asistente\Servicio\Ventanas;
 use App\Models\ConsentimientoAsistente;
 use App\Models\Reglamento;
 use App\Models\Torneo;
 use App\Models\User;
+use App\RespuestasGuardadas\Respaldo;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\View\View;
 
@@ -66,7 +69,10 @@ class TorneosController extends Controller
     /**
      * Variables de la vista torneos.mostrar: torneo, reglamento (con articulos, o null), esVigente,
      * haySesion, consentimientoVigente, esAdministrador, claveIdempotencia (UUID v4 nuevo por carga)
-     * y restantesHoy (int; null para administrador y cuando no se usa).
+     * y restantesHoy (int; null para administrador y cuando no se usa). Además:
+     * asistenteDisponible (bool; true también en versiones anteriores), asistenteAviso (?string: el
+     * texto del 503 cuando no está disponible) y respuestasGuardadas (lista con la forma de
+     * App\RespuestasGuardadas\Respaldo; vacía si el asistente está disponible o no hay vigentes).
      */
     private function vista(Torneo $torneo, ?Reglamento $reglamento): View
     {
@@ -91,6 +97,26 @@ class TorneosController extends Controller
             }
         }
 
+        // Estado del asistente (contrato asistente-proteccion, 4.3 y 3.6): solo se LEE, nunca se
+        // reserva la prueba de reapertura ni se llama a la IA. Con o sin sesión y con o sin consentimiento.
+        $asistenteDisponible = true;
+        $asistenteAviso = null;
+        $respuestasGuardadas = [];
+
+        if ($esVigente) {
+            if (! ConfigAsistente::habilitado()) {
+                $asistenteDisponible = false;
+                $asistenteAviso = RespuestaAsistente::MENSAJE_APAGADO;
+            } elseif (app(EstadoAsistente::class)->leer()->causa() !== null) {
+                $asistenteDisponible = false;
+                $asistenteAviso = RespuestaAsistente::MENSAJE_NO_DISPONIBLE;
+            }
+
+            if (! $asistenteDisponible) {
+                $respuestasGuardadas = Respaldo::paraTorneo($torneo);
+            }
+        }
+
         return view('torneos.mostrar', [
             'torneo' => $torneo,
             'reglamento' => $reglamento,
@@ -100,6 +126,9 @@ class TorneosController extends Controller
             'esAdministrador' => $esAdministrador,
             'claveIdempotencia' => Claves::nueva(),
             'restantesHoy' => $restantesHoy,
+            'asistenteDisponible' => $asistenteDisponible,
+            'asistenteAviso' => $asistenteAviso,
+            'respuestasGuardadas' => $respuestasGuardadas,
         ]);
     }
 }

@@ -69,7 +69,11 @@ TXT;
     {
         $texto = mb_scrub($pregunta, 'UTF-8');
         $texto = preg_replace('/[<>]/u', ' ', $texto) ?? '';
-        $texto = preg_replace('/[\s\p{Cc}\p{Cf}]+/u', ' ', $texto) ?? '';
+        $texto = preg_replace('/[\s\p{Cc}]+/u', ' ', $texto) ?? '';
+        // Los caracteres invisibles de formato (espacio de ancho cero...) se quitan, no se vuelven
+        // espacio: así no parten una cifra ni una palabra y el filtro de entrada las ve completas.
+        $texto = preg_replace('/\p{Cf}+/u', '', $texto) ?? '';
+        $texto = preg_replace('/ {2,}/', ' ', $texto) ?? '';
 
         return trim($texto);
     }

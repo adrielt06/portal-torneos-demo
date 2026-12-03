@@ -71,14 +71,37 @@ final class Registro
 
     /**
      * Evento asistente.consulta_rechazada: rechazo antes de llamar, o consulta repetida.
+     * Motivos de protección: filtro_datos_personales, filtro_instrucciones y filtro_fuera_de_alcance.
+     * `causa` (apagado_manual, apagado_por_clave o disyuntor_abierto) solo con motivo no_disponible.
      */
-    public static function asistenteRechazada(string $motivo, int $http): void
+    public static function asistenteRechazada(string $motivo, int $http, ?string $causa = null): void
     {
-        self::evento('asistente.consulta_rechazada', [
+        $campos = [
             'solicitud' => Contexto::solicitud(),
             'motivo' => $motivo,
             'http' => $http,
-        ], 'warning');
+        ];
+        if ($causa !== null) {
+            $campos['causa'] = $causa;
+        }
+
+        self::evento('asistente.consulta_rechazada', $campos, 'warning');
+    }
+
+    /**
+     * Evento asistente.interruptor: cada POST aceptado de /admin/asistente/{apagar,encender}.
+     * Sin usuario (contrato asistente-proteccion.md, sección 6).
+     *
+     * @param  string  $accion  apagar o encender.
+     * @param  bool  $cambio  false si ya estaba así.
+     */
+    public static function asistenteInterruptor(string $accion, bool $cambio): void
+    {
+        self::evento('asistente.interruptor', [
+            'solicitud' => Contexto::solicitud(),
+            'accion' => $accion,
+            'cambio' => $cambio,
+        ], 'info');
     }
 
     /**

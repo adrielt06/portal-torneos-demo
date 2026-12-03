@@ -517,6 +517,39 @@ textarea[aria-invalid="true"] {
     color: var(--texto-suave);
 }
 
+.guardadas {
+    margin: 1.5rem 0 0;
+}
+
+.guardadas h3 {
+    font-size: 1.1rem;
+    margin: 0 0 0.5rem;
+}
+
+.guardada {
+    border: 2px solid var(--borde);
+    border-radius: 6px;
+    margin: 0 0 0.75rem;
+    background: var(--fondo);
+}
+
+.guardada summary {
+    cursor: pointer;
+    min-height: 44px;
+    padding: 0.6rem 1rem;
+    font-weight: 600;
+    overflow-wrap: anywhere;
+}
+
+.guardada summary:focus-visible {
+    outline: 3px solid var(--foco);
+    outline-offset: 2px;
+}
+
+.guardada-cuerpo {
+    padding: 0 1rem 1rem;
+}
+
 @media (forced-colors: active) {
     .boton,
     input,
