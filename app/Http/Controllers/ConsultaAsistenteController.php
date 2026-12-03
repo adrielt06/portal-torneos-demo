@@ -8,6 +8,7 @@ use App\Asistente\Consulta\ResultadoConsulta;
 use App\Asistente\Servicio\Claves;
 use App\Asistente\Servicio\ConfigAsistente;
 use App\Asistente\Servicio\Contadores;
+use App\Asistente\Servicio\Estado\EntradaAlAsistente;
 use App\Asistente\Servicio\Puntos\EstadoAsistente;
 use App\Asistente\Servicio\Puntos\FiltroEntrada;
 use App\Asistente\Servicio\Puntos\LimitePorIp;
@@ -107,6 +108,23 @@ class ConsultaAsistenteController extends Controller
     }
 
     /**
+     * 503 asistente_no_disponible. El motivo público disfraza el apagado por clave; la causa real
+     * solo va al log. Retry-After solo con disyuntor_abierto.
+     */
+    private function noDisponible(Request $request, EntradaAlAsistente $entrada): JsonResponse
+    {
+        return $this->rechazo(
+            'no_disponible',
+            503,
+            'asistente_no_disponible',
+            RespuestaAsistente::MENSAJE_NO_DISPONIBLE,
+            ['motivo' => $entrada->motivoPublico, 'respuestas_guardadas' => $this->respuestasGuardadas($request)],
+            $entrada->retryAfter === null ? [] : ['Retry-After' => (string) $entrada->retryAfter],
+            $entrada->causa,
+        );
+    }
+
+    /**
      * Hubo una llamada real a Cloudflare: se envió el pedido y el problema no fue local. Un resultado
      * sin llamada o con causa local no cuenta para el disyuntor (3.2, aclaración 1).
      */
@@ -156,20 +174,11 @@ class ConsultaAsistenteController extends Controller
 
         // 4. Estado del asistente (3.1 a 3.7). Si el disyuntor está abierto y la espera terminó, esta
         // consulta puede ganar la prueba de reapertura: lleva la marca hasta el final.
-        $entrada = app(EstadoAsistente::class)->reservarEntrada();
+        // Solo lee: la prueba de reapertura se reserva en el paso 7 bis, después de los filtros.
+        $entrada = app(EstadoAsistente::class)->leerEntrada();
         if (! $entrada->permitida) {
-            // El motivo público disfraza el apagado por clave; la causa real solo va al log.
-            return $this->rechazo(
-                'no_disponible',
-                503,
-                'asistente_no_disponible',
-                RespuestaAsistente::MENSAJE_NO_DISPONIBLE,
-                ['motivo' => $entrada->motivoPublico, 'respuestas_guardadas' => $this->respuestasGuardadas($request)],
-                $entrada->retryAfter === null ? [] : ['Retry-After' => (string) $entrada->retryAfter],
-                $entrada->causa,
-            );
+            return $this->noDisponible($request, $entrada);
         }
-        $marcaPrueba = $entrada->marcaPrueba;
 
         // 5. Consentimiento vigente.
         $consiente = ConsentimientoAsistente::query()
@@ -221,6 +230,14 @@ class ConsultaAsistenteController extends Controller
         if ($limite !== null) {
             return $limite;
         }
+
+        // 7 bis. Prueba de reapertura (3.6): siempre se llama; solo una consulta gana. Perder es un 503
+        // sin reservar topes ni crear fila. La marca se libera en crear() si termina sin llamar a Cloudflare.
+        $entrada = app(EstadoAsistente::class)->reservarPrueba();
+        if (! $entrada->permitida) {
+            return $this->noDisponible($request, $entrada);
+        }
+        $marcaPrueba = $entrada->marcaPrueba;
 
         // 8 y 9. Reserva en una transacción corta; al volver ya hubo COMMIT y el cerrojo está suelto.
         $reserva = $reservador->reservar(

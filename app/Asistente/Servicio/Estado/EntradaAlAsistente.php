@@ -19,11 +19,18 @@ final readonly class EntradaAlAsistente
         public ?string $causa,
         public ?string $motivoPublico,
         public ?int $retryAfter,
+        public bool $pruebaPosible = false,
     ) {}
 
     public static function normal(): self
     {
         return new self(true, null, null, null, null);
+    }
+
+    /** Paso 4: la espera terminó; la consulta sigue sin marca y el paso 7 bis intenta reservar. */
+    public static function pruebaPosible(): self
+    {
+        return new self(true, null, null, null, null, true);
     }
 
     public static function prueba(string $marca): self

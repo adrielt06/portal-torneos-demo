@@ -8,6 +8,8 @@ Historial: propuesto el 2 de diciembre de 2026. Ronda 1 de corrección (D-062): 
 
 **Nota de cambio, 3 de diciembre de 2026 (aprobada por Adriel el 3 de diciembre de 2026; alinea este contrato con `asistente-proteccion.md`):** cambian solo la fila del 503 `asistente_no_disponible` y las dos filas nuevas de 4.4 (422 `pregunta_desviada`, campo `respuestas_guardadas` en los 503), y la sección 13. `apagado_por_clave` deja de ser un `motivo` público: el 503 lo muestra como `apagado_manual` (la causa real queda en el log, campo `causa`, y en el panel). El campo se llama `respuestas_guardadas`, en plural. **No cambian** los topes, los modos ni el resto. **Hay que revisar** `ia`, `backend`, `frontend` y `qa` (criterio 28 de `asistente-proteccion.md`) y `docs/openapi.yaml`.
 
+**Nota de cambio, 3 de diciembre de 2026 (aprobada por Adriel; hallazgos de red-team HZ-002 y HZ-003):** (1) el paso 4 de 4.2 solo lee el estado y la prueba de reapertura se reserva entre los pasos 7 y 8; (2) en la sección 13, los errores de contenido (`respuesta_invalida`, `json_mode_no_cumplido`) pasan de `falla` a una clase nueva `inconclusa`. El detalle y los criterios 55 a 58 están en `asistente-proteccion.md`. **Hay que revisar** `ia` y `backend`; `qa` los criterios 16, 20 a 22, 27 y 55 a 58.
+
 Proyecto: Portal de Torneos — demo académica. Los torneos, los reglamentos, las preguntas y los datos de este documento son ficticios.
 
 Las sesiones, el formato de los logs, el esquema https y las páginas de error están en `sesion.md` y `estado-y-logs.md`. El cliente de Cloudflare y la validación de la respuesta se apoyan en lo ya probado en `prueba-ia.md`. Este documento no repite lo que ya dicen.
@@ -182,7 +184,7 @@ Permisos: sesión iniciada y consentimiento vigente. La cuenta con rol `administ
 1. **CSRF.** Falta o no coincide: 419. (Se revisa antes que la sesión, como hace Laravel.)
 2. **Sesión.** Sin usuario: 401.
 3. **Configuración.** `ASISTENTE_HABILITADO=true` y variables `WORKERS_AI_ACCOUNT_ID` y `WORKERS_AI_TOKEN` presentes. Si no: 503 y no se reserva nada.
-4. **Estado del asistente** (punto de conexión, sección 13). Hoy siempre dice "disponible". Si dijera que no: 503 `asistente_no_disponible`, sin reservar.
+4. **Estado del asistente** (punto de conexión, sección 13). **Solo lee** el estado. Si dice que no está disponible: 503 `asistente_no_disponible`, sin reservar. La prueba de reapertura **no se reserva acá**: se reserva entre el paso 7 y el 8 (`asistente-proteccion.md`, 3.6; nota del 3 de diciembre de 2026).
 5. **Consentimiento vigente.** Si no: 403.
 6. **Validar el pedido y resolver el modo del modelo.** Errores: 422. El modo efectivo es el `modo` del pedido si la cuenta es administrador y lo envió; si no, `ASISTENTE_MODO_MODELO`. Si el modo efectivo viene de la variable y es inválido: 503 `no_configurado`, sin reservar.
 7. **Filtros de entrada y límite por IP** (puntos de conexión, sección 13; **jueves 3**). Hoy no hacen nada. Un rechazo en este paso no reserva ni cuenta.
@@ -628,7 +630,7 @@ Nada de esto se implementa hoy. Se definen solo los puntos para que el jueves se
 | Prueba de reapertura del disyuntor | Mismo punto | — | `disponible` con una marca de prueba: deja pasar una consulta, que cuenta en el tope diario como cualquier otra | No existe |
 | Filtros de entrada | Paso 7 | Pregunta ya normalizada y torneo | Pasa, o desvía con una respuesta propia sin llamar ni contar | Pasa siempre |
 | Límite por IP | Paso 7 | La IP comprobada (pendiente, `estado-y-logs.md`, sección 8) | Pasa o 429 con código propio | Pasa siempre. **Hoy no se usa ni se guarda la IP** |
-| Registro del resultado para el disyuntor | Paso 14 | Una clase: `exito` (cualquier respuesta del proveedor, incluidas `no_se` y `no_verificada`), `falla` (`timeout`, `conexion`, `http_5xx`, `respuesta_invalida`, `json_mode_no_cumplido`, `http_4xx` sin otra regla), `apagar` (`clave`) o `cupo` (`limite_cloudflare`, no suma fallas) | Nada | No hace nada |
+| Registro del resultado para el disyuntor | Paso 14 | Una clase: `exito` (cualquier respuesta del proveedor, incluidas `no_se` y `no_verificada`), `falla` (solo infraestructura: `timeout`, `conexion`, `http_5xx`, `http_4xx` sin otra regla), `inconclusa` (`respuesta_invalida`, `json_mode_no_cumplido` y otros errores de formato o esquema: no suma ni reinicia la racha; ver `asistente-proteccion.md`, 3.2), `apagar` (`clave`) o `cupo` (`limite_cloudflare`, no suma fallas) | Nada | No hace nada |
 | Respuestas guardadas | Cuando el estado dice "no disponible" | El `slug` del torneo | Una lista (vacía si no hay) | Los cuerpos 503 `asistente_apagado` y `asistente_no_disponible` pueden traer el campo opcional `respuestas_guardadas` (plural). Forma en `asistente-proteccion.md`, 4.3. Hasta que se implemente, el navegador lo ignora |
 | Panel de uso | Lee `consultas_asistente` y los topes | — | Uso por día y mes, alertas | No existe |
 

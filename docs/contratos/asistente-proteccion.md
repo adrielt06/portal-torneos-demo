@@ -30,10 +30,12 @@ El orden de 4.2 no cambia. Solo se completan estos pasos:
 
 | Paso | Hoy | Con este contrato |
 |---|---|---|
-| 4. Estado del asistente | Siempre disponible | Lee el estado guardado (3.1). Si no está disponible, 503 `asistente_no_disponible`. Si el estado permite una prueba de reapertura, esta consulta pasa **con marca de prueba** (3.6) |
+| 4. Estado del asistente | Siempre disponible | **Solo lee** el estado guardado (3.1), sin reservar nada. Si no está disponible (incluida una prueba vigente), 503 `asistente_no_disponible`. Si el estado permite una prueba de reapertura (vencida la espera), la consulta **sigue** sin marca |
+| 7 bis. Reserva de la prueba de reapertura (nuevo, 3 de diciembre de 2026, HZ-003) | No existe | Solo si el estado permitía la prueba: **después** del consentimiento, la validación y los filtros (pasos 5 a 7) y **justo antes** de reservar los topes (paso 8). Si se gana, la consulta lleva **marca de prueba** (3.6). Si no se gana, 503 `asistente_no_disponible`, `disyuntor_abierto`, en ese punto |
 | 7. Filtros de entrada | Pasa siempre | Sección 2. El filtro corre **antes** del límite por IP, y un rechazo no reserva ni cuenta |
 | 14. Resultado para el disyuntor | No hace nada | Registra una clase por consulta (3.2) y actualiza el estado |
-| Si la consulta lleva marca de prueba y termina **sin haber llamado a Cloudflare** (cualquier rechazo de los pasos 5 a 8, incluida una repetición por clave) | — | Libera la prueba (3.6) |
+| Si la consulta lleva marca de prueba y termina **sin haber llamado a Cloudflare** (ya solo puede ser un rechazo del paso 8: 409, 429 o una repetición por clave) | — | Libera la prueba (3.6) |
+| Si la consulta lleva marca de prueba y el resultado es `inconclusa` (3.2) | — | Libera la prueba (3.6): ni cierra ni reabre el disyuntor |
 | `GET /torneos/{slug}` | Muestra la caja del asistente | Lee el estado **sin reservar la prueba** y, si el asistente no está disponible, muestra el aviso y las respuestas guardadas (sección 4) |
 
 ## 2. Filtro de entrada
@@ -82,7 +84,7 @@ El `mensaje` es lo que ve la persona (el JavaScript de la página ya muestra el 
 
 ### 2.5 Orden respecto de los otros pasos
 
-Un pedido sin sesión, sin consentimiento o con campos inválidos se rechaza **antes** que el filtro (pasos 1 a 6). Si el asistente no está disponible (paso 4), también se rechaza antes. El filtro corre después de validar y antes de reservar.
+Un pedido sin sesión, sin consentimiento o con campos inválidos se rechaza **antes** que el filtro (pasos 1 a 6). Si el asistente no está disponible (paso 4), también se rechaza antes. El filtro corre después de validar y antes de reservar. **La reserva de la prueba de reapertura va después del filtro** (3.6): un pedido desviado, inválido o sin consentimiento nunca la toma.
 
 ### 2.6 Tiempo, reintentos y concurrencia
 
@@ -129,7 +131,8 @@ La clase sale del **resultado del proveedor**, una vez por consulta (aunque haya
 | Clase | Qué resultados incluye | Efecto |
 |---|---|---|
 | `exito` | `respuesta_con_cita`, `no_se` y `no_verificada` (el servicio respondió con un JSON bien formado) | Reinicia la racha de fallas. Si el estado era `prueba` o `abierto`, pasa a `cerrado` |
-| `falla` | `timeout`, `conexion` (ya con su reintento), `http_5xx`, `respuesta_invalida`, `json_mode_no_cumplido` y `http_4xx` distinto de la clave | Suma a la racha (3.3) |
+| `falla` | Solo errores de **infraestructura**: `timeout`, `conexion` (ya con su reintento), `http_5xx` y `http_4xx` distinto de la clave | Suma a la racha (3.3) |
+| `inconclusa` (nueva, 3 de diciembre de 2026, HZ-002) | Errores de **contenido** que puede provocar el texto de la pregunta: `respuesta_invalida`, `json_mode_no_cumplido` y cualquier otro de formato o esquema de la respuesta del modelo | **No suma fallas ni las reinicia** (igual que `cupo`), y no cierra el disyuntor. Si era una prueba, queda inconclusa y **se libera** (3.6): el estado vuelve a `abierto` sin cambiar `abierto_hasta` y la próxima consulta vuelve a probar |
 | `apagar` | `clave` (401 o 403) | `apagado_por_clave = verdadero` (3.4) |
 | `cupo` | `limite_cloudflare` | **No suma fallas ni las reinicia.** Si era una prueba, vuelve a `abierto` por otra espera completa (3.6) |
 
@@ -137,6 +140,7 @@ Aclaraciones:
 
 1. **Solo cuentan las consultas que llamaron a Cloudflare.** Un rechazo de los pasos 1 a 8 (topes, filtros, 409, 422) y una repetición por clave **no registran nada**, y tampoco una fila `reservada` interrumpida.
 2. Una respuesta que llegó bien pero que el sitio no pudo guardar y cerró como `respuesta_invalida` **usa la clase del resultado del proveedor** (la que ya se calculó), no la del guardado.
+3. **Por qué `inconclusa` (HZ-002, aprobado por Adriel el 3 de diciembre de 2026).** Con las tres fallas anteriores, cualquier persona con cuenta podía abrir el disyuntor para todos con tres preguntas que hicieran responder al modelo fuera de formato. Los errores que depende del texto de la pregunta ya no cuentan. Consecuencia aceptada: una racha de preguntas que dan `inconclusa` no abre el disyuntor, y **cada una cuenta igual en los topes** (hora y sitio), que son el freno.
 
 Fuera de la tabla, sin confirmar: el código HTTP que usaría Cloudflare si retirara el modelo o exigiera un plan pago. `PLAN.md` dice que eso apaga el asistente; no hay prueba de qué código llegaría. **Decidido por Adriel (3 de diciembre de 2026):** hasta confirmarlo, un `http_4xx` que no sea 401 o 403 es una `falla`; si se confirma el código real, se agrega otra clase `apagar` (cambio de contrato).
 
@@ -156,7 +160,7 @@ Al registrar una `falla` con el estado `cerrado`:
 2. Si no, `fallas_seguidas` sube en 1.
 3. Si `fallas_seguidas` alcanza el umbral: `estado = abierto`, `abierto_hasta = ahora + espera`. La racha queda en el valor que tenía.
 
-Con el estado `abierto` o `apagado_*`, una `falla` que llega tarde (de una consulta que ya estaba en curso) se ignora. Un `exito` que llega tarde cierra el disyuntor, pero **nunca** reenciende un apagado manual ni por clave.
+Con el estado `abierto` o `apagado_*`, una `falla` o una `inconclusa` que llega tarde (de una consulta que ya estaba en curso) se ignora. Un `exito` que llega tarde cierra el disyuntor, pero **nunca** reenciende un apagado manual ni por clave.
 
 **Decidido por Adriel (3 de diciembre de 2026):** 3 fallas en 10 minutos, 5 minutos abierto y 60 s de reserva de la prueba. Siguen sin medirse; se ajustan con las variables si hace falta. **Las fallas de la cuenta administrador cuentan igual** (sin excepciones por rol): una consulta lenta del administrador (por ejemplo, con el modo `A`) puede abrir el disyuntor para todos.
 
@@ -195,21 +199,22 @@ Reglas:
 
 ### 3.6 Prueba de reapertura
 
-Cuando el estado es `abierto` y `abierto_hasta` ya pasó (o `prueba` y `prueba_vence_en` ya pasó), la **próxima consulta que llega al paso 4** puede ser la prueba. Solo con `apagado_manual` y `apagado_por_clave` en falso.
+Cuando el estado es `abierto` y `abierto_hasta` ya pasó (o `prueba` y `prueba_vence_en` ya pasó), la **próxima consulta que llega a la reserva de la prueba** (justo después del filtro y antes de reservar los topes, paso 7 bis de la sección 1) puede ser la prueba. Solo con `apagado_manual` y `apagado_por_clave` en falso. **El paso 4 solo lee** el estado: no reserva (decidido por Adriel el 3 de diciembre de 2026, HZ-003, para que un pedido sin consentimiento, inválido o desviado no consuma la prueba).
 
-1. **Reservarla.** En una sola sentencia atómica, el estado pasa a `prueba` y `prueba_vence_en = ahora + 60 s` (el mismo valor que una reserva interrumpida, `SEGUNDOS_EN_CURSO`). Solo un proceso puede ganar: el que no la gana recibe 503 `asistente_no_disponible`, motivo `disyuntor_abierto`.
-2. **La consulta ganadora sigue el recorrido normal** (pasos 5 a 14): pasa por consentimiento, validación, filtros y **reserva de topes como cualquier otra**. **Cuenta en el tope del sitio y, según su resultado, en los de la cuenta**: no hay forma de saltearlos. Si alcanza un tope (429) o el pedido es inválido (422), no es la prueba: se libera (punto 4).
+1. **Reservarla.** En una sola sentencia atómica, el estado pasa a `prueba` y `prueba_vence_en = ahora + 60 s` (el mismo valor que una reserva interrumpida, `SEGUNDOS_EN_CURSO`). Solo un proceso puede ganar: el que no la gana recibe 503 `asistente_no_disponible`, motivo `disyuntor_abierto` (con `Retry-After: 5`), **en este punto**. Como el estado pudo cambiar desde la lectura del paso 4, la sentencia vuelve a comprobarlo: si ya está `cerrado`, la consulta sigue **sin marca**; si pasó a apagado (manual o por clave) o a una prueba vigente de otra consulta, recibe el 503 que corresponde (3.7).
+2. **La consulta ganadora sigue el recorrido normal** (pasos 8 a 14): **reserva de topes como cualquier otra**. Ya pasó consentimiento, validación y filtros. **Cuenta en el tope del sitio y, según su resultado, en los de la cuenta**: no hay forma de saltearlos. Si alcanza un tope (429), hay otra consulta en curso (409) o es una repetición por clave, no es la prueba: se libera (punto 4).
 3. **Resultado.** La consulta que llamó a Cloudflare registra su clase (paso 14):
 
 | Clase | Efecto |
 |---|---|
 | `exito` | `cerrado`, racha en cero |
 | `falla` | `abierto`, `abierto_hasta = ahora + espera`; la racha no se reinicia |
+| `inconclusa` | **Se libera** (punto 4): `abierto` sin cambiar `abierto_hasta` (sigue vencido), se quita `prueba_vence_en`, evento `prueba_liberada`; la próxima consulta vuelve a probar. No suma ni reinicia la racha |
 | `apagar` | `apagado_por_clave` (3.4) |
 | `cupo` | `abierto`, `abierto_hasta = ahora + espera` (no suma fallas) |
 
-4. **Liberar.** Si la consulta con marca de prueba termina sin haber llamado a Cloudflare, el estado vuelve a `abierto` **sin cambiar** `abierto_hasta` (sigue vencido) y quita `prueba_vence_en`: la próxima consulta puede ser la prueba. Si el proceso muere antes de resolver, la reserva vence sola a los 60 s y otra consulta puede tomarla.
-5. **Una sola a la vez.** Mientras haya una prueba vigente, todas las demás consultas reciben 503 (`disyuntor_abierto`) en el paso 4 y no llegan a reservar ni a contar.
+4. **Liberar.** Si la consulta con marca de prueba termina sin haber llamado a Cloudflare (rechazo del paso 8) o con resultado `inconclusa`, el estado vuelve a `abierto` **sin cambiar** `abierto_hasta` (sigue vencido) y quita `prueba_vence_en`: la próxima consulta puede ser la prueba. Si el proceso muere antes de resolver, la reserva vence sola a los 60 s y otra consulta puede tomarla.
+5. **Una sola a la vez.** Mientras haya una prueba vigente, todas las demás consultas reciben 503 (`disyuntor_abierto`) en el paso 4 o, si ya lo habían pasado, al intentar reservar la prueba, y no llegan a reservar topes ni a contar.
 6. **El estado se lee, no se reserva, en las páginas** (`GET /torneos/{slug}`): abrir la página nunca toma la prueba ni llama a la IA.
 
 ### 3.7 El 503 `asistente_no_disponible`
@@ -374,7 +379,7 @@ Respuesta 422:
 | 15:03:00 | Consulta que termina en `http_5xx` | `cerrado`, 2 fallas |
 | 15:06:00 | Consulta con `respuesta_invalida` (pasaron 6 min, dentro de los 10) | `abierto` hasta 15:11:00 |
 | 15:08:00 | Cualquier consulta | 503 `disyuntor_abierto`, `Retry-After: 180` |
-| 15:11:30 | Primera consulta | Es la prueba (`prueba`); otra simultánea recibe 503 |
+| 15:11:30 | Primera consulta que pasa consentimiento, validación y filtro | Reserva la prueba (`prueba`); otra simultánea recibe 503 al intentar reservarla |
 | 15:11:33 | La prueba termina en `no_se` | `cerrado`, racha en cero |
 
 ## 8. Con la IA apagada (puerta 4)
@@ -387,7 +392,7 @@ El sitio y el reglamento **no dependen** de la IA: nada del recorrido de lectura
 
 ## 9. Criterios de aceptación
 
-Se prueban con PostgreSQL real, la IA simulada y el reloj controlado. Están numerados de 1 a 54 (49 a 52 son del sitio publicado; 53 y 54 son restricciones de la base); `qa` no necesita leer el código.
+Se prueban con PostgreSQL real, la IA simulada y el reloj controlado. Están numerados de 1 a 58 (49 a 52 son del sitio publicado; 53 y 54 son restricciones de la base; 55 a 58 son de `inconclusa` y la reserva tardía de la prueba); `qa` no necesita leer el código.
 
 **Filtro de entrada**
 
@@ -409,18 +414,18 @@ Se prueban con PostgreSQL real, la IA simulada y el reloj controlado. Están num
 13. Con la fila de estado en `cerrado`, una consulta pasa. Sin la fila, el código la crea y sigue.
 14. 3 `falla` seguidas en 10 minutos abren el disyuntor (`abierto`, `abierto_hasta` a 300 s); la siguiente consulta recibe 503 `asistente_no_disponible` con `motivo` `disyuntor_abierto` y `Retry-After`, **sin fila, sin llamada y sin contar**.
 15. 2 fallas, un `exito` y 2 fallas **no** lo abren. 3 fallas separadas por más de 10 minutos (la racha vence) **no** lo abren.
-16. `respuesta_con_cita`, `no_se` y `no_verificada` registran `exito`. `timeout`, `conexion`, `http_5xx`, `http_4xx` (400, 404), `respuesta_invalida` y `json_mode_no_cumplido` registran `falla`. `clave` (401, 403) registra `apagar`. `limite_cloudflare` registra `cupo`.
+16. `respuesta_con_cita`, `no_se` y `no_verificada` registran `exito`. `timeout`, `conexion`, `http_5xx` y `http_4xx` (400, 404) registran `falla`. `respuesta_invalida` y `json_mode_no_cumplido` registran `inconclusa` (no `falla`). `clave` (401, 403) registra `apagar`. `limite_cloudflare` registra `cupo`.
 17. Un `conexion` con reintento (2 llamadas) suma **una** falla, no dos.
 18. `cupo` no suma ni reinicia la racha. Una consulta rechazada antes de llamar (429, 409, 422, filtro) o repetida por clave no registra nada.
-19. Pasada la espera, la primera consulta es la **prueba**: pasa por todos los pasos normales, **cuenta** en `usadas_sitio_dia` y `usadas_sitio_mes` y deja una fila `reservada` como cualquier otra.
-20. **Una sola prueba a la vez:** con el simulado en espera, 20 pedidos simultáneos con el disyuntor vencido dejan pasar **exactamente 1** al simulado; los otros 19 reciben 503 `disyuntor_abierto`.
-21. Prueba con `exito`: el estado pasa a `cerrado`. Con `falla`: vuelve a `abierto` con una espera nueva. Con `cupo`: vuelve a `abierto`, sin sumar falla. Con `clave`: `apagado_por_clave`.
-22. Una prueba que termina por 429 (tope), 422 o 409, sin llamar, **libera** la prueba: el estado vuelve a `abierto` y la consulta siguiente puede ser la prueba. Una prueba cuyo proceso se interrumpe vence a los 60 s y otra consulta la toma.
+19. Pasada la espera, la primera consulta que pasa consentimiento, validación y filtro reserva la **prueba**: pasa por todos los pasos normales, **cuenta** en `usadas_sitio_dia` y `usadas_sitio_mes` y deja una fila `reservada` como cualquier otra.
+20. **Una sola prueba a la vez:** con el simulado en espera, 20 pedidos simultáneos válidos con el disyuntor vencido dejan pasar **exactamente 1** al simulado; los otros 19 reciben 503 `disyuntor_abierto` (en el punto de reserva de la prueba).
+21. Prueba con `exito`: el estado pasa a `cerrado`. Con `falla`: vuelve a `abierto` con una espera nueva. Con `cupo`: vuelve a `abierto`, sin sumar falla. Con `inconclusa`: se libera (criterio 56). Con `clave`: `apagado_por_clave`.
+22. Una prueba que termina por 429 (tope), 409 o repetición por clave, sin llamar, **libera** la prueba: el estado vuelve a `abierto` y la consulta siguiente puede ser la prueba. Una prueba cuyo proceso se interrumpe vence a los 60 s y otra consulta la toma.
 23. Durante la prueba, el nivel de transacción es cero y no hay bloqueos de la base retenidos mientras el simulado espera.
 24. El estado persiste: con la fila en `abierto`, un nuevo proceso (nueva instancia de la aplicación) sigue devolviendo 503.
 25. Tres `falla` registradas a la vez (simuladas en paralelo) dejan `fallas_seguidas = 3` y abren **una sola vez** (un único evento `asistente.estado` de apertura).
 26. `apagado_por_clave` no se reabre solo, aunque pase mucho tiempo: no hay prueba.
-27. Un `exito` tardío con el estado `apagado_manual` o `apagado_por_clave` no los cambia. Una `falla` tardía con el estado `abierto` se ignora.
+27. Un `exito` tardío con el estado `apagado_manual` o `apagado_por_clave` no los cambia. Una `falla` o `inconclusa` tardía con el estado `abierto` se ignora.
 28. La causa real se elige con el orden `apagado_manual`, `apagado_por_clave`, `disyuntor_abierto`. El `motivo` del cuerpo público es `apagado_manual` tanto con `apagado_manual` como con `apagado_por_clave` (nunca `apagado_por_clave`), y `disyuntor_abierto` en el otro caso; el log trae la causa real en `causa`. Sin `Retry-After` con los dos primeros.
 29. Abrir `GET /torneos/{slug}` con el disyuntor vencido **no** toma la prueba ni llama al simulado.
 30. Los eventos `asistente.estado` y `asistente.apagado` tienen los campos de la sección 6 y ningún dato prohibido.
@@ -464,15 +469,22 @@ Se prueban con PostgreSQL real, la IA simulada y el reloj controlado. Están num
 53. La base rechaza cualquier `UPDATE` y cualquier `DELETE` sobre `respuestas_guardadas`, aun ejecutados directamente en SQL y no solo desde el código; la fila queda igual. Las inserciones válidas siguen funcionando.
 54. La base rechaza un `motivo_cambio` de `estado_asistente` fuera de la lista cerrada (3.1) y acepta cada uno de los diez valores de la lista.
 
+**Clase `inconclusa` y reserva tardía de la prueba** (agregados el 3 de diciembre de 2026 por las decisiones 15 y 16 de la sección 13; IA simulada y reloj controlado)
+
+55. Con el disyuntor `cerrado`, 3 consultas seguidas dentro de la ventana que terminan en `respuesta_invalida` (o `json_mode_no_cumplido`) **no** lo abren, no suman a `fallas_seguidas` y no la reinician: 2 `falla`, una `inconclusa` y una `falla` más abren el disyuntor (3 fallas, la `inconclusa` no cuenta ni corta la racha). Cada una cuenta igual en los topes de hora y de sitio.
+56. Una prueba que termina en `inconclusa`: el estado vuelve a `abierto` con el mismo `abierto_hasta` (vencido) y sin `prueba_vence_en`, se registra `asistente.estado` con `motivo` `prueba_liberada`, y la **consulta siguiente** reserva la prueba de nuevo. No suma falla ni cierra el disyuntor.
+57. Con el disyuntor vencido, un pedido sin consentimiento (403), con pregunta inválida (422) o desviado por el filtro (422) **no toma la prueba**: el estado sigue `abierto` y la consulta válida siguiente la reserva. 20 pedidos desviados seguidos no la consumen. Un pedido con marca de prueba que alcanza un tope (429) o es repetición por clave la libera (criterio 22).
+58. Con el disyuntor `abierto` y aún no vencido, o con una prueba vigente, el 503 `disyuntor_abierto` sale en el **paso 4** (antes del consentimiento: un pedido sin consentimiento recibe 503 y no 403). Con el disyuntor vencido, un pedido sin consentimiento recibe **403**, no 503. Si dos pedidos válidos compiten por la prueba, el que la pierde recibe 503 `disyuntor_abierto` con `Retry-After: 5` **sin fila, sin llamada y sin contar**.
+
 ## 10. Quién toca qué
 
 | Agente | Archivos y tareas |
 |---|---|
 | `base-de-datos` (`database/`, `app/Models/`) | Migración de `estado_asistente` (restricción `id = 1`, valores permitidos de `estado`, fila inicial) y su modelo. Migración de `respuestas_guardadas` con límites de 4.2 y su modelo. Restricciones en la base de los criterios 53 y 54: sin `UPDATE` ni `DELETE` sobre `respuestas_guardadas` (también en Neon), `generada_en` como `timestamptz` y lista cerrada de `motivo_cambio`. Migración de datos de las respuestas guardadas, con el contenido que apruebe la persona responsable (cuando exista) |
-| `ia` (`app/Asistente/`, `ia/`) | `FiltroEntrada` (reglas de 2.3 y respuesta 422 de 2.4; una sola pregunta, sin base). `EstadoAsistente`: hoy devuelve un `?string`, que **no puede** llevar la marca de prueba; hay que sumar una consulta que solo lee (para las páginas), una que reserva la prueba (para la consulta) y la liberación. `ResultadoParaDisyuntor::registrar` (3.2 y 3.3, con el reloj de `Ventanas`). `ConfigAsistente`: las variables nuevas. Constante con el nombre de las marcas que usan las reglas de inyección. **Responsable de que las clases `Puntos` conserven los nombres que usan los dobles de `qa`** |
-| `backend` (`app/` salvo `Models/` y `Asistente/`, `routes/`, `config/`) | `ConsultaAsistenteController`: usar la marca de prueba, liberar la prueba cuando la consulta termina sin llamar, agregar `respuestas_guardadas` al 503, devolver el 422 del filtro. `Registro`: eventos y `motivo` nuevos. Rutas y controlador de `/admin/asistente` (GET), `/admin/asistente/apagar` y `/admin/asistente/encender` con rol `administrador`. Lectura del estado en la página `GET /torneos/{slug}` |
+| `ia` (`app/Asistente/`, `ia/`) | `FiltroEntrada` (reglas de 2.3 y respuesta 422 de 2.4; una sola pregunta, sin base). `EstadoAsistente`: hoy devuelve un `?string`, que **no puede** llevar la marca de prueba; hay que sumar una consulta que solo lee (para las páginas), una que reserva la prueba (para la consulta) y la liberación. `ResultadoParaDisyuntor::registrar` (3.2 y 3.3, con el reloj de `Ventanas`; clase nueva `inconclusa` para `respuesta_invalida`, `json_mode_no_cumplido` y otros errores de formato o esquema, que libera la prueba sin sumar ni reiniciar la racha). La reserva de la prueba pasa a ser una operación separada de la lectura del paso 4. `ConfigAsistente`: las variables nuevas. Constante con el nombre de las marcas que usan las reglas de inyección. **Responsable de que las clases `Puntos` conserven los nombres que usan los dobles de `qa`** |
+| `backend` (`app/` salvo `Models/` y `Asistente/`, `routes/`, `config/`) | `ConsultaAsistenteController`: en el paso 4 solo leer el estado; reservar la prueba (marca de prueba) después del filtro y antes de reservar los topes (paso 7 bis) y responder 503 `disyuntor_abierto` ahí si se pierde; liberar la prueba cuando la consulta termina sin llamar (rechazo del paso 8) o con resultado `inconclusa`, agregar `respuestas_guardadas` al 503, devolver el 422 del filtro. `Registro`: eventos y `motivo` nuevos. Rutas y controlador de `/admin/asistente` (GET), `/admin/asistente/apagar` y `/admin/asistente/encender` con rol `administrador`. Lectura del estado en la página `GET /torneos/{slug}` |
 | `frontend` (`resources/`, `public/`) | Caja del asistente en `/torneos/{slug}` con el aviso y la sección "Respuestas guardadas" (`<details>`); el JavaScript que, ante un 503 con `respuestas_guardadas`, reemplaza el formulario por la lista; el manejo del 422 `pregunta_desviada` (mostrar el `mensaje`, conservar la clave); la página `/admin/asistente` con sus dos botones |
-| `qa` (`tests/`) | Criterios 1 a 48, 53 y 54, con dobles del estado y del filtro (los ya existentes en `PuntosDeConexionTest` siguen valiendo: hay que adaptarlos si cambian los nombres), reloj controlado y concurrencia real contra PostgreSQL |
+| `qa` (`tests/`) | Criterios 1 a 48 y 53 a 58, con dobles del estado y del filtro (los ya existentes en `PuntosDeConexionTest` siguen valiendo: hay que adaptarlos si cambian los nombres), reloj controlado y concurrencia real contra PostgreSQL |
 | Conversación principal | `.env.example` y `estado-y-logs.md` (variables, eventos), `sesion.md` (rol administrador con interruptor), `docs/openapi.yaml` (nuevo 422, campo `respuestas_guardadas` en los 503; **las rutas de `/admin/asistente` no van**, son Blade), la sección 13 y 14 del contrato madre (pasan a remitir a este contrato) |
 
 ## 11. Qué hay que revisar si este contrato cambia
@@ -518,3 +530,8 @@ Decisiones posteriores de Adriel, también del 3 de diciembre de 2026, sobre dud
 12. **Respuestas guardadas estrictas.** Sin `UPDATE` ni `DELETE`, también en Neon (4.2).
 13. **`generada_en`.** Se guarda con fecha y hora (`timestamptz`); la pantalla muestra solo la fecha (4.2).
 14. **`motivo_cambio` de `estado_asistente`.** Lista cerrada: `fallas_seguidas`, `prueba_iniciada`, `prueba_vencida`, `prueba_ok`, `prueba_fallida`, `prueba_liberada`, `apagado_manual`, `encendido_manual`, `apagado_clave`, `cupo` (3.1).
+
+Nota de cambio, 3 de diciembre de 2026, aprobada por Adriel (hallazgos de red-team):
+
+15. **Clase `inconclusa` (HZ-002, red-team).** Los errores de contenido que puede provocar el texto de la pregunta (`respuesta_invalida`, `json_mode_no_cumplido` y otros de formato o esquema) dejan de ser `falla`: ni suman ni reinician la racha. Solo cuentan como `falla` `timeout`, `conexion`, `http_5xx` y `http_4xx` sin otra regla. Una prueba inconclusa se libera y la próxima consulta vuelve a probar (3.2, 3.6).
+16. **Reserva tardía de la prueba (HZ-003, red-team).** El paso 4 solo lee el estado; la prueba se reserva después del consentimiento, la validación y el filtro, justo antes de reservar los topes. Si no se gana, 503 `disyuntor_abierto` en ese punto (1, 3.6).

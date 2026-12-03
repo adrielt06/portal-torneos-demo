@@ -151,9 +151,9 @@ class PuntosDeConexionTest extends CasoDeAsistente
             'tiempo agotado es falla' => ['timeout', 'falla'],
             'conexion es falla' => ['conexion', 'falla'],
             'http 5xx es falla' => ['http500', 'falla'],
-            'respuesta invalida es falla' => ['invalida', 'falla'],
+            'respuesta invalida es inconclusa' => ['invalida', 'inconclusa'],
             'http 4xx sin otra regla es falla' => ['http404', 'falla'],
-            'esquema no cumplido es falla' => ['esquema', 'falla'],
+            'esquema no cumplido es inconclusa' => ['esquema', 'inconclusa'],
             'clave rechazada es apagar' => ['http401', 'apagar'],
             'limite de cloudflare es cupo' => ['cupo', 'cupo'],
         ];

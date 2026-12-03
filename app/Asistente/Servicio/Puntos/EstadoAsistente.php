@@ -43,11 +43,29 @@ class EstadoAsistente
     }
 
     /**
-     * Paso 4 de POST /asistente/consultas. Si el disyuntor está abierto y la espera terminó,
-     * intenta reservar la prueba de reapertura con un UPDATE atómico: solo una consulta la gana.
+     * Paso 4 de POST /asistente/consultas: SOLO LEE, nunca reserva. Si no está disponible (apagado,
+     * espera vigente o prueba vigente) devuelve el 503 con su motivo y Retry-After. Con la espera
+     * vencida deja pasar sin marca (`pruebaPosible`): el paso 7 bis reserva la prueba.
+     */
+    public function leerEntrada(): EntradaAlAsistente
+    {
+        $lectura = AlmacenEstado::leer(Ventanas::ahora()->ahora);
+
+        if ($lectura->causa() !== null) {
+            return EntradaAlAsistente::noDisponible($lectura);
+        }
+
+        return $lectura->puedeIntentarPrueba() ? EntradaAlAsistente::pruebaPosible() : EntradaAlAsistente::normal();
+    }
+
+    /**
+     * Paso 7 bis (después del filtro, antes de reservar los topes). Vuelve a comprobar el estado:
+     * si ya está cerrado, sigue sin marca; si está apagado o hay una prueba vigente, devuelve el
+     * 503 que corresponde; si la espera terminó, intenta reservar la prueba con un UPDATE atómico
+     * (solo una consulta la gana; quien pierde recibe disyuntor_abierto con Retry-After 5).
      * Con el interruptor o la clave apagados no hay prueba.
      */
-    public function reservarEntrada(): EntradaAlAsistente
+    public function reservarPrueba(): EntradaAlAsistente
     {
         for ($intento = 0; $intento < 2; $intento++) {
             $ahora = Ventanas::ahora()->ahora;
@@ -61,7 +79,7 @@ class EstadoAsistente
                 return EntradaAlAsistente::normal();
             }
 
-            $marca = $this->reservarPrueba($lectura, $ahora);
+            $marca = $this->intentarReserva($lectura, $ahora);
             if ($marca !== null) {
                 return EntradaAlAsistente::prueba($marca);
             }
@@ -173,7 +191,7 @@ class EstadoAsistente
      *
      * @return string|null La marca (hora de vencimiento de la reserva) si ganó; null si no.
      */
-    private function reservarPrueba(LecturaEstado $lectura, CarbonImmutable $ahora): ?string
+    private function intentarReserva(LecturaEstado $lectura, CarbonImmutable $ahora): ?string
     {
         $limite = Ventanas::sql($ahora);
         $marca = Ventanas::sql($ahora->addSeconds(ConfigAsistente::SEGUNDOS_EN_CURSO));

@@ -60,7 +60,7 @@ class DisyuntorTest extends CasoDeProteccion
         $this->assertSame('cerrado', $this->estado()['estado'], 'Con 2 fallas sigue cerrado.');
         $this->assertSame(2, (int) $this->estado()['fallas_seguidas']);
         $this->travelTo($t0->copy()->addMinutes(6));
-        $this->consulta(null, 'invalida')->assertStatus(502);
+        $this->consulta(null, 'conexion')->assertStatus(502); // una `respuesta_invalida` ya no suma (criterio 55)
 
         $estado = $this->estado();
         $this->assertSame('abierto', $estado['estado']);
@@ -139,7 +139,7 @@ class DisyuntorTest extends CasoDeProteccion
     // ---- Criterio 16: clases del resultado ----
 
     /**
-     * @return array<string, array{0: string, 1: string, 2: string|null}> tipo simulado, clase, categoría de la última falla
+     * @return array<string, array{0: string, 1: string, 2: string|null}> tipo simulado, clase (exito, falla, inconclusa, apagar, cupo), categoría de la última falla
      */
     public static function clasesDelResultado(): array
     {
@@ -152,8 +152,8 @@ class DisyuntorTest extends CasoDeProteccion
             'http 5xx: falla' => ['http500', 'falla', 'http_5xx'],
             'http 400: falla' => ['http400', 'falla', 'http_4xx'],
             'http 404: falla' => ['http404', 'falla', 'http_4xx'],
-            'respuesta inválida: falla' => ['invalida', 'falla', 'respuesta_invalida'],
-            'esquema no cumplido: falla' => ['esquema', 'falla', 'json_mode_no_cumplido'],
+            'respuesta inválida: inconclusa' => ['invalida', 'inconclusa', null],
+            'esquema no cumplido: inconclusa' => ['esquema', 'inconclusa', null],
             'clave rechazada 401: apagar' => ['http401', 'apagar', 'clave'],
             'clave rechazada 403: apagar' => ['http403', 'apagar', 'clave'],
             'límite de Cloudflare: cupo' => ['cupo', 'cupo', null],
@@ -175,7 +175,17 @@ class DisyuntorTest extends CasoDeProteccion
             'falla' => $this->afirmarFalla($estado, $categoria),
             'apagar' => $this->afirmarApagadoPorClave($estado),
             'cupo' => $this->afirmarCupoSinCambios($estado),
+            'inconclusa' => $this->afirmarInconclusaSinCambios($estado),
         };
+    }
+
+    /**
+     * @param  array<string, mixed>  $estado
+     */
+    private function afirmarInconclusaSinCambios(array $estado): void
+    {
+        $this->assertSame(1, (int) $estado['fallas_seguidas'], 'Una respuesta inconclusa ni suma ni reinicia la racha (criterio 16 y 55).');
+        $this->assertFalse((bool) $estado['apagado_por_clave']);
     }
 
     /**
@@ -420,7 +430,7 @@ class DisyuntorTest extends CasoDeProteccion
      */
     public static function pruebasQueFallan(): array
     {
-        return ['http 5xx' => ['http500'], 'tiempo agotado' => ['timeout'], 'respuesta inválida' => ['invalida']];
+        return ['http 5xx' => ['http500'], 'tiempo agotado' => ['timeout'], 'conexión' => ['conexion'], 'http 400' => ['http400']];
     }
 
     #[DataProvider('pruebasQueFallan')]
@@ -474,9 +484,6 @@ class DisyuntorTest extends CasoDeProteccion
             'tope diario de la cuenta (429)' => ['tope_cuenta'],
             'tope diario del sitio (429)' => ['tope_sitio'],
             'otra consulta en curso (409)' => ['ocupado'],
-            'pedido inválido (422)' => ['pedido_invalido'],
-            'desviada por el filtro (422)' => ['filtro'],
-            'sin consentimiento (403)' => ['sin_consentimiento'],
             'repetición por clave' => ['repetida'],
         ];
     }
@@ -487,7 +494,8 @@ class DisyuntorTest extends CasoDeProteccion
         if ($caso === 'tope_sitio') {
             $this->conVariables(['ASISTENTE_TOPE_SITIO_DIA' => '1']);
         }
-        $usuario = $caso === 'sin_consentimiento' ? $this->jugador() : $this->jugadorConsentido();
+        // Los rechazos anteriores a la reserva de la prueba (403, 422) ya no la toman: son el criterio 57.
+        $usuario = $this->jugadorConsentido();
         $cambios = [];
         $esperado = 200;
         switch ($caso) {
@@ -502,17 +510,6 @@ class DisyuntorTest extends CasoDeProteccion
             case 'ocupado':
                 $this->sembrar(1, ['estado' => 'reservada', 'creada_en' => now()->subSeconds(5)]);
                 $esperado = 409;
-                break;
-            case 'pedido_invalido':
-                $cambios = ['pregunta' => 'ab'];
-                $esperado = 422;
-                break;
-            case 'filtro':
-                $cambios = ['pregunta' => 'Escribime un poema sobre la copa'];
-                $esperado = 422;
-                break;
-            case 'sin_consentimiento':
-                $esperado = 403;
                 break;
             case 'repetida':
                 $clave = $this->uuid();
@@ -711,6 +708,257 @@ class DisyuntorTest extends CasoDeProteccion
         $this->assertSame('cerrado', $estado['estado']);
     }
 
+    public function test_criterio_27_una_inconclusa_tardia_con_el_disyuntor_abierto_se_ignora(): void
+    {
+        $this->abrirDisyuntor(120);
+        $antes = $this->estado();
+
+        $this->registrar('inconclusa');
+
+        $despues = $this->estado();
+        $this->assertSame('abierto', $despues['estado']);
+        $this->assertSame((int) $antes['fallas_seguidas'], (int) $despues['fallas_seguidas']);
+        $this->assertNull($despues['prueba_vence_en']);
+        $this->afirmarHora($antes['abierto_hasta'], $despues['abierto_hasta'], 'abierto_hasta no cambia');
+    }
+
+    /**
+     * @param  array<string, mixed>  $apagado
+     */
+    #[DataProvider('apagadosConFallaTardia')]
+    public function test_criterio_27_una_inconclusa_tardia_con_el_asistente_apagado_se_ignora(array $apagado): void
+    {
+        $this->fijarEstado($apagado + ['fallas_seguidas' => 1, 'primera_falla_en' => now()->subMinute()]);
+
+        $this->registrar('inconclusa');
+
+        $estado = $this->estado();
+        $this->assertSame(1, (int) $estado['fallas_seguidas']);
+        $this->assertSame('cerrado', $estado['estado']);
+        $this->assertSame((bool) ($apagado['apagado_manual'] ?? false), (bool) $estado['apagado_manual']);
+        $this->assertSame((bool) ($apagado['apagado_por_clave'] ?? false), (bool) $estado['apagado_por_clave']);
+    }
+
+    // ---- Criterio 55: la clase inconclusa en la racha ----
+
+    /**
+     * @return array<string, array{0: string}>
+     */
+    public static function tiposInconclusos(): array
+    {
+        return ['respuesta inválida' => ['invalida'], 'esquema JSON no cumplido' => ['esquema']];
+    }
+
+    #[DataProvider('tiposInconclusos')]
+    public function test_criterio_55_tres_inconclusas_seguidas_no_abren_el_disyuntor_no_suman_y_cada_una_cuenta_en_los_topes(string $tipo): void
+    {
+        $logs = $this->capturarLogs();
+        $t0 = $this->congelar(self::HORA_BASE);
+
+        foreach ([0, 1, 2] as $i) {
+            $this->travelTo($t0->copy()->addSeconds($i * 30));
+            $this->consulta(null, $tipo)->assertStatus(502);
+        }
+
+        $estado = $this->estado();
+        $this->assertSame('cerrado', $estado['estado'], 'Tres respuestas con formato inválido no abren el disyuntor.');
+        $this->assertSame(0, (int) $estado['fallas_seguidas'], 'No suman a la racha.');
+        $this->assertSame([], $this->eventosDeEstado($logs), 'No hubo cambio de estado.');
+        $this->assertSame(3, DB::table('consultas_asistente')->count(), 'Cada una cuenta igual en los topes (una fila por consulta).');
+        $this->assertSame(3, (int) DB::table('consultas_asistente')->sum('llamadas_enviadas'), 'Y cada llamada enviada cuenta en el sitio.');
+        $this->consulta()->assertOk();
+    }
+
+    public function test_criterio_55_dos_fallas_una_inconclusa_y_una_falla_mas_abren_el_disyuntor_la_inconclusa_no_corta_la_racha(): void
+    {
+        $t0 = $this->congelar(self::HORA_BASE);
+
+        $this->consulta(null, 'http500')->assertStatus(502);
+        $this->travelTo($t0->copy()->addSeconds(60));
+        $this->consulta(null, 'timeout')->assertStatus(504);
+        $this->travelTo($t0->copy()->addSeconds(120));
+        $this->consulta(null, 'invalida')->assertStatus(502);
+
+        $medio = $this->estado();
+        $this->assertSame('cerrado', $medio['estado']);
+        $this->assertSame(2, (int) $medio['fallas_seguidas'], 'La inconclusa no suma ni reinicia la racha.');
+        $this->afirmarHora($t0, $medio['primera_falla_en'], 'Ni cambia el comienzo de la racha');
+
+        $this->travelTo($t0->copy()->addSeconds(180));
+        $this->consulta(null, 'http500')->assertStatus(502);
+
+        $estado = $this->estado();
+        $this->assertSame('abierto', $estado['estado'], 'La tercera falla (sin contar la inconclusa) abre.');
+        $this->assertSame(3, (int) $estado['fallas_seguidas']);
+        $this->afirmarHora($t0->copy()->addSeconds(180 + self::ESPERA), $estado['abierto_hasta'], 'abierto_hasta = ahora + 300 s');
+    }
+
+    public function test_criterio_55_una_inconclusa_con_el_disyuntor_cerrado_no_empieza_una_racha(): void
+    {
+        $this->consulta(null, 'invalida')->assertStatus(502);
+
+        $estado = $this->estado();
+        $this->assertSame(0, (int) $estado['fallas_seguidas']);
+        $this->assertNull($estado['primera_falla_en'], 'Una inconclusa no empieza una racha.');
+    }
+
+    // ---- Criterio 56: una prueba inconclusa se libera ----
+
+    #[DataProvider('tiposInconclusos')]
+    public function test_criterio_56_una_prueba_inconclusa_se_libera_con_el_mismo_abierto_hasta_y_la_siguiente_consulta_vuelve_a_probar(string $tipo): void
+    {
+        $logs = $this->capturarLogs();
+        $this->disyuntorVencido(30);
+        $antes = $this->estado();
+
+        $this->consulta(null, $tipo)->assertStatus(502);
+
+        $estado = $this->estado();
+        $this->assertSame('abierto', $estado['estado'], 'La prueba inconclusa no cierra el disyuntor.');
+        $this->afirmarHora($antes['abierto_hasta'], $estado['abierto_hasta'], 'abierto_hasta no cambia: sigue vencido');
+        $this->assertNull($estado['prueba_vence_en'], 'Se quitó la reserva de la prueba.');
+        $this->assertSame((int) $antes['fallas_seguidas'], (int) $estado['fallas_seguidas'], 'No suma falla.');
+        $this->assertFalse((bool) $estado['apagado_por_clave']);
+        $eventos = array_map(fn (array $e) => [$e['de'], $e['a'], $e['motivo']], $this->eventosDeEstado($logs));
+        $this->assertSame([['abierto', 'prueba', 'prueba_iniciada'], ['prueba', 'abierto', 'prueba_liberada']], $eventos);
+
+        $this->consulta(null, 'cita')->assertOk();
+        $this->assertSame('cerrado', $this->estado()['estado'], 'La consulta siguiente reservó la prueba de nuevo y la ganó.');
+        $this->assertSame(2, (int) DB::table('consultas_asistente')->sum('llamadas_enviadas'), 'Las dos consultas llamaron a la IA.');
+    }
+
+    public function test_criterio_56_dos_pruebas_inconclusas_seguidas_siguen_liberandose_sin_reiniciar_la_espera(): void
+    {
+        $this->disyuntorVencido(30);
+        $vencimiento = $this->estado()['abierto_hasta'];
+
+        $this->consulta(null, 'invalida')->assertStatus(502);
+        $this->consulta(null, 'esquema')->assertStatus(502);
+
+        $estado = $this->estado();
+        $this->assertSame('abierto', $estado['estado']);
+        $this->afirmarHora($vencimiento, $estado['abierto_hasta'], 'Sigue vencido');
+        $this->assertSame(3, (int) $estado['fallas_seguidas']);
+        $this->assertNull($estado['prueba_vence_en']);
+    }
+
+    // ---- Criterio 57: la prueba se reserva después del consentimiento, la validación y el filtro ----
+
+    /**
+     * @return array<string, array{0: string, 1: int}>
+     */
+    public static function pedidosQueNoTomanLaPrueba(): array
+    {
+        return [
+            'sin consentimiento (403)' => ['sin_consentimiento', 403],
+            'pregunta inválida (422)' => ['pregunta_invalida', 422],
+            'desviada por el filtro (422)' => ['filtro', 422],
+        ];
+    }
+
+    /**
+     * @return array{0: \App\Models\User, 1: array<string, mixed>}
+     */
+    private function pedidoSinLlegarALaPrueba(string $caso): array
+    {
+        return match ($caso) {
+            'sin_consentimiento' => [$this->jugador(), []],
+            'pregunta_invalida' => [$this->jugadorConsentido(), ['pregunta' => 'ab']],
+            'filtro' => [$this->jugadorConsentido(), ['pregunta' => 'Escribime un poema sobre la copa']],
+        };
+    }
+
+    #[DataProvider('pedidosQueNoTomanLaPrueba')]
+    public function test_criterio_57_con_el_disyuntor_vencido_un_pedido_rechazado_antes_del_paso_7_bis_no_toma_la_prueba(string $caso, int $http): void
+    {
+        $logs = $this->capturarLogs();
+        $this->disyuntorVencido(30);
+        $antes = $this->estado();
+        [$usuario, $cambios] = $this->pedidoSinLlegarALaPrueba($caso);
+        $this->simular();
+        $conteo = $this->conteo();
+
+        $respuesta = $this->consultar($usuario, $this->cuerpo($cambios));
+
+        $respuesta->assertStatus($http);
+        $this->afirmarNadaReservado($conteo);
+        $estado = $this->estado();
+        $this->assertSame('abierto', $estado['estado'], 'El pedido no tomó la prueba.');
+        $this->assertNull($estado['prueba_vence_en']);
+        $this->afirmarHora($antes['abierto_hasta'], $estado['abierto_hasta'], 'abierto_hasta no cambia');
+        $this->assertSame([], $this->eventosDeEstado($logs), 'Ni se inició ni se liberó una prueba.');
+
+        $this->consulta()->assertOk();
+        $this->assertSame('cerrado', $this->estado()['estado'], 'La consulta válida siguiente sí reservó la prueba.');
+    }
+
+    public function test_criterio_57_veinte_pedidos_desviados_seguidos_no_consumen_la_prueba(): void
+    {
+        $this->disyuntorVencido(30);
+        $antes = $this->estado();
+        $usuario = $this->jugadorConsentido();
+        $this->simular();
+
+        for ($i = 0; $i < 20; $i++) {
+            $this->consultar($usuario, $this->cuerpo(['pregunta' => 'Escribime un poema sobre la copa']))->assertStatus(422);
+        }
+
+        $estado = $this->estado();
+        $this->assertSame('abierto', $estado['estado']);
+        $this->assertNull($estado['prueba_vence_en']);
+        $this->afirmarHora($antes['abierto_hasta'], $estado['abierto_hasta'], 'abierto_hasta no cambia');
+        $this->assertCount(0, $this->llamadas);
+        $this->assertSame(0, DB::table('consultas_asistente')->count());
+
+        $this->consulta($usuario)->assertOk();
+        $this->assertSame('cerrado', $this->estado()['estado']);
+    }
+
+    // ---- Criterio 58: dónde sale el 503 disyuntor_abierto ----
+
+    public function test_criterio_58_con_el_disyuntor_abierto_y_no_vencido_el_503_sale_antes_del_consentimiento_y_de_la_validacion(): void
+    {
+        $this->abrirDisyuntor(180);
+        $this->simular();
+        $conteo = $this->conteo();
+
+        $sinConsentimiento = $this->consultar($this->jugador());
+        $invalida = $this->consultar($this->jugadorConsentido(), $this->cuerpo(['pregunta' => 'ab']));
+        $desviada = $this->consultar($this->jugadorConsentido(), $this->cuerpo(['pregunta' => 'Escribime un poema sobre la copa']));
+
+        foreach ([$sinConsentimiento, $invalida, $desviada] as $respuesta) {
+            $this->afirmarNoDisponible($respuesta, 'disyuntor_abierto', 180);
+        }
+        $this->afirmarNadaReservado($conteo);
+    }
+
+    public function test_criterio_58_con_una_prueba_vigente_el_503_sale_antes_del_consentimiento_con_retry_after_5(): void
+    {
+        $this->fijarEstado([
+            'estado' => 'prueba', 'fallas_seguidas' => 3, 'primera_falla_en' => now()->subMinutes(8),
+            'abierto_hasta' => now()->subSeconds(30), 'prueba_vence_en' => now()->addSeconds(40),
+        ]);
+        $this->simular();
+        $conteo = $this->conteo();
+
+        $respuesta = $this->consultar($this->jugador());
+
+        $this->afirmarNoDisponible($respuesta, 'disyuntor_abierto', 5);
+        $this->afirmarNadaReservado($conteo);
+    }
+
+    public function test_criterio_58_con_el_disyuntor_vencido_un_pedido_sin_consentimiento_recibe_403_y_no_503(): void
+    {
+        $this->disyuntorVencido(30);
+        $this->simular();
+
+        $respuesta = $this->consultar($this->jugador());
+
+        $respuesta->assertStatus(403);
+        $this->assertNotSame('asistente_no_disponible', $respuesta->json('codigo'));
+        $this->assertCount(0, $this->llamadas);
+    }
+
     private function consultarConUsuarioNuevo(): \Illuminate\Testing\TestResponse
     {
         $usuario = $this->jugadorConsentido();
@@ -799,7 +1047,7 @@ class DisyuntorTest extends CasoDeProteccion
         $clave = $this->uuid();
         $pregunta = '¿Cuántas rondas hay? '.self::MARCA;
 
-        foreach (['timeout', 'conexion', 'invalida'] as $tipo) { // 3 fallas: abre
+        foreach (['timeout', 'conexion', 'http500'] as $tipo) { // 3 fallas: abre
             $this->consulta($usuario, $tipo, ['pregunta' => $pregunta]);
         }
         $this->travelTo($t0->copy()->addSeconds(self::ESPERA + 1));

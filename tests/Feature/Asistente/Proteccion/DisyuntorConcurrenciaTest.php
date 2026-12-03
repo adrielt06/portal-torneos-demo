@@ -130,6 +130,40 @@ class DisyuntorConcurrenciaTest extends CasoDeProteccion
         $this->assertSame('cerrado', $this->estado()['estado'], 'La prueba terminó bien: el disyuntor se cerró.');
     }
 
+    // ---- Criterio 58: dos pedidos válidos compiten por la prueba ----
+
+    public function test_criterio_58_si_dos_pedidos_validos_compiten_por_la_prueba_el_que_la_pierde_recibe_503_con_retry_after_5_sin_fila_ni_llamada_ni_conteo(): void
+    {
+        $contador = $this->rutaTemporal();
+        $dentro = $this->rutaTemporal();
+        $liberar = $this->rutaTemporal();
+        $this->disyuntorVencido(30);
+        $trabajos = [
+            $this->trabajo($this->jugadorConsentido(), $contador, ['dentro' => $dentro, 'liberar' => $liberar]),
+            $this->trabajo($this->jugadorConsentido(), $contador, ['dentro' => $dentro, 'liberar' => $liberar]),
+        ];
+        $grupo = $this->grupo();
+
+        $grupo->iniciar($trabajos);
+        $grupo->soltar();
+        $grupo->esperarArchivo($dentro);
+        $grupo->esperarQue(fn (GrupoDeProcesos $g) => $g->cantidadTerminados() >= 1 || $this->lineas($contador) >= 2, 'que el pedido que pierde la prueba termine');
+        $llamadasMientrasEspera = $this->lineas($contador);
+        file_put_contents($liberar, '1');
+        $resultados = $this->resultadosDe($grupo->terminar());
+
+        $this->assertSame(1, $llamadasMientrasEspera, 'Solo el que ganó la prueba llegó al simulado.');
+        $this->assertSame([200 => 1, 503 => 1], $this->porEstado($resultados));
+        foreach ($resultados as $r) {
+            if ($r['estado'] === 503) {
+                $this->assertSame('disyuntor_abierto', $r['motivo']);
+                $this->assertSame('5', (string) $r['retry_after']);
+            }
+        }
+        $this->assertSame(1, DB::table('consultas_asistente')->count(), 'El que perdió no dejó fila.');
+        $this->assertSame(1, (int) DB::table('consultas_asistente')->sum('llamadas_enviadas'), 'Ni contó llamadas.');
+    }
+
     // ---- Criterio 23: sin transacción ni bloqueos durante la prueba ----
 
     public function test_criterio_23_durante_la_prueba_la_transaccion_esta_cerrada_y_no_hay_bloqueos_retenidos_mientras_el_simulado_espera(): void

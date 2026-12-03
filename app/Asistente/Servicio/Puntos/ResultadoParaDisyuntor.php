@@ -15,7 +15,9 @@ use Illuminate\Support\Facades\DB;
  * disyuntor. Una clase por consulta que llamó a Cloudflare:
  *
  *  - exito: respuesta_con_cita, no_se, no_verificada. Reinicia la racha; abierto o prueba pasan a cerrado.
- *  - falla: timeout, conexion, http_5xx, http_4xx (no clave), respuesta_invalida, json_mode_no_cumplido.
+ *  - falla: solo timeout, conexion, http_5xx y http_4xx (no clave).
+ *  - inconclusa: respuesta_invalida y json_mode_no_cumplido. No suma ni reinicia la racha; una prueba
+ *    se libera (abierto con el mismo abierto_hasta, motivo prueba_liberada); tardía con abierto se ignora.
  *  - apagar: clave (401 o 403). apagado_por_clave = verdadero; el disyuntor no cambia.
  *  - cupo: limite_cloudflare. No suma ni reinicia fallas; una prueba vuelve a `abierto` otra espera.
  *
@@ -32,6 +34,12 @@ class ResultadoParaDisyuntor
 
     public const CUPO = 'cupo';
 
+    /** Error de contenido que provoca el texto de la pregunta: ni suma ni reinicia la racha; libera la prueba. */
+    public const INCONCLUSA = 'inconclusa';
+
+    /** Categorías de error de formato o esquema de la respuesta del modelo. */
+    private const CATEGORIAS_INCONCLUSA = ['respuesta_invalida', 'json_mode_no_cumplido'];
+
     /** Categoría de la última falla, solo durante registrarResultado(). */
     private ?string $categoria = null;
 
@@ -42,10 +50,14 @@ class ResultadoParaDisyuntor
             return self::EXITO;
         }
 
+        if (in_array($resultado->categoriaError, self::CATEGORIAS_INCONCLUSA, true)) {
+            return self::INCONCLUSA;
+        }
+
         return match ($resultado->categoriaError) {
             'clave' => self::APAGAR,
             'limite_cloudflare' => self::CUPO,
-            default => self::FALLA,
+            default => self::FALLA, // timeout, conexion, http_5xx, http_4xx
         };
     }
 
@@ -74,6 +86,7 @@ class ResultadoParaDisyuntor
             self::FALLA => $this->falla(),
             self::APAGAR => $this->apagar(),
             self::CUPO => $this->cupo(),
+            self::INCONCLUSA => $this->inconclusa(),
             default => null,
         };
     }
@@ -214,6 +227,31 @@ class ResultadoParaDisyuntor
 
         if ($filas > 0) {
             AlmacenEstado::registrarCambio('prueba', 'abierto', 'cupo', $antes->fallasSeguidas, 'warning');
+        }
+    }
+
+    private function inconclusa(): void
+    {
+        $ahora = Ventanas::ahora()->ahora;
+        $antes = AlmacenEstado::leer($ahora);
+
+        // Fuera de la prueba (cerrado, o abierto con una consulta tardía) no cambia nada.
+        if ($antes->estado !== 'prueba') {
+            return;
+        }
+
+        // Se libera: vuelve a `abierto` con el mismo abierto_hasta (vencido) y sin reserva.
+        $filas = AlmacenEstado::fila()
+            ->where('estado', 'prueba')
+            ->update([
+                'estado' => 'abierto',
+                'prueba_vence_en' => null,
+                'cambiado_en' => Ventanas::sql($ahora),
+                'motivo_cambio' => 'prueba_liberada',
+            ]);
+
+        if ($filas > 0) {
+            AlmacenEstado::registrarCambio('prueba', 'abierto', 'prueba_liberada', $antes->fallasSeguidas, 'info');
         }
     }
 
