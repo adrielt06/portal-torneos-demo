@@ -118,6 +118,8 @@ abstract class CasoDeAsistente extends TestCase
         'ASISTENTE_TOPE_ADMIN_DIA' => '60',
         'ASISTENTE_TOPE_SITIO_DIA' => '100',
         'ASISTENTE_TOPE_SITIO_MES' => '1000',
+        'ASISTENTE_TOPE_IP_HORA' => '30',
+        'SESION_TOPE_IP_MINUTO' => '10',
         'WORKERS_AI_ACCOUNT_ID' => 'cuenta-ficticia',
         'WORKERS_AI_TOKEN' => 'token-ficticio',
     ];
@@ -153,6 +155,12 @@ abstract class CasoDeAsistente extends TestCase
      * (Proteccion/CasoDeProteccion) lo ponen en false para usar el real.
      */
     protected bool $neutralizarDisyuntor = true;
+
+    /** IP (CF-Connecting-IP) de las consultas; null = una distinta en cada consulta. */
+    protected ?string $ipDeLaConsulta = null;
+
+    /** Dirección de la conexión (REMOTE_ADDR) de las consultas; null = la de Laravel por defecto. */
+    protected ?string $ipRemota = null;
 
     private function neutralizarElDisyuntor(): void
     {
@@ -558,7 +566,13 @@ abstract class CasoDeAsistente extends TestCase
         }
         $this->withSession(['_token' => self::TOKEN_CSRF]);
 
+        // Límite por IP (D-080): salvo que la prueba fije una IP, cada consulta viene de una IP distinta.
+        // '' = sin encabezado; ipRemota fija la dirección de la conexión ($request->ip() sin encabezado).
         $cabeceras = ['Content-Type' => 'application/json'];
+        $ip = $this->ipDeLaConsulta ?? $this->ipNueva();
+        if ($ip !== '') {
+            $cabeceras['CF-Connecting-IP'] = $ip;
+        }
         if ($accept) {
             $cabeceras['Accept'] = 'application/json';
         }
@@ -566,7 +580,12 @@ abstract class CasoDeAsistente extends TestCase
             $cabeceras['X-CSRF-TOKEN'] = $token;
         }
 
-        return $this->call('POST', self::RUTA, [], [], [], $this->transformHeadersToServerVars($cabeceras), $contenido);
+        $servidor = $this->transformHeadersToServerVars($cabeceras);
+        if ($this->ipRemota !== null) {
+            $servidor['REMOTE_ADDR'] = $this->ipRemota;
+        }
+
+        return $this->call('POST', self::RUTA, [], [], [], $servidor, $contenido);
     }
 
     /**

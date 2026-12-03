@@ -7,6 +7,10 @@
 
     @include('partials.aviso-datos')
 
+    @isset($limite_ip)
+        <p class="mensaje mensaje-error" role="alert">{{ $limite_ip }}</p>
+    @endisset
+
     @if ($errors->any())
         <div class="resumen-errores" role="alert" aria-labelledby="resumen-titulo">
             <h2 id="resumen-titulo">Revisá los datos</h2>

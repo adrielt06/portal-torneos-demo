@@ -11,7 +11,6 @@ use App\Asistente\Servicio\Contadores;
 use App\Asistente\Servicio\Estado\EntradaAlAsistente;
 use App\Asistente\Servicio\Puntos\EstadoAsistente;
 use App\Asistente\Servicio\Puntos\FiltroEntrada;
-use App\Asistente\Servicio\Puntos\LimitePorIp;
 use App\Asistente\Servicio\Puntos\ResultadoParaDisyuntor;
 use App\Asistente\Servicio\RespuestaAsistente;
 use App\Asistente\Servicio\Reserva;
@@ -19,6 +18,7 @@ use App\Asistente\Servicio\ReservadorConsulta;
 use App\Asistente\Servicio\ValidadorPedido;
 use App\Asistente\Servicio\Ventanas;
 use App\Excepciones\FallaDeBase;
+use App\Limites\LimiteIp;
 use App\Logging\Registro;
 use App\Models\ConsentimientoAsistente;
 use App\Models\ConsultaAsistente;
@@ -210,7 +210,22 @@ class ConsultaAsistenteController extends Controller
         $pregunta = (string) $pedido->pregunta;
         $clave = (string) $pedido->clave;
 
-        // 7. Filtro de entrada (antes del límite por IP). Un desvío no reserva, no crea fila, no llama,
+        // 7. Límite por IP (D-080), antes de los filtros: cuenta el pedido (también una repetición de
+        // clave) en el contador de la IP. Si lo supera, 429 `limite_ip` sin filtros, sin reservar, sin
+        // llamada, sin tocar topes de cuenta ni del sitio y sin clave_siguiente. La IP no se registra.
+        $porIp = app(LimiteIp::class)->contarAsistente($request);
+        if ($porIp !== null) {
+            return $this->rechazo(
+                'limite_ip',
+                429,
+                'limite_ip',
+                LimiteIp::mensajeAsistente($porIp->segundos),
+                [],
+                ['Retry-After' => (string) max(1, $porIp->segundos)],
+            );
+        }
+
+        // Filtro de entrada. Un desvío no reserva, no crea fila, no llama,
         // no cuenta y no trae clave_siguiente. En el log solo va el motivo (nunca la pregunta).
         $desvio = app(FiltroEntrada::class)->evaluar($pregunta, $torneo);
         if ($desvio !== null) {
@@ -223,12 +238,6 @@ class ConsultaAsistenteController extends Controller
             Registro::asistenteRechazada('filtro_'.$motivoFiltro, $desvio->getStatusCode());
 
             return $desvio;
-        }
-
-        // Límite por IP (hoy deja pasar siempre; no reserva ni cuenta).
-        $limite = app(LimitePorIp::class)->evaluar($request);
-        if ($limite !== null) {
-            return $limite;
         }
 
         // 7 bis. Prueba de reapertura (3.6): siempre se llama; solo una consulta gana. Perder es un 503

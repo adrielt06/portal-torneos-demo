@@ -6,12 +6,16 @@ use App\Cuentas\HashFalso;
 use App\Cuentas\ReglasCuenta;
 use App\Excepciones\ErrorDeSitio;
 use App\Limites\Contador;
+use App\Limites\LimiteIp;
 use App\Logging\Registro;
 use App\Models\User;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Http\Response;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Hash;
+use Illuminate\Support\MessageBag;
+use Illuminate\Support\ViewErrorBag;
 use Illuminate\View\View;
 
 class IngresoController extends Controller
@@ -27,8 +31,22 @@ class IngresoController extends Controller
         return view('sesion.ingreso');
     }
 
-    public function guardar(Request $request, Contador $contador): RedirectResponse
+    public function guardar(Request $request, Contador $contador, LimiteIp $limiteIp): RedirectResponse|Response
     {
+        // 0. (D-080) Tope por IP. Si lo supera: 429 con la página, sin tocar los otros contadores
+        // ni verificar nada. La IP no se guarda ni se registra.
+        $porIp = $limiteIp->contarSesion($request, 'ingreso');
+        if ($porIp !== null) {
+            Registro::sesion('ingreso', 'bloqueado', 'limite_ip_ingreso');
+
+            return response()->view(
+                'sesion.ingreso',
+                ['errors' => (new ViewErrorBag)->put('default', new MessageBag(['ingreso' => [LimiteIp::mensajeSesion($porIp->segundos)]]))],
+                429,
+                ['Retry-After' => (string) max(1, $porIp->segundos)],
+            );
+        }
+
         // 1. Cuenta el pedido en el tope global de ingresos.
         $global = $contador->sumar(Contador::INGRESOS, self::VENTANA);
         if ($global->supera(self::TOPE_GLOBAL)) {

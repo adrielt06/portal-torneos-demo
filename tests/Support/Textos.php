@@ -45,6 +45,9 @@ final class Textos
 
     public const LIMITE_INGRESO = '/Demasiados intentos\. Probá de nuevo en (\d+) minutos?\./u';
 
+    /** Tope por IP (D-080) de registro e ingreso: N segundos (o minutos si faltaran más de 60 s). */
+    public const LIMITE_IP = '/Hiciste demasiados intentos desde tu conexión\. Probá de nuevo en (\d+) (segundos?|minutos?)\./u';
+
     public const ERROR_404 = 'La página que buscás no existe.';
 
     public const ERROR_429 = 'Hay demasiados pedidos en este momento. Probá de nuevo en unos minutos.';

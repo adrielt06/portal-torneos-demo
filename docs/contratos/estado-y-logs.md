@@ -168,6 +168,8 @@ Lista para esta versión, reunida de los tres contratos. Las claves se cargan di
 | `ASISTENTE_MODO_MODELO` *(aprobado el 2 de diciembre de 2026)* | Modo del modelo (`C`, `B` o `A`) para las cuentas que no son administrador | No | `C` |
 | `ASISTENTE_TOPE_CUENTA_HORA`, `ASISTENTE_TOPE_CUENTA_DIA`, `ASISTENTE_TOPE_SITIO_DIA`, `ASISTENTE_TOPE_SITIO_MES` *(aprobado el 2 de diciembre de 2026)* | Solo pueden bajar los topes. `ASISTENTE_TOPE_CUENTA_*` aplican solo al jugador (20 y 10); los del sitio (100 y 1.000) | No | Sin definir |
 | `ASISTENTE_TOPE_ADMIN_HORA`, `ASISTENTE_TOPE_ADMIN_DIA` *(D-079, propuesta del 3 de diciembre de 2026)* | Solo pueden bajar los topes de la cuenta administrador (60 por hora y 60 por día); no cambian los del jugador | No | Sin definir (valen 60 y 60) |
+| `SESION_TOPE_IP_MINUTO` *(D-080, propuesta del 3 de diciembre de 2026)* | Solo puede bajar el tope de intentos por IP y por minuto en `POST /registro` y `POST /ingreso` (10). Negativa o no entera equivale a 0 | No | Sin definir (vale 10) |
+| `ASISTENTE_TOPE_IP_HORA` *(D-080, propuesta del 3 de diciembre de 2026)* | Solo puede bajar el tope de consultas del asistente por IP y por hora (30). Negativa o no entera equivale a 0 | No | Sin definir (vale 30) |
 | `ASISTENTE_FILTRO_INYECCION` *(aprobado el 3 de diciembre de 2026, `asistente-proteccion.md`, sección 5; D-076)* | `activo` o `apagado`: la categoría `instrucciones` del filtro de entrada. Se apaga solo durante la evaluación del modelo, con permiso de Adriel | No | `activo` |
 | `ASISTENTE_DISYUNTOR_FALLAS` *(aprobado el 3 de diciembre de 2026)* | Fallas seguidas que abren el disyuntor (1 a 10) | No | `3` |
 | `ASISTENTE_DISYUNTOR_VENTANA_SEGUNDOS` *(aprobado el 3 de diciembre de 2026)* | Ventana de la racha de fallas (60 a 3.600) | No | `600` |
@@ -177,7 +179,9 @@ Lista para esta versión, reunida de los tres contratos. Las claves se cargan di
 
 ## 8. IP del visitante detrás de Render (pendiente)
 
-Hoy **la aplicación no usa ni guarda la IP**. Quedan para el jueves 3, antes de cerrar la parte de seguridad.
+**Nota de cambio, 3 de diciembre de 2026 (D-080, decisión de Adriel; aprobado por Adriel el 3 de diciembre de 2026):** la aplicación usa la IP solo como clave del límite por IP, con el encabezado `CF-Connecting-IP` si viene y válido, y si no `$request->ip()`. No se guarda ni se registra (`sesion.md`, 7.1). El supuesto **H-D080** (que `CF-Connecting-IP` no puede falsificarse en `*.onrender.com`) **no está confirmado en documentación oficial de Render**; su fuente es un artículo de Render sobre otro producto. Las pruebas 1 y 2 de abajo se hacen con ese encabezado, y `TRUSTED_PROXIES` sigue sin usarse salvo que la prueba muestre que hace falta. Los pendientes de esta sección se leen con esto. **Hay que revisar** los criterios de logs (12) y los de abajo.
+
+Antes de D-080: **la aplicación no usaba ni guardaba la IP**. Quedan para el jueves 3, antes de cerrar la parte de seguridad.
 
 Supuestos sin confirmar (ni la documentación leída ni una prueba real los respaldan): el proxy de Render reenvía la IP del visitante en un encabezado como `X-Forwarded-For`; no se sabe cuántos intermediarios hay, si conserva un valor falso enviado por el cliente ni si su dirección es estable.
 

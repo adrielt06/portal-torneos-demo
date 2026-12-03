@@ -24,6 +24,9 @@ class PrivacidadTest extends TestCase
 
     private const IP = '203.0.113.77';
 
+    /** La IP que usa el límite (D-080): sale de CF-Connecting-IP. */
+    private const IP_CF = '203.0.113.88';
+
     private const IP_REENVIADA = '198.51.100.9';
 
     private const IP_FORWARDED = '192.0.2.60';
@@ -42,6 +45,7 @@ class PrivacidadTest extends TestCase
         $logs = $this->capturarLogs();
         $this->servidorPorDefecto = ['REMOTE_ADDR' => self::IP];
         $this->cabecerasPorDefecto = [
+            'CF-Connecting-IP' => self::IP_CF,
             'X-Forwarded-For' => self::IP_REENVIADA,
             'Forwarded' => 'for='.self::IP_FORWARDED,
             'User-Agent' => self::AGENTE,
@@ -97,6 +101,7 @@ class PrivacidadTest extends TestCase
             'el correo' => self::CORREO,
             'la fecha' => '1987-03-09',
             'la IP' => self::IP,
+            'la IP de CF-Connecting-IP' => self::IP_CF,
             'la IP reenviada' => self::IP_REENVIADA,
             'la IP de Forwarded' => self::IP_FORWARDED,
         ];
@@ -124,7 +129,7 @@ class PrivacidadTest extends TestCase
         foreach ($recorrido['vistos'] as $valor) {
             $this->assertStringNotContainsString($valor, $log, 'Una cookie, un identificador de sesión o un token apareció en el log');
         }
-        foreach ([self::CORREO, self::APODO, self::CLAVE, '1987-03-09', self::IP, self::IP_REENVIADA, self::IP_FORWARDED, 'AgenteFicticio'] as $valor) {
+        foreach ([self::CORREO, self::APODO, self::CLAVE, '1987-03-09', self::IP, self::IP_CF, self::IP_REENVIADA, self::IP_FORWARDED, 'AgenteFicticio'] as $valor) {
             $this->assertStringNotContainsString($valor, $log);
         }
         $this->assertDoesNotMatchRegularExpression('/\b\d{1,3}(\.\d{1,3}){3}\b/', $log, 'Ninguna IP, ni parcial');
@@ -140,10 +145,44 @@ class PrivacidadTest extends TestCase
 
         $almacenamiento = BaseDePruebas::volcar($this->app, ['sessions', 'cache', 'cache_locks']);
         $this->assertStringContainsString('"key"', $almacenamiento, 'Tienen que existir contadores en la tabla cache');
-        foreach ([self::IP, self::IP_REENVIADA, self::IP_FORWARDED, 'AgenteFicticio', '9.9 (prueba)'] as $valor) {
+        foreach ([self::IP, self::IP_CF, self::IP_REENVIADA, self::IP_FORWARDED, 'AgenteFicticio', '9.9 (prueba)'] as $valor) {
             $this->assertStringNotContainsString($valor, $almacenamiento);
         }
         $this->assertDoesNotMatchRegularExpression('/\b\d{1,3}(\.\d{1,3}){3}\b/', $almacenamiento, 'Ninguna IP en sesiones ni contadores');
+    }
+
+    public function test_sesion_17_d080_la_clave_del_contador_de_ip_es_un_hmac_y_no_la_ip_ni_un_hash_simple_de_ella(): void
+    {
+        $this->recorrido();
+
+        $filas = $this->app->make('db')->connection()->select('select key, value from cache');
+        $textos = implode("\n", array_map(fn ($f) => $f->key.' '.$f->value, $filas));
+        $this->assertNotEmpty($filas);
+
+        foreach ([self::IP_CF, self::IP, self::IP_REENVIADA, self::IP_FORWARDED] as $ip) {
+            foreach ([$ip, base64_encode($ip), rawurlencode($ip), bin2hex($ip), str_replace('.', '-', $ip), str_replace('.', '_', $ip)] as $forma) {
+                $this->assertStringNotContainsString($forma, $textos, "El contador no puede llevar la IP {$ip} ni una forma trivial de ella");
+            }
+            // Un hash sin clave se puede recorrer probando todas las IPv4: el contrato pide un HMAC con clave derivada de APP_KEY.
+            foreach (['sha256', 'sha1', 'md5', 'crc32b'] as $algoritmo) {
+                $this->assertStringNotContainsString(hash($algoritmo, $ip), $textos, "El contador no puede usar {$algoritmo}(IP) sin clave");
+            }
+        }
+    }
+
+    public function test_sesion_17_d080_la_misma_ip_comparte_contador_y_otra_ip_no_con_claves_que_no_la_muestran(): void
+    {
+        $this->congelar('2026-12-01 12:00:00');
+        $contar = fn (): int => (int) $this->app->make('db')->connection()->selectOne('select count(*) as n from cache')->n;
+
+        $this->ipAutomatica = false;
+        $this->enviar('/ingreso', ['correo' => 'a1@ejemplo.test', 'contrasena' => 'clave-equivocada-1'], [], ['CF-Connecting-IP' => '203.0.113.31']);
+        $tras1 = $contar();
+        $this->enviar('/ingreso', ['correo' => 'a1@ejemplo.test', 'contrasena' => 'clave-equivocada-1'], [], ['CF-Connecting-IP' => '203.0.113.31']);
+        $this->assertSame($tras1, $contar(), 'La misma IP y el mismo correo no crean contadores nuevos');
+
+        $this->enviar('/ingreso', ['correo' => 'a1@ejemplo.test', 'contrasena' => 'clave-equivocada-1'], [], ['CF-Connecting-IP' => '203.0.113.32']);
+        $this->assertGreaterThan($tras1, $contar(), 'Otra IP usa otro contador (clave distinta)');
     }
 
     public function test_sesion_17_las_claves_de_los_contadores_no_llevan_el_correo_sino_un_hash(): void

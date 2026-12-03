@@ -2,6 +2,8 @@
 
 Estado: aprobado el 1 de diciembre de 2026
 
+**Nota de cambio, 3 de diciembre de 2026 (D-080, decisión de Adriel; aprobado por Adriel el 3 de diciembre de 2026):** se agrega un límite de **10 intentos por minuto por IP** a `POST /registro` y `POST /ingreso`. Cambian: sección 4 (tabla de respuestas y orden), sección 5 (tabla y orden), sección 7 (límite nuevo y cómo se obtiene la IP), sección 9 (fila de IP), sección 10 (motivos), criterios 17 y 18 (la IP puede ser clave de un contador, ver 7) y criterios nuevos 22 a 31. Los pendientes de IP del final quedan cubiertos por D-080, salvo el supuesto H-D080. **Hay que revisar** `backend` (reemplazar `LimitePorIp`, que hoy devuelve siempre nulo), `frontend` (mensaje 429 en los formularios), `qa` (17, 18 y 22 a 31), `estado-y-logs.md` (variables y sección 8) y `reglamentos-y-asistente.md` (límite de IP del asistente).
+
 Proyecto: Portal de Torneos — demo académica. Todos los datos de este documento son ficticios.
 
 Las páginas con y sin sesión, el formato de los logs, el esquema https y las páginas de error están en `estado-y-logs.md`. Este documento no los repite.
@@ -66,6 +68,7 @@ Cualquier otro campo se ignora.
 | Correo ya registrado | 302 a `/registro`, error en `correo` | "Ese correo ya está registrado. Probá ingresar." |
 | CSRF ausente o vencido | 419 | "La página caducó. Volvé a cargar el formulario e intentá de nuevo." |
 | Tope de registros | 429 con `Retry-After` | "Hay demasiados registros en este momento. Probá de nuevo en N minutos." |
+| Tope por IP (D-080) | 429 con `Retry-After`, mostrando la página `/registro` (sin redirigir) | "Hiciste demasiados intentos desde tu conexión. Probá de nuevo en N segundos." (si faltan más de 60 s, en minutos, redondeado hacia arriba) |
 | Base no disponible | 503 | "El servicio no está disponible en este momento. Probá de nuevo en un minuto." |
 
 Mensajes de validación:
@@ -86,6 +89,7 @@ Decir que un correo ya existe permite averiguar qué correos tienen cuenta. Se a
 
 ### Orden de los pasos
 
+0. (D-080) Contar el intento en el tope por IP (sección 7). Si lo supera, 429 y **no** se cuenta en el tope de registros del sitio. Se ejecuta después de la revisión CSRF (un 419 no cuenta).
 1. Contar el intento en el tope de registros (sección 7). Cuenta todo POST que llegue acá, aunque después sea inválido. Si lo supera, 429.
 2. Validar los campos. Si hay errores, 302 de vuelta.
 3. Calcular la edad con `fecha_nacimiento` y **descartarla**: no se guarda ni se registra.
@@ -109,9 +113,10 @@ Decir que un correo ya existe permite averiguar qué correos tienen cuenta. Se a
 | Campos vacíos | 302 a `/ingreso` | "Completá el correo y la contraseña." |
 | CSRF | 419 | El del registro |
 | Tope global o del correo | 429 con `Retry-After` | "Demasiados intentos. Probá de nuevo en N minutos." |
+| Tope por IP (D-080) | 429 con `Retry-After`, mostrando la página `/ingreso` (sin redirigir) | "Hiciste demasiados intentos desde tu conexión. Probá de nuevo en N segundos." (si faltan más de 60 s, en minutos, redondeado hacia arriba) |
 | Base no disponible | 503 | El del registro |
 
-Orden: (1) contar en el tope global de ingresos; (2) si faltan campos, 302; (3) contar en el tope del correo y, si lo supera, 429 **sin verificar la contraseña** (aunque sea correcta); (4) verificar. Si el correo no existe o la contraseña supera 72 bytes, se hace igual una comprobación contra un hash falso, para que el tiempo de respuesta no delate nada; (5) si es correcta, reiniciar el contador de ese correo y regenerar la sesión. No hay "recordarme".
+Orden: (0, D-080) contar en el tope por IP; si lo supera, 429 sin tocar los otros contadores ni verificar nada; (1) contar en el tope global de ingresos; (2) si faltan campos, 302; (3) contar en el tope del correo y, si lo supera, 429 **sin verificar la contraseña** (aunque sea correcta); (4) verificar. Si el correo no existe o la contraseña supera 72 bytes, se hace igual una comprobación contra un hash falso, para que el tiempo de respuesta no delate nada; (5) si es correcta, reiniciar el contador de ese correo y regenerar la sesión. No hay "recordarme".
 
 **Salida:** exige CSRF. Invalida la sesión en el servidor (se borra la fila), regenera el token CSRF y responde 302 a `/` con "Cerraste la sesión." Sin sesión responde igual. La cookie anterior deja de servir.
 
@@ -133,15 +138,29 @@ Repetir un ingreso correcto con la sesión ya iniciada redirige a `/`.
 
 ## 7. Límites provisorios
 
-Valen hasta que se compruebe la IP detrás de Render (pendientes al final). **Hoy no se usa la IP como clave de ningún límite, ni se guarda, ni siquiera como hash.**
+Desde D-080 se agrega el límite por IP (abajo); los otros tres quedan como complemento.
 
 | Límite | Valor | Qué cuenta |
 |---|---|---|
+| Por IP (D-080), registro e ingreso | 10 por minuto, **contado por separado para cada ruta** (10 en `/registro` y 10 en `/ingreso` por IP) | Todo POST que llegue al paso 0 de esa ruta, válido o no, cualquiera sea el correo |
 | Registros, todo el sitio | 30 por hora | Todo POST a `/registro`, válido o no |
 | Ingresos, todo el sitio | 100 cada 15 minutos | Todo POST a `/ingreso` |
 | Intentos por correo | 10 cada 15 minutos | Todo POST a `/ingreso` con ese correo (exista o no la cuenta), contado **antes** de verificar. Un ingreso correcto reinicia solo el contador de ese correo |
 
 Es decir, el undécimo intento seguido sin éxito con un mismo correo recibe 429.
+
+### 7.1 Límite por IP (D-080)
+
+Se implementa con el limitador que trae Laravel (`RateLimiter` o el middleware `throttle`), sin dependencias nuevas. **Reemplaza** a `LimitePorIp`, que hoy devuelve siempre nulo: el punto de conexión sigue existiendo, pero ahora devuelve la IP efectiva o un rechazo. Se aplica la misma forma atómica y de ventana fija de arriba (si el limitador de Laravel no la garantiza, `backend` lo informa antes de seguir).
+
+- **IP del visitante:** el valor del encabezado `CF-Connecting-IP` si viene y es una dirección IPv4 o IPv6 válida; si no viene o no es válida, `$request->ip()`. Render entrega el tráfico público a través de Cloudflare y el artículo `https://render.com/articles/host-pocketbase-on-render` usa ese encabezado como de confianza (fuente indirecta, no es la documentación oficial de Render).
+- **Supuesto H-D080 (no confirmado):** que `CF-Connecting-IP` no puede falsificarse en `*.onrender.com`. Si un cliente lo falsifica, evade el límite y puede cargar el contador de otra IP. Hasta confirmarlo, el límite por IP es un freno adicional y **no** reemplaza el tope por correo ni los globales, que se mantienen.
+- **Supuesto sin confirmar:** sin `CF-Connecting-IP` y sin `TRUSTED_PROXIES`, `$request->ip()` puede ser la dirección del proxy y todos los visitantes compartirían un mismo contador. Se mide en el sitio publicado y se informa a Adriel; no se sube el valor para compensarlo.
+- **Qué se guarda:** la IP **no** va a los logs, a la base de datos de negocio, a sesiones ni a respuestas. Solo se usa como parte de la clave del contador en la caché de Laravel, con vencimiento al cerrar la ventana. **Duda para Adriel:** si esa clave lleva la IP tal cual o un HMAC (SHA-256 con clave derivada de `APP_KEY`) de la IP; el contrato recomienda el HMAC. La caché está sobre PostgreSQL (`CACHE_STORE=database`), así que la clave queda en una tabla hasta que vence.
+- **Valor:** variable `SESION_TOPE_IP_MINUTO` (por defecto y máximo 10). Solo puede bajar el tope: tope efectivo = el menor entre la variable y 10; ausente usa 10; negativa o no entera equivale a 0 (con 0 se bloquea todo el ingreso y registro).
+- **Retry-After:** segundos que faltan para cerrar la ventana de un minuto (entre 1 y 60).
+- **Idempotencia y reintentos:** repetir un POST cuenta de nuevo (cada pedido es un intento). No hay reintentos automáticos del servidor. Un ingreso correcto **no** reinicia el contador de IP.
+- **Datos:** la IP es un dato personal; hace falta solo para limitar abusos; no sale del sistema.
 
 **Cómo se cuentan (atómico):** ventana fija desde el primer intento. Cada intento incrementa el contador con **una sola operación de la base** (insertar o sumar uno y devolver el valor) y decide con el valor devuelto, sin leer antes. Así, 60 pedidos simultáneos con un tope de 30 dejan pasar exactamente 30. `Retry-After` es el tiempo que falta para cerrar la ventana. Los contadores se guardan en la caché de Laravel sobre PostgreSQL; la clave del correo usa un hash del correo normalizado, nunca el correo.
 
@@ -174,7 +193,7 @@ Rol `administrador`: puede usar el asistente sin topes por cuenta (sus llamadas 
 | `correo` | Ingreso | Sí, en minúsculas, único | **Nunca** |
 | Contraseña | Ingreso | Solo su hash | **Nunca** |
 | `fecha_nacimiento` | Comprobar 18 años | **No.** Se pide, se valida y se descarta. Se guarda solo "confirmó 18 años o más" y el momento | **Nunca** |
-| IP y agente de usuario | — | **No se guardan** (ni en sesiones, ni en cuentas, ni en claves de contadores) | **Nunca** |
+| IP y agente de usuario | Solo la IP, para el límite por IP (D-080, 7.1) | El agente de usuario **no se guarda**. La IP **no** se guarda en sesiones, cuentas ni logs; solo existe como clave (o su HMAC, duda de 7.1) de un contador de caché que vence en un minuto o una hora | **Nunca** |
 | Reglas de uso | Constancia | Versión y momento de aceptación | Solo la versión |
 | Número de usuario | Seguimiento | Sí | Solo en eventos de sesión con éxito |
 
@@ -185,7 +204,7 @@ Tabla de usuarios: id, apodo, correo único, hash, rol (`jugador` o `administrad
 Eventos `sesion.registro`, `sesion.ingreso` y `sesion.salida` (formato general en `estado-y-logs.md`), con:
 
 - `resultado`: `ok`, `rechazado`, `fallido` o `bloqueado`.
-- `motivo`: `edad`, `dominio`, `duplicado`, `validacion`, `credenciales`, `limite_registro`, `limite_ingreso_global` o `limite_ingreso_correo`.
+- `motivo`: `edad`, `dominio`, `duplicado`, `validacion`, `credenciales`, `limite_registro`, `limite_ingreso_global`, `limite_ingreso_correo`, y (D-080) `limite_ip_registro` o `limite_ip_ingreso`, con `resultado: bloqueado`. Sin la IP.
 - `usuario`: número, solo si hubo éxito.
 
 ## 11. Ejemplos ficticios
@@ -241,15 +260,30 @@ Se usan PostgreSQL real y la IA simulada.
 20. Con la base caída, `POST /registro` y `POST /ingreso` devuelven 503 con el mensaje fijo y sin texto de excepción.
 21. El repositorio no contiene valores de las variables `CUENTA_*`.
 
+**Límite por IP (D-080).** Nota: los criterios 17 y 18 se leen así desde D-080: la IP no está en sesiones, cuentas ni logs, y solo puede aparecer (tal cual o como HMAC, según decida Adriel) en la clave de un contador de caché. Las pruebas simulan la IP con el encabezado `CF-Connecting-IP`, sin red real.
+
+22. (D-080) `POST /ingreso` con `CF-Connecting-IP: 203.0.113.10` y correos distintos: los pedidos 1 a 10 del mismo minuto pasan al paso siguiente; el 11 devuelve 429 con `Retry-After` entre 1 y 60, la página `/ingreso` y el mensaje de la sección 5, sin verificar la contraseña (aunque sea correcta) y sin sumar en los contadores global ni de correo.
+23. (D-080) Igual para `POST /registro`: el pedido 11 del minuto devuelve 429 con el mensaje de la sección 4, no crea cuenta y no suma en el tope de registros del sitio.
+24. (D-080) Los contadores de `/registro` y `/ingreso` son independientes: con 10 pedidos a `/registro` desde una IP, el primero a `/ingreso` desde esa IP pasa.
+25. (D-080) Una IP distinta (`CF-Connecting-IP: 203.0.113.11`) no comparte contador: con la primera ya bloqueada, la segunda pasa.
+26. (D-080) Con 30 pedidos simultáneos desde la misma IP pasan exactamente 10 en ese minuto.
+27. (D-080) Al pasar a la ventana siguiente (reloj controlado, 61 s después), la IP vuelve a poder intentar.
+28. (D-080) Sin `CF-Connecting-IP`, se usa la IP del pedido (`$request->ip()`) como clave: 11 pedidos sin el encabezado desde la misma dirección simulada dan 429 en el 11. Con un `CF-Connecting-IP` que no es una dirección válida (`xxx`), se usa `$request->ip()`.
+29. (D-080) Un ingreso correcto con la IP en el paso 5 no reinicia su contador: 10 ingresos correctos seguidos desde la misma IP bloquean el undécimo.
+30. (D-080) Ningún log, fila de sesión, fila de usuario ni respuesta contiene la IP usada en la prueba. El evento `sesion.ingreso` o `sesion.registro` del bloqueo lleva `motivo` `limite_ip_ingreso` o `limite_ip_registro`, `resultado: bloqueado`, y ningún campo con la IP.
+31. (D-080) Con `SESION_TOPE_IP_MINUTO=3`, el cuarto pedido del minuto devuelve 429; con `SESION_TOPE_IP_MINUTO=50` el tope sigue en 10; con `-1` o `abc`, el primer pedido ya devuelve 429. Un pedido sin `_token` devuelve 419 y no suma en el contador de IP.
+
 ### En el sitio publicado
 
 1. La cookie de sesión lleva `Secure`, `HttpOnly` y `SameSite=Lax`.
 2. Se ingresa con cada cuenta de prueba cargada en Render.
 3. Se mide el tiempo del ingreso y del registro y se anota. Si el ingreso supera 5 s, se frena y decide la persona responsable.
 4. Un ingreso con datos incorrectos muestra el mensaje genérico.
+5. (D-080) Con la IP que llega por Render, se anota qué IP ve la aplicación (sin registrarla) y si dos redes distintas tienen contadores separados. Prueba del encabezado falso (`CF-Connecting-IP` inventado enviado por el cliente) para confirmar o descartar H-D080; el resultado se anota.
 
 ### Pendientes para el jueves 3 (obligatorios antes de cerrar la parte de seguridad)
 
+0. (D-080) Los límites por IP quedan definidos en 7.1 (aprobado por Adriel el 3 de diciembre de 2026). Adriel eligió el HMAC en la clave. Falta confirmar H-D080. Los puntos 1 y 3 de abajo se leen con eso.
 1. Se definen y aprueban los límites por IP para registro e ingreso, con la IP real comprobada (ver `estado-y-logs.md`, sección 8).
 2. El tope general queda como complemento, no como reemplazo permanente; si no se agrega el límite por IP, la persona responsable acepta por escrito el riesgo de la sección 7.
 3. Si se guarda una IP o su hash, se actualizan la sección de datos y los criterios de logs.

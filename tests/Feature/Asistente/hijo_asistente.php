@@ -78,6 +78,8 @@ $pedir = static function (string $metodo, string $ruta, array $datos, array &$ga
     $app->forgetInstance('redirect');
     Facade::clearResolvedInstances();
 
+    // Cada proceso es una "persona" con su propia IP (límite por IP, D-080); el trabajo puede fijar otra ("ip").
+    $servidor += ['HTTP_CF_CONNECTING_IP' => long2ip(0x0A000000 + getmypid())];
     $peticion = Request::create('http://localhost'.$ruta, $metodo, $datos, $galleta, [], $servidor, $contenido);
     $respuesta = $kernel->handle($peticion);
     $kernel->terminate($peticion, $respuesta);
@@ -153,7 +155,7 @@ $respuesta = $pedir('POST', '/asistente/consultas', [], $galleta, json_encode($c
     'CONTENT_TYPE' => 'application/json',
     'HTTP_ACCEPT' => 'application/json',
     'HTTP_X_CSRF_TOKEN' => $token,
-]);
+] + (isset($trabajo['ip']) ? ['HTTP_CF_CONNECTING_IP' => (string) $trabajo['ip']] : []));
 
 $json = json_decode((string) $respuesta->getContent(), true);
 $json = is_array($json) ? $json : [];

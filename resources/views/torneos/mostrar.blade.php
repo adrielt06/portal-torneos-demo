@@ -13,7 +13,7 @@
       $consentimientoVigente   bool
       $esAdministrador         bool
       $claveIdempotencia       string (UUID v4 nuevo)
-      $restantesHoy            int|null (null para administrador)
+      $restantesHoy            int (para el administrador también es un número desde D-079)
 --}}
 @section('contenido')
     <p><a href="{{ url('/torneos') }}">Volver a la lista de torneos</a></p>

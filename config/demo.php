@@ -79,6 +79,22 @@ return [
 
     /*
     |--------------------------------------------------------------------------
+    | Límites por IP (D-080)
+    |--------------------------------------------------------------------------
+    |
+    | Valores crudos: se interpretan en App\Limites\LimiteIp. Solo pueden BAJAR
+    | los topes fijos del código (10 por minuto en registro e ingreso, 30 por
+    | hora en el asistente). Negativo o no entero equivale a 0.
+    |
+    */
+
+    'limites_ip' => [
+        'sesion_minuto' => env('SESION_TOPE_IP_MINUTO'),
+        'asistente_hora' => env('ASISTENTE_TOPE_IP_HORA'),
+    ],
+
+    /*
+    |--------------------------------------------------------------------------
     | Cuentas de prueba (php artisan demo:preparar)
     |--------------------------------------------------------------------------
     |

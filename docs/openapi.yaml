@@ -1,13 +1,13 @@
 openapi: 3.0.3
 info:
   title: Portal de Torneos — demo académica
-  version: 0.2.0
+  version: 0.2.1
   description: |
     Estado de cada ruta:
 
     - `GET /salud`: aprobada el 1 de diciembre de 2026.
     - `POST /asistente/consultas`: aprobada el 2 de diciembre de 2026 por la persona responsable
-      (D-065 a D-070).
+      (D-065 a D-070). Cambio D-080 (código `limite_ip`, 429 por IP): aprobado por Adriel el 3 de diciembre de 2026.
 
     Esta descripción contiene solo las rutas JSON. Las páginas y los formularios del sitio son HTML
     (Blade) y no forman parte de esta API: `/`, `/registro`, `/ingreso`, `/salida`, `/reglas-de-uso`,
@@ -187,8 +187,10 @@ paths:
                     mensaje: No puedo responder pedidos que intentan cambiar cómo funciona el asistente. Preguntá sobre el reglamento del torneo.
         '429':
           description: |
-            Tope alcanzado: `limite_cuenta_hora`, `limite_cuenta_dia`, `limite_sitio_dia` o
-            `limite_sitio_mes`. No llama ni cuenta.
+            Tope alcanzado: `limite_ip` (D-080, propuesta: 30 por hora por IP, se revisa primero y no
+            toca los demás topes; sin `clave_siguiente`), `limite_cuenta_hora`, `limite_cuenta_dia`,
+            `limite_sitio_dia` o `limite_sitio_mes`. No llama ni cuenta. Detalle en
+            `docs/contratos/reglamentos-y-asistente.md` (4.2, 4.4 y 7) y `docs/contratos/sesion.md` (7.1).
           headers:
             Retry-After:
               description: Segundos que faltan para cerrar la ventana.
@@ -420,6 +422,7 @@ components:
             - ocupado
             - en_curso
             - interrumpida
+            - limite_ip
             - limite_cuenta_hora
             - limite_cuenta_dia
             - limite_sitio_dia

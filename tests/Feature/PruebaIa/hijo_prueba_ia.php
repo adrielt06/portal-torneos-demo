@@ -68,7 +68,8 @@ $pedir = static function (string $metodo, string $ruta, array $datos, array &$ga
     $app->forgetInstance('redirect');
     Facade::clearResolvedInstances();
 
-    $peticion = Request::create('http://localhost'.$ruta, $metodo, $datos, $galleta);
+    // Cada proceso es una "persona" con su propia IP: el límite por IP (D-080) no mezcla a los procesos.
+    $peticion = Request::create('http://localhost'.$ruta, $metodo, $datos, $galleta, [], ['HTTP_CF_CONNECTING_IP' => long2ip(0x0A000000 + getmypid())]);
     $respuesta = $kernel->handle($peticion);
     $kernel->terminate($peticion, $respuesta);
 

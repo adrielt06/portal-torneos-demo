@@ -228,6 +228,8 @@ final class GrupoDeProcesos
             'ASISTENTE_TOPE_ADMIN_DIA' => '60',
             'ASISTENTE_TOPE_SITIO_DIA' => '100',
             'ASISTENTE_TOPE_SITIO_MES' => '1000',
+            'ASISTENTE_TOPE_IP_HORA' => '30',
+            'SESION_TOPE_IP_MINUTO' => '10',
             'WORKERS_AI_ACCOUNT_ID' => 'cuenta-ficticia',
             'WORKERS_AI_TOKEN' => 'token-ficticio',
         ];

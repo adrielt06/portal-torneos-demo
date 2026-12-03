@@ -44,7 +44,7 @@ BaseDePruebas::proteger($app);
 BaseDePruebas::aplicarEsquema($app, (string) getenv('PT_ESQUEMA'));
 $app->make('config')->set('session.driver', 'database');
 
-$pedir = static function (string $metodo, string $ruta, array $datos, array &$galleta) use ($app, $kernel) {
+$pedir = static function (string $metodo, string $ruta, array $datos, array &$galleta, ?string $ip = null) use ($app, $kernel) {
     // Un pedido nuevo no hereda lo que quedó en memoria del anterior (ni el manejador de sesión con su "exists").
     $app->make('session')->forgetDrivers();
     $app->forgetInstance('session.store');
@@ -54,7 +54,10 @@ $pedir = static function (string $metodo, string $ruta, array $datos, array &$ga
     $app->forgetInstance('redirect'); // el redirector guarda la sesión del pedido anterior
     Facade::clearResolvedInstances();
 
-    $peticion = Request::create('http://localhost'.$ruta, $metodo, $datos, $galleta);
+    // Límite por IP (D-080): por defecto cada pedido es de una IP distinta; el trabajo puede fijar una ("ip").
+    static $n = 0;
+    $ip ??= long2ip(0x0A000000 + (getmypid() % 60000) * 256 + (++$n % 256));
+    $peticion = Request::create('http://localhost'.$ruta, $metodo, $datos, $galleta, [], ['HTTP_CF_CONNECTING_IP' => $ip]);
     $respuesta = $kernel->handle($peticion);
     $kernel->terminate($peticion, $respuesta);
 
@@ -96,7 +99,7 @@ $respuestas = [];
 foreach ($trabajo['pedidos'] ?? [] as $indice => $pedido) {
     $galleta = $preparados[$indice]['galleta'];
     $datos = $pedido['datos'] + ['_token' => $preparados[$indice]['token']];
-    $respuesta = $pedir('POST', $pedido['ruta'], $datos, $galleta);
+    $respuesta = $pedir('POST', $pedido['ruta'], $datos, $galleta, $pedido['ip'] ?? null);
     $respuestas[$indice] = [$respuesta, $galleta];
 }
 

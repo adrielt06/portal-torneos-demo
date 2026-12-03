@@ -25,7 +25,8 @@ final class Concurrencia
      */
     public static function ejecutar(Application $app, string $modo, array $trabajos, array $entornoExtra = [], int $limite = 150): array
     {
-        $entorno = self::entorno($app) + $entornoExtra;
+        // Lo que pide la prueba (por ejemplo CACHE_STORE=database para el límite por IP) gana sobre la base.
+        $entorno = $entornoExtra + self::entorno($app);
         $script = __DIR__.'/hijo.php';
         $raiz = dirname(__DIR__, 2);
         $clave = (string) ($app->make('db')->connection()->getConfig('password') ?? '');
@@ -114,6 +115,7 @@ final class Concurrencia
             'LOG_CHANNEL' => 'stderr',
             'LOG_LEVEL' => 'info',
             'QUEUE_CONNECTION' => 'sync',
+            'SESION_TOPE_IP_MINUTO' => '10',
             'MAIL_MAILER' => 'array',
             'PULSE_ENABLED' => 'false',
             'TELESCOPE_ENABLED' => 'false',

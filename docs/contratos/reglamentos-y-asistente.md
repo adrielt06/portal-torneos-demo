@@ -12,6 +12,8 @@ Historial: propuesto el 2 de diciembre de 2026. Ronda 1 de corrección (D-062): 
 
 **Nota de cambio, 3 de diciembre de 2026 (D-079, decisión de Adriel; redacción aprobada por Adriel el 3 de diciembre de 2026):** la cuenta con rol `administrador` deja de no tener topes por cuenta (D-067). Tiene topes propios: **60 intentos por hora** y **60 respuestas por día**. Los jugadores siguen con 20 por hora y 10 por día. Todas las llamadas del administrador siguen contando en los topes del sitio (100 por día, 1.000 por mes). El interruptor y la elección de modo no cambian. `restantes_hoy` del administrador deja de ser `null`. Cambian las menciones de 4.1, 4.2, 4.3, 4.4, 5, 7, 10 y 15, el criterio 7 de "En el sitio publicado", el 29a y los criterios nuevos 65 a 68. Nuevas variables: `ASISTENTE_TOPE_ADMIN_HORA` y `ASISTENTE_TOPE_ADMIN_DIA` (sección 10). **Hay que revisar** `backend`, `frontend` (texto "Te quedan N respuestas"), `qa` (29a y 65 a 68), `estado-y-logs.md` (variables) y `docs/openapi.yaml` (`restantes_hoy`).
 
+**Nota de cambio, 3 de diciembre de 2026 (D-080, decisión de Adriel; aprobado por Adriel el 3 de diciembre de 2026):** se agrega un tope de **30 consultas por hora por IP** en el paso 7 de 4.2, **además** de los topes por cuenta y del sitio. Código nuevo `limite_ip` (429). Cambian: 4.2 (paso 7), 4.4 (fila nueva), sección 7 (tope nuevo), sección 10 (variable `ASISTENTE_TOPE_IP_HORA`), 11.3 (motivo `limite_ip`), sección 13 (fila del límite por IP), sección 15 y los criterios nuevos 69 a 77. La obtención de la IP, el supuesto H-D080 y qué se guarda están en `sesion.md`, 7.1, y valen igual acá. **Hay que revisar** `backend` (reemplazar `LimitePorIp`), `frontend` (mostrar el mensaje de `limite_ip`), `qa` (69 a 77), `estado-y-logs.md` (variables) y `docs/openapi.yaml` (código `limite_ip`).
+
 Proyecto: Portal de Torneos — demo académica. Los torneos, los reglamentos, las preguntas y los datos de este documento son ficticios.
 
 Las sesiones, el formato de los logs, el esquema https y las páginas de error están en `sesion.md` y `estado-y-logs.md`. El cliente de Cloudflare y la validación de la respuesta se apoyan en lo ya probado en `prueba-ia.md`. Este documento no repite lo que ya dicen.
@@ -189,7 +191,7 @@ Permisos: sesión iniciada y consentimiento vigente. La cuenta con rol `administ
 4. **Estado del asistente** (punto de conexión, sección 13). **Solo lee** el estado. Si dice que no está disponible: 503 `asistente_no_disponible`, sin reservar. La prueba de reapertura **no se reserva acá**: se reserva entre el paso 7 y el 8 (`asistente-proteccion.md`, 3.6; nota del 3 de diciembre de 2026).
 5. **Consentimiento vigente.** Si no: 403.
 6. **Validar el pedido y resolver el modo del modelo.** Errores: 422. El modo efectivo es el `modo` del pedido si la cuenta es administrador y lo envió; si no, `ASISTENTE_MODO_MODELO`. Si el modo efectivo viene de la variable y es inválido: 503 `no_configurado`, sin reservar.
-7. **Filtros de entrada y límite por IP** (puntos de conexión, sección 13; **jueves 3**). Hoy no hacen nada. Un rechazo en este paso no reserva ni cuenta.
+7. **Límite por IP y filtros de entrada** (sección 13). Primero el **límite por IP (D-080)**: se cuenta el pedido en el contador de la IP (`sesion.md`, 7.1); si supera 30 en la hora, 429 `limite_ip` con `Retry-After`, sin filtros, sin reservar, sin llamada y sin tocar ningún tope de cuenta ni del sitio. Después, los filtros de entrada (`asistente-proteccion.md`). Un rechazo en este paso no reserva ni cuenta en los topes de cuenta o del sitio. Llegan acá solo los pedidos que pasaron los pasos 1 a 6 (por eso un 401, 403, 422 de validación o 503 de los pasos 3 a 6 no cuentan en la IP). **Duda para Adriel:** la repetición de una consulta ya resuelta (misma clave) llega a este paso y cuenta en la IP, aunque no llame; el contrato lo propone así porque el limitador va antes de buscar la fila.
 8. **Transacción corta de reserva**, con un bloqueo de la base que serializa **todas** las reservas del sitio (una consulta simultánea no puede saltearse los topes):
    1. Buscar la fila con esa `clave_idempotencia` (sección 6). Si existe, no se llama.
    2. Si hay una consulta en curso en el sitio (fila `reservada` de menos de 60 s): 409 `ocupado`.
@@ -250,6 +252,7 @@ El cuerpo es JSON: `codigo`, `mensaje` y, según el caso, `campos` (422), `clave
 | Otra consulta en curso en el sitio | 409 | `ocupado` | "El asistente está atendiendo otra consulta. Probá de nuevo en unos segundos." Con `Retry-After: 5` | No |
 | Misma clave, consulta en curso | 409 | `en_curso` | "Tu consulta anterior sigue en curso. Esperá unos segundos." Con `Retry-After: 5` | No |
 | Misma clave, reserva de más de 60 s sin terminar | 409 | `interrumpida` | "La consulta anterior quedó interrumpida y se contó como un intento. Probá de nuevo." Con `clave_siguiente` | Ya contó |
+| Tope por IP (D-080) | 429 | `limite_ip` | "Hiciste demasiadas consultas desde tu conexión en esta hora. Probá de nuevo en N minutos. Podés leer el reglamento." Con `Retry-After`. Sin `clave_siguiente` (la misma clave se puede reutilizar) | No |
 | Tope por hora de la cuenta | 429 | `limite_cuenta_hora` | "Hiciste demasiados intentos en esta hora (se cuentan también los que fallaron). Probá de nuevo en N minutos." Con `Retry-After`. Mismo texto para jugador y administrador (D-079) | No |
 | Tope por día de la cuenta | 429 | `limite_cuenta_dia` | "Ya recibiste tus N respuestas de hoy. Se renuevan a las 21:00 (hora de Argentina)." N es el tope efectivo de la cuenta: 10 para jugador y 60 para administrador, por defecto (D-079). Mismo texto para los dos roles. Con `Retry-After` | No |
 | Tope por día del sitio | 429 | `limite_sitio_dia` | "El asistente alcanzó su límite de hoy para todo el sitio. Vuelve a las 21:00 (hora de Argentina). Podés leer el reglamento." Con `Retry-After` | No |
@@ -328,6 +331,7 @@ Reglas:
 - **Reintento de conexión** (sección 9.2): suma 1 en los topes **del sitio** (es una llamada más) y **no** suma en los de la cuenta (es el mismo intento de la persona). Antes de reintentar se vuelve a revisar el tope del sitio, con el mismo bloqueo; si ya está alcanzado, no se reintenta.
 - El tope por hora (20; 60 para el administrador) cuenta intentos y el diario (10; 60 para el administrador) cuenta respuestas: el de la hora se alcanza antes con muchas fallas seguidas (por ejemplo, 20 intentos fallidos en una hora, sin ninguna respuesta). Un mismo pedido puede estar bajo los dos y aun así ser frenado por el del sitio.
 - **Valores de configuración:** las variables de la sección 10 solo pueden **bajar** estos topes. Tope efectivo = el menor entre la variable y el valor de esta tabla, fijo en el código. Una variable ausente usa el valor de la tabla; una negativa o no entera equivale a 0 (con 0 no se puede llamar). D-079: `ASISTENTE_TOPE_CUENTA_HORA` y `ASISTENTE_TOPE_CUENTA_DIA` solo aplican a la cuenta jugador; `ASISTENTE_TOPE_ADMIN_HORA` y `ASISTENTE_TOPE_ADMIN_DIA`, solo a la cuenta administrador.
+- **Tope por IP (D-080):** 30 por hora (ventana fija en UTC, como las demás) por IP, para todas las cuentas, administrador incluido. Cuenta **cada pedido que llega al paso 7**, resuelto o no. Es adicional: no libera nada de los otros topes y se revisa antes. Un rechazo `limite_ip` no suma en ningún otro tope. Variable `ASISTENTE_TOPE_IP_HORA` (solo baja; ausente usa 30; negativa o no entera equivale a 0). Se cuenta con una operación atómica en la caché de Laravel (`sesion.md`, 7.1), no en `consultas_asistente`. La IP no se guarda en ninguna tabla ni se registra.
 - Una consulta en curso por vez en todo el sitio (constante del código: 1; subirla a 2 o 3 exige revisar este contrato).
 - Los contadores salen de la tabla `consultas_asistente` (por `creada_en`, `estado` y `llamadas_enviadas`), no de la memoria: no se reinician con el proceso. El diario de la cuenta cuenta las filas con estado `respuesta_con_cita`, `no_se` o `no_verificada`; el de la hora, todas las filas de la cuenta; los del sitio, la suma de `llamadas_enviadas`.
 - `Retry-After` (segundos) es lo que falta para cerrar la ventana.
@@ -449,6 +453,7 @@ La fila guarda `llamadas_enviadas` (1 o 2). Cómo cuenta en los topes: sección 
 | `ASISTENTE_MODO_MODELO` | Razonamiento y formato del pedido: `C`, `B` o `A` (sección 8.3, D-064). Es el modo de todas las cuentas salvo que un administrador elija otro en una consulta (D-067) | No | `C` (o sin definir) |
 | `ASISTENTE_TOPE_CUENTA_HORA`, `ASISTENTE_TOPE_CUENTA_DIA`, `ASISTENTE_TOPE_SITIO_DIA`, `ASISTENTE_TOPE_SITIO_MES` | Bajan los topes de la sección 7 (nunca los suben): `ASISTENTE_TOPE_CUENTA_*` solo aplican al jugador (valen 20 y 10); los del sitio valen 100 y 1.000 | No | Sin definir |
 | `ASISTENTE_TOPE_ADMIN_HORA`, `ASISTENTE_TOPE_ADMIN_DIA` (D-079, propuesta) | Bajan los topes de la cuenta administrador (60 por hora y 60 por día); nunca los suben | No | Sin definir (valen 60 y 60) |
+| `ASISTENTE_TOPE_IP_HORA` (D-080, propuesta) | Baja el tope de consultas por IP y por hora (30); nunca lo sube | No | Sin definir (vale 30) |
 | `WORKERS_AI_ACCOUNT_ID`, `WORKERS_AI_TOKEN` | Ya definidas en `prueba-ia.md` | Sí | — |
 
 El modelo, `max_completion_tokens`, los tiempos y los valores máximos de los topes son constantes del código. El modo del modelo no: es la variable `ASISTENTE_MODO_MODELO`. Estas variables están en la lista de `estado-y-logs.md`, sección 7.
@@ -519,7 +524,7 @@ Formato general: `estado-y-logs.md`. Una línea JSON por evento. Estos eventos e
 | `estructura_respuesta` | Nombres de campos, con las mismas reglas de `prueba-ia.md`, sección 7 |
 | `usadas_cuenta_dia`, `usadas_sitio_dia`, `usadas_sitio_mes` | Contadores después de reservar |
 
-**`asistente.consulta_rechazada`**: `solicitud`, `motivo` y `http`. Motivos: `consentimiento`, `apagado`, `no_configurado`, `no_disponible`, `pedido_invalido`, `clave_reutilizada`, `ocupado`, `en_curso`, `interrumpida`, `repetida`, `limite_cuenta_hora`, `limite_cuenta_dia`, `limite_sitio_dia`, `limite_sitio_mes`, `base_no_disponible`. Nivel `warning`.
+**`asistente.consulta_rechazada`**: `solicitud`, `motivo` y `http`. Motivos: `consentimiento`, `apagado`, `no_configurado`, `no_disponible`, `pedido_invalido`, `clave_reutilizada`, `ocupado`, `en_curso`, `interrumpida`, `repetida`, `limite_ip` (D-080), `limite_cuenta_hora`, `limite_cuenta_dia`, `limite_sitio_dia`, `limite_sitio_mes`, `base_no_disponible`. Nivel `warning`. Ningún evento lleva la IP.
 
 **`asistente.consentimiento`**: `solicitud`, `resultado` (`ok`, `rechazado`) y `version`. Sin usuario.
 
@@ -632,7 +637,7 @@ Nada de esto se implementa hoy. Se definen solo los puntos para que el jueves se
 | Estado del asistente: interruptor del panel, disyuntor, apagado por clave o modelo | Paso 4 del orden | Nada de la persona | `disponible` (sí o no) y, si no, un `motivo` público (`apagado_manual` o `disyuntor_abierto`; la causa real `apagado_por_clave` se muestra como `apagado_manual`, ver `asistente-proteccion.md` 3.7) | Siempre disponible, salvo `ASISTENTE_HABILITADO=false` |
 | Prueba de reapertura del disyuntor | Mismo punto | — | `disponible` con una marca de prueba: deja pasar una consulta, que cuenta en el tope diario como cualquier otra | No existe |
 | Filtros de entrada | Paso 7 | Pregunta ya normalizada y torneo | Pasa, o desvía con una respuesta propia sin llamar ni contar | Pasa siempre |
-| Límite por IP | Paso 7 | La IP comprobada (pendiente, `estado-y-logs.md`, sección 8) | Pasa o 429 con código propio | Pasa siempre. **Hoy no se usa ni se guarda la IP** |
+| Límite por IP | Paso 7 | La IP comprobada (pendiente, `estado-y-logs.md`, sección 8) | Pasa o 429 con código propio | **D-080 (propuesta):** pasa o 429 `limite_ip` (30 por hora). Reemplaza a `LimitePorIp`. La IP no se guarda (`sesion.md`, 7.1) |
 | Registro del resultado para el disyuntor | Paso 14 | Una clase: `exito` (cualquier respuesta del proveedor, incluidas `no_se` y `no_verificada`), `falla` (solo infraestructura: `timeout`, `conexion`, `http_5xx`, `http_4xx` sin otra regla), `inconclusa` (`respuesta_invalida`, `json_mode_no_cumplido` y otros errores de formato o esquema: no suma ni reinicia la racha; ver `asistente-proteccion.md`, 3.2), `apagar` (`clave`) o `cupo` (`limite_cloudflare`, no suma fallas) | Nada | No hace nada |
 | Respuestas guardadas | Cuando el estado dice "no disponible" | El `slug` del torneo | Una lista (vacía si no hay) | Los cuerpos 503 `asistente_apagado` y `asistente_no_disponible` pueden traer el campo opcional `respuestas_guardadas` (plural). Forma en `asistente-proteccion.md`, 4.3. Hasta que se implemente, el navegador lo ignora |
 | Panel de uso | Lee `consultas_asistente` y los topes | — | Uso por día y mes, alertas | No existe |
@@ -765,6 +770,18 @@ Se usa PostgreSQL real y la IA simulada. Ninguna prueba llama a Cloudflare.
 67. (D-079) Cuenta jugador sin cambios: el jugador sigue con 20 intentos por hora y 10 respondidas por día (criterios 28 y 29). Con `ASISTENTE_TOPE_ADMIN_HORA=5` y `ASISTENTE_TOPE_ADMIN_DIA=5` (variables), el jugador no cambia de tope y el administrador recibe 429 en el intento 6 de la hora y en la respondida 6 del día. Con `ASISTENTE_TOPE_CUENTA_HORA=5` y `ASISTENTE_TOPE_CUENTA_DIA=5`, el jugador baja a 5 y el administrador sigue con 60 (D-079).
 68. (D-079) Las llamadas del administrador cuentan en el sitio y `restantes_hoy` es un número: con tope efectivo del sitio por día de 8 (variable), 5 consultas del administrador y 3 de un jugador (respondidas o no) llegan al simulado; la novena llamada, de cualquier cuenta, devuelve 429 `limite_sitio_dia` también para el administrador, sin llamada. Ningún 200 del administrador trae `restantes_hoy: null`; todos traen un entero entre 0 y 60.
 
+**Límite por IP (D-080).** Las pruebas simulan la IP con el encabezado `CF-Connecting-IP`, con la IA simulada y sin red real. El reloj es controlado.
+
+69. (D-080) Con `CF-Connecting-IP: 203.0.113.20`, 30 pedidos válidos a `POST /asistente/consultas` en la misma hora llegan al simulado o se validan (se reparten entre varias cuentas, cada una dentro de sus topes, y con el tope del sitio sin alcanzar). El pedido 31 devuelve 429 `limite_ip` con `Retry-After` entre 1 y 3600, con el mensaje de 4.4.
+70. (D-080) El 429 `limite_ip` no llama al simulado, no crea fila en `consultas_asistente`, no suma en `llamadas_enviadas`, no cambia los contadores de cuenta ni del sitio, no trae `clave_siguiente` y reutilizar la misma clave desde otra IP funciona como consulta nueva.
+71. (D-080) Otra IP (`203.0.113.21`) no comparte contador: con la primera bloqueada, la segunda responde 200 si sus topes de cuenta y sitio lo permiten. Las dos cuentas distintas desde la misma IP sí comparten el contador.
+72. (D-080) Los pedidos que no llegan al paso 7 (419, 401, 503, 403, 422 de validación) no suman en la IP: 40 pedidos sin sesión desde una IP no la bloquean, y el pedido válido siguiente pasa.
+73. (D-080) Con 60 pedidos simultáneos desde la misma IP y sin otros topes alcanzados, pasan exactamente 30 al paso siguiente.
+74. (D-080) El orden de los topes es: IP, luego (si pasa) cuenta por hora, cuenta por día, sitio por día, sitio por mes. Con la IP en 31 y la cuenta también sobre su tope por hora, la respuesta es `limite_ip`; los topes de cuenta no se consultan ni cambian.
+75. (D-080) Sin `CF-Connecting-IP` se usa `$request->ip()`; con un valor no válido en el encabezado, también. Las dos formas dan un contador consistente para la misma dirección.
+76. (D-080) Con `ASISTENTE_TOPE_IP_HORA=5`, el pedido 6 de la hora da `limite_ip`; con `100`, el tope sigue en 30; con `-1` o `abc`, el primer pedido ya da `limite_ip`. Al pasar a la hora siguiente (reloj controlado), la IP vuelve a poder preguntar.
+77. (D-080) Ni los logs (`asistente.consulta_rechazada` con `motivo: limite_ip`, `http: 429`), ni las tablas, ni las respuestas contienen la IP de la prueba.
+
 ### En el sitio publicado
 
 1. Con `ASISTENTE_HABILITADO=false`, el asistente responde 503 `asistente_apagado` y los reglamentos se leen igual.
@@ -799,3 +816,4 @@ Se usa PostgreSQL real y la IA simulada. Ninguna prueba llama a Cloudflare.
 | Tiempos y reintento (sección 9) | `backend`, `frontend` (30 s), `qa` (42 a 45) |
 | Reglamentos de ejemplo (2.2) | `base-de-datos`, `qa`, la lista de las 24 preguntas |
 | Los puntos de la sección 13 | Los contratos del jueves 3 |
+| El límite por IP (D-080: valor, orden en el paso 7, obtención de la IP) | `sesion.md` (7.1 y criterios 22 a 31), `backend`, `frontend`, `qa` (69 a 77), `estado-y-logs.md` (variables, sección 8) y `openapi.yaml` (`limite_ip`) |

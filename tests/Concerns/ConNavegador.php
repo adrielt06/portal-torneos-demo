@@ -27,6 +27,42 @@ trait ConNavegador
     protected array $servidorPorDefecto = [];
 
     /**
+     * Límite por IP (D-080): salvo que la prueba fije la IP (encabezado CF-Connecting-IP o REMOTE_ADDR),
+     * cada pedido sale de una IP distinta para que las pruebas con muchos pedidos no choquen con el tope.
+     * Las pruebas del límite lo ponen en false.
+     */
+    protected bool $ipAutomatica = true;
+
+    private static int $contadorDeIp = 0;
+
+    /**
+     * IP ficticia (rango privado) que no se repite en el proceso.
+     */
+    protected function ipNueva(): string
+    {
+        return long2ip(0x0A000000 + 1 + (++self::$contadorDeIp));
+    }
+
+    /**
+     * @param  array<string, string>  $cabeceras
+     * @param  array<string, string>  $servidor
+     * @return array<string, string>
+     */
+    private function conIpAutomatica(array $cabeceras, array $servidor): array
+    {
+        if (! $this->ipAutomatica || isset($servidor['REMOTE_ADDR'])) {
+            return $cabeceras;
+        }
+        foreach (array_keys($cabeceras) as $nombre) {
+            if (strcasecmp((string) $nombre, 'CF-Connecting-IP') === 0) {
+                return $cabeceras;
+            }
+        }
+
+        return $cabeceras + ['CF-Connecting-IP' => $this->ipNueva()];
+    }
+
+    /**
      * @param  array<string, mixed>  $cambios
      * @return array<string, mixed>
      */
@@ -63,7 +99,7 @@ trait ConNavegador
         $this->app->forgetInstance('auth.driver'); // el guardia del pedido anterior (con su usuario) no se reutiliza
         $this->app->forgetInstance('redirect'); // el redirector guarda la sesión del pedido anterior
         Facade::clearResolvedInstances();
-        $this->defaultHeaders = $cabeceras;
+        $this->defaultHeaders = $this->conIpAutomatica($cabeceras, $servidor);
         $this->serverVariables = $servidor;
         $this->withSession(['_token' => 'x'] + $sesion);
 
@@ -104,8 +140,8 @@ trait ConNavegador
         Facade::clearResolvedInstances();
         $this->unencryptedCookies = $this->galleta;
         $this->defaultCookies = [];
-        $this->defaultHeaders = $cabeceras + $this->cabecerasPorDefecto;
         $this->serverVariables = $servidor + $this->servidorPorDefecto;
+        $this->defaultHeaders = $this->conIpAutomatica($cabeceras + $this->cabecerasPorDefecto, $this->serverVariables);
 
         $respuesta = $metodo === 'GET' ? $this->get($ruta) : $this->post($ruta, $datos);
 

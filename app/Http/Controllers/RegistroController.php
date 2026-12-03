@@ -5,11 +5,13 @@ namespace App\Http\Controllers;
 use App\Cuentas\ReglasCuenta;
 use App\Excepciones\ErrorDeSitio;
 use App\Limites\Contador;
+use App\Limites\LimiteIp;
 use App\Logging\Registro;
 use App\Models\User;
 use Illuminate\Database\UniqueConstraintViolationException;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Http\Response;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\View\View;
@@ -25,8 +27,25 @@ class RegistroController extends Controller
         return view('sesion.registro', ['version' => config('demo.reglas_uso_version')]);
     }
 
-    public function guardar(Request $request, Contador $contador): RedirectResponse
+    public function guardar(Request $request, Contador $contador, LimiteIp $limiteIp): RedirectResponse|Response
     {
+        // 0. (D-080) Tope por IP. Si lo supera: 429 con la página, sin sumar en el tope de registros
+        // del sitio ni validar nada. La IP no se guarda ni se registra.
+        $porIp = $limiteIp->contarSesion($request, 'registro');
+        if ($porIp !== null) {
+            Registro::sesion('registro', 'bloqueado', 'limite_ip_registro');
+
+            return response()->view(
+                'sesion.registro',
+                [
+                    'version' => config('demo.reglas_uso_version'),
+                    'limite_ip' => LimiteIp::mensajeSesion($porIp->segundos),
+                ],
+                429,
+                ['Retry-After' => (string) max(1, $porIp->segundos)],
+            );
+        }
+
         // 1. Cuenta todo POST que llega acá, sea válido o no.
         $conteo = $contador->sumar(Contador::REGISTROS, self::VENTANA);
         if ($conteo->supera(self::TOPE)) {
