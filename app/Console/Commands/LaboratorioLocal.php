@@ -35,6 +35,13 @@ class LaboratorioLocal extends Command
 
     public function handle(): int
     {
+        // Solo para el laboratorio en la PC: en el sitio publicado queda inerte.
+        if (app()->isProduction()) {
+            $this->error('El laboratorio no se ejecuta en producción.');
+
+            return self::FAILURE;
+        }
+
         $modelo = (string) $this->argument('modelo');
         $grupo = (string) $this->option('grupo');
 
