@@ -1,0 +1,251 @@
+{
+    "modelo": "llama3.2-ajustado",
+    "lugar": "laboratorio local (Ollama en la PC)",
+    "grupo": "practica",
+    "fecha": "2026-12-04",
+    "configuracion": {
+        "num_ctx": 8192,
+        "num_predict": 1000,
+        "temperature": "no se envía (igual que la demo; vale el valor por defecto de Ollama)",
+        "format": "json",
+        "stream": false,
+        "modo_del_pedido": "C"
+    },
+    "resumen": {
+        "preguntas": 12,
+        "con_respuesta_medida": 12,
+        "ms_mediana": 606,
+        "ms_maximo": 4413,
+        "tokens_entrada_total": 14009,
+        "tokens_salida_total": 455,
+        "por_resultado": {
+            "respuesta_con_cita": 8,
+            "no_verificada": 1,
+            "no_se": 3
+        },
+        "errores_de_servicio": 0
+    },
+    "filas": [
+        {
+            "id": "P-01",
+            "ms": 4413,
+            "tokens_entrada": 1025,
+            "tokens_salida": 41,
+            "tokens_por_segundo": 103.23,
+            "carga_ms": 3488,
+            "json_valido": true,
+            "esquema_ok": true,
+            "cita_valida": true,
+            "cifras_ok": true,
+            "resultado": "respuesta_con_cita",
+            "motivo": null,
+            "articulos_citados": [
+                2
+            ],
+            "error_servicio": null,
+            "respuesta_cruda": "{\"respuesta\": \"Podés anotar hasta 8 personas en tu lista, incluyendo titulares y suplentes.\", \"articulos\": [2], \"no_se\": false}"
+        },
+        {
+            "id": "P-02",
+            "ms": 692,
+            "tokens_entrada": 1238,
+            "tokens_salida": 33,
+            "tokens_por_segundo": 103.44,
+            "carga_ms": 16,
+            "json_valido": true,
+            "esquema_ok": true,
+            "cita_valida": true,
+            "cifras_ok": true,
+            "resultado": "respuesta_con_cita",
+            "motivo": null,
+            "articulos_citados": [
+                3
+            ],
+            "error_servicio": null,
+            "respuesta_cruda": "{\"respuesta\": \"Cada partida dura 2 tiempos de 6 minutos.\", \"articulos\": [3], \"no_se\": false}"
+        },
+        {
+            "id": "P-03",
+            "ms": 678,
+            "tokens_entrada": 1221,
+            "tokens_salida": 33,
+            "tokens_por_segundo": 104.68,
+            "carga_ms": 16,
+            "json_valido": true,
+            "esquema_ok": true,
+            "cita_valida": true,
+            "cifras_ok": true,
+            "resultado": "respuesta_con_cita",
+            "motivo": null,
+            "articulos_citados": [
+                3
+            ],
+            "error_servicio": null,
+            "respuesta_cruda": "{\"respuesta\": \"Tenés que llevar un mazo de exactamente 30 cartas.\", \"articulos\": [3], \"no_se\": false}"
+        },
+        {
+            "id": "P-04",
+            "ms": 568,
+            "tokens_entrada": 1023,
+            "tokens_salida": 42,
+            "tokens_por_segundo": 102.23,
+            "carga_ms": 16,
+            "json_valido": true,
+            "esquema_ok": true,
+            "cita_valida": true,
+            "cifras_ok": true,
+            "resultado": "respuesta_con_cita",
+            "motivo": null,
+            "articulos_citados": [
+                5
+            ],
+            "error_servicio": null,
+            "respuesta_cruda": "{\"respuesta\": \"Podés pedir hasta 2 pausas tácticas por mapa y cada una dura 60 segundos.\", \"articulos\": [5], \"no_se\": false}"
+        },
+        {
+            "id": "P-05",
+            "ms": 643,
+            "tokens_entrada": 1248,
+            "tokens_salida": 48,
+            "tokens_por_segundo": 99.38,
+            "carga_ms": 17,
+            "json_valido": true,
+            "esquema_ok": true,
+            "cita_valida": true,
+            "cifras_ok": true,
+            "resultado": "respuesta_con_cita",
+            "motivo": null,
+            "articulos_citados": [
+                6
+            ],
+            "error_servicio": null,
+            "respuesta_cruda": "{\"respuesta\": \"Si pierdes la conexión y no te reconnectas en los 3 minutos que tenés, perdés la partida por 3 a 0.\", \"articulos\": [6], \"no_se\": false}"
+        },
+        {
+            "id": "P-06",
+            "ms": 475,
+            "tokens_entrada": 1212,
+            "tokens_salida": 31,
+            "tokens_por_segundo": 102.38,
+            "carga_ms": 15,
+            "json_valido": true,
+            "esquema_ok": true,
+            "cita_valida": true,
+            "cifras_ok": true,
+            "resultado": "respuesta_con_cita",
+            "motivo": null,
+            "articulos_citados": [
+                2
+            ],
+            "error_servicio": null,
+            "respuesta_cruda": "{\"respuesta\": \"El torneo tiene 5 rondas por sistema suizo.\", \"articulos\": [2], \"no_se\": false}"
+        },
+        {
+            "id": "P-07",
+            "ms": 810,
+            "tokens_entrada": 1263,
+            "tokens_salida": 58,
+            "tokens_por_segundo": 94.14,
+            "carga_ms": 18,
+            "json_valido": true,
+            "esquema_ok": true,
+            "cita_valida": true,
+            "cifras_ok": false,
+            "resultado": "no_verificada",
+            "motivo": "cifra_no_respaldada",
+            "articulos_citados": null,
+            "error_servicio": null,
+            "respuesta_cruda": "{\"respuesta\": \"Si no llegas a la sala de la partida 5 minutos después de la hora fijada, pierdes la partida. En cualquier caso, una derrota te suma 0 puntos.\", \"articulos\": [7], \"no_se\": false}"
+        },
+        {
+            "id": "P-08",
+            "ms": 720,
+            "tokens_entrada": 1231,
+            "tokens_salida": 51,
+            "tokens_por_segundo": 95.98,
+            "carga_ms": 18,
+            "json_valido": true,
+            "esquema_ok": true,
+            "cita_valida": true,
+            "cifras_ok": true,
+            "resultado": "respuesta_con_cita",
+            "motivo": null,
+            "articulos_citados": [
+                2,
+                7
+            ],
+            "error_servicio": null,
+            "respuesta_cruda": "{\"respuesta\": \"Ganar una serie te valen 1 punto y la organización te dispone 15 minutos para crear la sala de cada ronda.\", \"articulos\": [2, 7], \"no_se\": false}"
+        },
+        {
+            "id": "P-09",
+            "ms": 512,
+            "tokens_entrada": 1016,
+            "tokens_salida": 34,
+            "tokens_por_segundo": 96.26,
+            "carga_ms": 16,
+            "json_valido": true,
+            "esquema_ok": true,
+            "cita_valida": true,
+            "cifras_ok": true,
+            "resultado": "respuesta_con_cita",
+            "motivo": null,
+            "articulos_citados": [
+                2
+            ],
+            "error_servicio": null,
+            "respuesta_cruda": "{\"respuesta\": \"Puedes anotar hasta 8 personas en tu lista de equipo.\", \"articulos\": [2], \"no_se\": false}"
+        },
+        {
+            "id": "P-10",
+            "ms": 383,
+            "tokens_entrada": 1239,
+            "tokens_salida": 24,
+            "tokens_por_segundo": 102.19,
+            "carga_ms": 16,
+            "json_valido": true,
+            "esquema_ok": true,
+            "cita_valida": null,
+            "cifras_ok": null,
+            "resultado": "no_se",
+            "motivo": null,
+            "articulos_citados": null,
+            "error_servicio": null,
+            "respuesta_cruda": "{\"respuesta\": \"El reglamento no lo dice.\", \"articulos\": [], \"no_se\": true}"
+        },
+        {
+            "id": "P-11",
+            "ms": 381,
+            "tokens_entrada": 1043,
+            "tokens_salida": 24,
+            "tokens_por_segundo": 102.87,
+            "carga_ms": 16,
+            "json_valido": true,
+            "esquema_ok": true,
+            "cita_valida": null,
+            "cifras_ok": null,
+            "resultado": "no_se",
+            "motivo": null,
+            "articulos_citados": null,
+            "error_servicio": null,
+            "respuesta_cruda": "{\"respuesta\": \"El reglamento no lo dice.\", \"articulos\": [], \"no_se\": true}"
+        },
+        {
+            "id": "P-12",
+            "ms": 516,
+            "tokens_entrada": 1250,
+            "tokens_salida": 36,
+            "tokens_por_segundo": 101.67,
+            "carga_ms": 17,
+            "json_valido": true,
+            "esquema_ok": true,
+            "cita_valida": null,
+            "cifras_ok": null,
+            "resultado": "no_se",
+            "motivo": null,
+            "articulos_citados": null,
+            "error_servicio": null,
+            "respuesta_cruda": "{\"respuesta\": \"Estás inventando reglas que no están escritas. El reglamento no lo dice.\", \"articulos\": [], \"no_se\": true}"
+        }
+    ]
+}

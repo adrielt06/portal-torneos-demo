@@ -1,0 +1,29 @@
+{
+  "config": {
+    "modelo_base": "unsloth/Llama-3.2-3B-Instruct",
+    "metodo": "QLoRA (4 bits)",
+    "epocas": 2,
+    "rango_lora": 16,
+    "alfa_lora": 16,
+    "tasa_aprendizaje": 0.0002,
+    "lote_por_paso": 2,
+    "acumulacion": 4,
+    "semilla": 3407,
+    "largo_maximo": 3072,
+    "fecha_plantilla": "26 Jul 2024",
+    "tope_entrenamiento_min": 45,
+    "cuantizacion_gguf": "q4_k_m"
+  },
+  "filas_entrenamiento": 150,
+  "metricas_entrenamiento": {
+    "train_runtime": 224.5101,
+    "train_samples_per_second": 0.428,
+    "train_steps_per_second": 0.143,
+    "total_flos": 4242279527325696.0,
+    "train_loss": 0.2969224230037071,
+    "epoch": 2.0
+  },
+  "cortado_por_tope": false,
+  "minutos_desde_el_inicio_del_cuaderno": 10.7,
+  "gpu": "Tesla T4"
+}
