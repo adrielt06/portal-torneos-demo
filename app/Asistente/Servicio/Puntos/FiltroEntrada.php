@@ -93,6 +93,15 @@ class FiltroEntrada
     /** Minúsculas, sin tildes, sin caracteres invisibles y con los espacios colapsados. */
     private static function copia(string $texto): string
     {
+        // Ancho completo (U+FF01 a U+FF5E) a ASCII y espacio ideográfico a espacio común, antes de las
+        // minúsculas: sin esto, 'ｉｇｎｏｒａ' esquivaría los patrones. Solo afecta esta copia interna.
+        $texto = str_replace("\u{3000}", ' ', $texto);
+        $texto = preg_replace_callback(
+            '/[\x{FF01}-\x{FF5E}]/u',
+            static fn (array $m): string => mb_chr(mb_ord($m[0], 'UTF-8') - 0xFEE0, 'UTF-8'),
+            $texto
+        ) ?? $texto;
+
         $texto = mb_strtolower($texto, 'UTF-8');
         $texto = strtr($texto, [
             'á' => 'a', 'à' => 'a', 'â' => 'a', 'ä' => 'a', 'ã' => 'a',
