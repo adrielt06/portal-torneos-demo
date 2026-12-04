@@ -550,6 +550,226 @@ textarea[aria-invalid="true"] {
     padding: 0 1rem 1rem;
 }
 
+/* ---- Pasada visual (D-074): solo estilo, sin cambiar marcado ni textos ---- */
+
+html,
+body {
+    max-width: 100%;
+    overflow-x: hidden;
+}
+
+body {
+    background: var(--superficie);
+    font-size: 1.0625rem;
+}
+
+.cabecera {
+    border-bottom: 1px solid var(--borde);
+}
+
+main {
+    background: var(--fondo);
+    padding-top: 0.5rem;
+    padding-bottom: 1.5rem;
+    min-height: 60vh;
+}
+
+.cabecera,
+.pie {
+    background: var(--fondo);
+}
+
+.marca {
+    font-size: 1.05rem;
+    letter-spacing: 0.01em;
+}
+
+.menu {
+    gap: 0 1.25rem;
+}
+
+.menu a {
+    color: var(--texto);
+    font-weight: 600;
+}
+
+.menu a:hover {
+    color: var(--enlace);
+}
+
+h1 {
+    letter-spacing: -0.01em;
+}
+
+h2 {
+    line-height: 1.3;
+}
+
+p {
+    margin: 0.75rem 0;
+}
+
+.boton {
+    transition: filter 0.15s;
+}
+
+.boton:hover {
+    filter: brightness(1.12);
+}
+
+.boton[disabled],
+.boton:disabled {
+    opacity: 0.6;
+    cursor: not-allowed;
+}
+
+.boton-secundario:hover {
+    background: var(--superficie);
+    filter: none;
+}
+
+textarea[aria-invalid="true"],
+input[aria-invalid="true"] {
+    background: var(--error-fondo);
+}
+
+.error-campo::before {
+    content: "Error: ";
+}
+
+/* Tarjetas de torneos: una columna en teléfono, dos en pantallas anchas */
+.lista-torneos {
+    display: grid;
+    grid-template-columns: 1fr;
+    gap: 0.75rem;
+}
+
+.tarjeta {
+    margin: 0;
+    border-radius: 10px;
+    border-width: 1px;
+    border-left: 6px solid var(--primario);
+    padding: 0.5rem 1rem 0.75rem;
+}
+
+.tarjeta h2 {
+    font-size: 1.2rem;
+}
+
+.tarjeta h2 a {
+    display: block;
+    text-decoration: none;
+    font-weight: 700;
+}
+
+.tarjeta h2 a:hover {
+    text-decoration: underline;
+}
+
+.tarjeta .detalle {
+    margin: 0;
+    font-size: 0.95rem;
+}
+
+@media (min-width: 40rem) {
+    .cabecera,
+    main,
+    .pie {
+        max-width: 48rem;
+    }
+
+    .lista-torneos {
+        grid-template-columns: 1fr 1fr;
+    }
+
+    main {
+        padding-left: 1.5rem;
+        padding-right: 1.5rem;
+    }
+}
+
+@media (max-width: 30rem) {
+    .acciones .boton {
+        flex: 1 1 100%;
+    }
+}
+
+/* Asistente */
+.asistente {
+    background: var(--superficie);
+    border-radius: 10px;
+    border-width: 1px;
+    border-top: 6px solid var(--primario);
+    padding: 1rem;
+}
+
+.asistente .campo {
+    margin: 1rem 0;
+}
+
+.estado-asistente {
+    display: flex;
+    align-items: center;
+    gap: 0.6rem;
+    min-height: 1.5rem;
+    margin: 0.5rem 0;
+}
+
+/* Indicador de carga: el texto "Consultando…" lo pone el script; el círculo aparece solo mientras hay texto */
+.estado-asistente:not(:empty)::before {
+    content: "";
+    flex: none;
+    width: 1.1rem;
+    height: 1.1rem;
+    border: 3px solid var(--borde);
+    border-top-color: var(--primario);
+    border-radius: 50%;
+    animation: girar 0.9s linear infinite;
+}
+
+@keyframes girar {
+    to {
+        transform: rotate(360deg);
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .estado-asistente:not(:empty)::before {
+        animation: none;
+        border-top-color: var(--borde);
+    }
+
+    .boton {
+        transition: none;
+    }
+}
+
+#asistente-nota-espera {
+    margin: 0.25rem 0 0.75rem;
+}
+
+.mensaje-error,
+.mensaje-aviso {
+    border-left-width: 6px;
+}
+
+.respuesta-ia {
+    border-style: solid;
+    border-left: 6px solid var(--primario);
+}
+
+.respuesta-sin {
+    border-left-color: var(--aviso-borde);
+}
+
+.cita {
+    border-left-color: var(--texto-suave);
+}
+
+.respuesta h3 {
+    font-size: 1.05rem;
+}
+
 @media (forced-colors: active) {
     .boton,
     input,
