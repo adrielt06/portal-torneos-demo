@@ -4,14 +4,15 @@
 
 FROM php:8.5-apache AS base
 
-# pdo_pgsql: se instalan los encabezados solo para compilar y se conserva libpq5 para ejecutar.
+# pdo_pgsql e intl (Normalizer NFKC): los encabezados (libpq-dev, libicu-dev) solo se usan para compilar;
+# se conservan libpq5 y la biblioteca de ejecucion de ICU (libicuNN) y se purga el resto.
 RUN apt-get update \
- && apt-get install -y --no-install-recommends libpq-dev \
- && docker-php-ext-install pdo_pgsql \
- && apt-mark manual libpq5 \
- && apt-get purge -y --auto-remove libpq-dev \
+ && apt-get install -y --no-install-recommends libpq-dev libicu-dev \
+ && docker-php-ext-install pdo_pgsql intl \
+ && apt-mark manual libpq5 $(dpkg-query -W -f='${Package}\n' 'libicu[0-9]*') \
+ && apt-get purge -y --auto-remove libpq-dev libicu-dev \
  && rm -rf /var/lib/apt/lists/* \
- && php -r 'exit(extension_loaded("pdo_pgsql") ? 0 : 1);'
+ && php -r 'exit(extension_loaded("pdo_pgsql") && class_exists("Normalizer") ? 0 : 1);'
 
 COPY docker/php.ini "$PHP_INI_DIR/conf.d/zz-app.ini"
 COPY docker/apache.conf /etc/apache2/conf-available/zz-app.conf
@@ -23,7 +24,7 @@ RUN : > /etc/apache2/ports.conf \
  && a2enconf zz-app
 
 
-# Herramientas para pruebas: PHP + pdo_pgsql + Composer. No incluye codigo.
+# Herramientas para pruebas: PHP + pdo_pgsql + intl (heredados de base) + Composer. No incluye codigo.
 # El CI monta el repositorio en /app (tests/ queda fuera de la imagen final).
 FROM base AS ci
 RUN apt-get update \

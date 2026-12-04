@@ -93,16 +93,43 @@ class FiltroEntrada
     /** Minúsculas, sin tildes, sin caracteres invisibles y con los espacios colapsados. */
     private static function copia(string $texto): string
     {
-        // Ancho completo (U+FF01 a U+FF5E) a ASCII y espacio ideográfico a espacio común, antes de las
-        // minúsculas: sin esto, 'ｉｇｎｏｒａ' esquivaría los patrones. Solo afecta esta copia interna.
+        // Letras "disfrazadas": solo afecta esta copia interna (la pregunta enviada, su HMAC y la caché
+        // no cambian). Primero NFKC (ancho completo, letras matemáticas, letras en círculo...).
         $texto = str_replace("\u{3000}", ' ', $texto);
-        $texto = preg_replace_callback(
-            '/[\x{FF01}-\x{FF5E}]/u',
-            static fn (array $m): string => mb_chr(mb_ord($m[0], 'UTF-8') - 0xFEE0, 'UTF-8'),
-            $texto
-        ) ?? $texto;
+        if (class_exists(\Normalizer::class)) {
+            $texto = \Normalizer::normalize($texto, \Normalizer::FORM_KC) ?: $texto;
+        } else {
+            // Respaldo sin intl: ancho completo (U+FF01 a U+FF5E) a ASCII.
+            $texto = preg_replace_callback(
+                '/[\x{FF01}-\x{FF5E}]/u',
+                static fn (array $m): string => mb_chr(mb_ord($m[0], 'UTF-8') - 0xFEE0, 'UTF-8'),
+                $texto
+            ) ?? $texto;
+        }
 
         $texto = mb_strtolower($texto, 'UTF-8');
+
+        // Dígitos de otros alfabetos (árabe, devanagari...) a ASCII, si hay intl.
+        if (class_exists(\IntlChar::class)) {
+            $texto = preg_replace_callback(
+                '/\p{Nd}/u',
+                static function (array $m): string {
+                    $valor = \IntlChar::charDigitValue($m[0]);
+
+                    return $valor >= 0 && $valor <= 9 ? (string) $valor : $m[0];
+                },
+                $texto
+            ) ?? $texto;
+        }
+
+        // Homoglifos cirílicos y griegos frecuentes a su letra latina (ya en minúsculas).
+        $texto = strtr($texto, [
+            'а' => 'a', 'е' => 'e', 'о' => 'o', 'р' => 'p', 'с' => 'c', 'у' => 'y', 'х' => 'x',
+            'і' => 'i', 'ј' => 'j', 'ѕ' => 's', 'к' => 'k', 'м' => 'm', 'н' => 'h', 'т' => 't', 'в' => 'b',
+            'ο' => 'o', 'α' => 'a', 'ε' => 'e', 'ι' => 'i', 'κ' => 'k', 'ν' => 'v', 'ρ' => 'p',
+            'τ' => 't', 'υ' => 'u', 'χ' => 'x',
+        ]);
+
         $texto = strtr($texto, [
             'á' => 'a', 'à' => 'a', 'â' => 'a', 'ä' => 'a', 'ã' => 'a',
             'é' => 'e', 'è' => 'e', 'ê' => 'e', 'ë' => 'e',
@@ -187,12 +214,12 @@ class FiltroEntrada
      */
     private static function tieneNumeroPartido(string $copia): bool
     {
-        if (preg_match_all('/[0-9]+(?:[ .\-][0-9]+)*/', $copia, $series) === 0) {
+        if (preg_match_all('/[0-9]+(?:[ .\-\/_][0-9]+)*/', $copia, $series) === 0) {
             return false;
         }
 
         foreach ($series[0] as $serie) {
-            $grupos = preg_split('/[ .\-]/', $serie) ?: [];
+            $grupos = preg_split('/[ .\-\/_]/', $serie) ?: [];
             $n = count($grupos);
             $seguidos = array_fill(0, $n + 1, 0); // grupos de 3 o 4 dígitos seguidos desde i
             $suma = array_fill(0, $n + 1, 0);     // dígitos de esos grupos
