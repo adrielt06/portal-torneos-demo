@@ -43,9 +43,6 @@ CLAUDE.local.md
 *.pt
 *.pth
 
-# Examen: se publica recién después de usarlo. Su hash va en otro archivo.
-/ia/evaluacion/examen*
-
 # Editores y sistema operativo
 .idea/
 .vscode/
