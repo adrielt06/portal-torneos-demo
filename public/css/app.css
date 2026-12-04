@@ -778,3 +778,41 @@ input[aria-invalid="true"] {
         border: 2px solid ButtonText;
     }
 }
+
+/* Panel de uso del asistente (/admin/asistente). */
+.panel-uso {
+    margin: 1rem 0;
+}
+
+.panel-caja {
+    overflow-x: auto;
+    max-width: 100%;
+}
+
+.panel-uso table {
+    width: 100%;
+    border-collapse: collapse;
+}
+
+.panel-uso th,
+.panel-uso td {
+    text-align: left;
+    padding: 0.4rem 0.5rem;
+    border-bottom: 1px solid var(--borde);
+    overflow-wrap: anywhere;
+}
+
+.panel-uso progress {
+    width: 100%;
+    max-width: 14rem;
+    height: 0.75rem;
+}
+
+.panel-alertas {
+    padding-left: 1.25rem;
+}
+
+.panel-nota {
+    color: var(--texto-suave);
+    font-size: 0.9rem;
+}

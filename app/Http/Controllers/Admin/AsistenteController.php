@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers\Admin;
 
+use App\Asistente\Panel\PanelDeUso;
 use App\Asistente\Servicio\ConfigAsistente;
 use App\Asistente\Servicio\Puntos\EstadoAsistente;
 use App\Http\Controllers\Controller;
@@ -30,11 +31,17 @@ class AsistenteController extends Controller
      */
     public function mostrar(EstadoAsistente $estado): View
     {
-        $lectura = $estado->leer();
+        // GET de solo lectura: el estado se lee sin crear la fila (por defecto, en memoria).
+        // Si la base falla la excepción sube y la respuesta es el 503 general.
+        $generador = PanelDeUso::crear();
+        $lectura = $generador->leerEstado();
         $habilitado = ConfigAsistente::habilitado();
         $mensaje = session('mensaje');
 
+        $panel = $generador->calcular((int) auth()->id(), $lectura, $habilitado);
+
         return view('admin.asistente', [
+            'panel' => $panel,
             'lectura' => $lectura,
             'disponible' => $habilitado && $lectura->causa() === null,
             'habilitadoDespliegue' => $habilitado,
