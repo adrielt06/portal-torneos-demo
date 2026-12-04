@@ -106,7 +106,10 @@ class LaboratorioLocal extends Command
             'filas' => $filas,
         ];
 
-        if (file_put_contents($ruta, json_encode($salida, JSON_PRETTY_PRINT | JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES)."\n") === false) {
+        // Si la respuesta del modelo trae UTF-8 inválido se reemplaza el carácter; cualquier otro
+        // error de codificación corta el comando en lugar de escribir un archivo vacío.
+        $json = json_encode($salida, JSON_PRETTY_PRINT | JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES | JSON_INVALID_UTF8_SUBSTITUTE | JSON_THROW_ON_ERROR);
+        if (file_put_contents($ruta, $json."\n") === false) {
             $this->error('No se pudo escribir el archivo de resultados.');
 
             return self::FAILURE;
