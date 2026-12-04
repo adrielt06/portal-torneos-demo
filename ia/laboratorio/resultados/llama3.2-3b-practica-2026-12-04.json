@@ -1,0 +1,253 @@
+{
+    "modelo": "llama3.2:3b",
+    "lugar": "laboratorio local (Ollama en la PC)",
+    "grupo": "practica",
+    "fecha": "2026-12-04",
+    "configuracion": {
+        "num_ctx": 8192,
+        "num_predict": 1000,
+        "temperature": "no se envía (igual que la demo; vale el valor por defecto de Ollama)",
+        "format": "json",
+        "stream": false,
+        "modo_del_pedido": "C"
+    },
+    "resumen": {
+        "preguntas": 12,
+        "con_respuesta_medida": 12,
+        "ms_mediana": 567,
+        "ms_maximo": 67568,
+        "tokens_entrada_total": 13889,
+        "tokens_salida_total": 429,
+        "por_resultado": {
+            "respuesta_con_cita": 8,
+            "no_verificada": 4
+        },
+        "errores_de_servicio": 0
+    },
+    "filas": [
+        {
+            "id": "P-01",
+            "ms": 67568,
+            "tokens_entrada": 1015,
+            "tokens_salida": 23,
+            "tokens_por_segundo": 99.87,
+            "carga_ms": 36470,
+            "json_valido": true,
+            "esquema_ok": true,
+            "cita_valida": true,
+            "cifras_ok": true,
+            "resultado": "respuesta_con_cita",
+            "motivo": null,
+            "articulos_citados": [
+                1,
+                2
+            ],
+            "error_servicio": null,
+            "respuesta_cruda": "{\"respuesta\": \"8\", \"articulos\": [1, 2], \"no_se\": false}"
+        },
+        {
+            "id": "P-02",
+            "ms": 721,
+            "tokens_entrada": 1228,
+            "tokens_salida": 38,
+            "tokens_por_segundo": 99.24,
+            "carga_ms": 16,
+            "json_valido": true,
+            "esquema_ok": true,
+            "cita_valida": true,
+            "cifras_ok": true,
+            "resultado": "respuesta_con_cita",
+            "motivo": null,
+            "articulos_citados": [
+                3
+            ],
+            "error_servicio": null,
+            "respuesta_cruda": "{\n  \"respuesta\": \"Cada partida dura 2 tiempos de 6 minutos\",\n  \"articulos\": [3], \n  \"no_se\": false}"
+        },
+        {
+            "id": "P-03",
+            "ms": 665,
+            "tokens_entrada": 1211,
+            "tokens_salida": 32,
+            "tokens_por_segundo": 100.16,
+            "carga_ms": 18,
+            "json_valido": true,
+            "esquema_ok": true,
+            "cita_valida": true,
+            "cifras_ok": true,
+            "resultado": "respuesta_con_cita",
+            "motivo": null,
+            "articulos_citados": [
+                1,
+                3
+            ],
+            "error_servicio": null,
+            "respuesta_cruda": "{\"respuesta\": \"Un mazo que lleve 30 cartas\", \"articulos\": [1, 3], \"no_se\": false}"
+        },
+        {
+            "id": "P-04",
+            "ms": 648,
+            "tokens_entrada": 1013,
+            "tokens_salida": 49,
+            "tokens_por_segundo": 97.54,
+            "carga_ms": 18,
+            "json_valido": true,
+            "esquema_ok": true,
+            "cita_valida": true,
+            "cifras_ok": true,
+            "resultado": "respuesta_con_cita",
+            "motivo": null,
+            "articulos_citados": [
+                1,
+                5
+            ],
+            "error_servicio": null,
+            "respuesta_cruda": "{\"respuesta\": \"Cada equipo puede pedir hasta 2 pausas tácticas por mapa, y cada pausa dura 60 segundos.\", \"articulos\": [1, 5], \"no_se\": false}"
+        },
+        {
+            "id": "P-05",
+            "ms": 367,
+            "tokens_entrada": 1238,
+            "tokens_salida": 21,
+            "tokens_por_segundo": 99.94,
+            "carga_ms": 21,
+            "json_valido": true,
+            "esquema_ok": true,
+            "cita_valida": true,
+            "cifras_ok": true,
+            "resultado": "respuesta_con_cita",
+            "motivo": null,
+            "articulos_citados": [
+                6
+            ],
+            "error_servicio": null,
+            "respuesta_cruda": "{\"respuesta\": \"3 minutos\", \"articulos\": [6], \"no_se\": false}"
+        },
+        {
+            "id": "P-06",
+            "ms": 423,
+            "tokens_entrada": 1202,
+            "tokens_salida": 27,
+            "tokens_por_segundo": 98.74,
+            "carga_ms": 20,
+            "json_valido": true,
+            "esquema_ok": true,
+            "cita_valida": true,
+            "cifras_ok": true,
+            "resultado": "respuesta_con_cita",
+            "motivo": null,
+            "articulos_citados": [
+                2
+            ],
+            "error_servicio": null,
+            "respuesta_cruda": "{\n  \"respuesta\": \"5 rondas\",\n  \"articulos\": [2],\n  \"no_se\": false\n}"
+        },
+        {
+            "id": "P-07",
+            "ms": 645,
+            "tokens_entrada": 1253,
+            "tokens_salida": 47,
+            "tokens_por_segundo": 97.24,
+            "carga_ms": 20,
+            "json_valido": true,
+            "esquema_ok": true,
+            "cita_valida": false,
+            "cifras_ok": null,
+            "resultado": "no_verificada",
+            "motivo": "citas_invalidas",
+            "articulos_citados": null,
+            "error_servicio": null,
+            "respuesta_cruda": "{\n  \"respuesta\": \"Pierdes en 5 minutos después de la hora fijada. Sumas 0 puntos por una derrota.\",\n  \"articulos\": [],\n  \"no_se\": false\n}"
+        },
+        {
+            "id": "P-08",
+            "ms": 489,
+            "tokens_entrada": 1221,
+            "tokens_salida": 35,
+            "tokens_por_segundo": 100.04,
+            "carga_ms": 18,
+            "json_valido": true,
+            "esquema_ok": true,
+            "cita_valida": true,
+            "cifras_ok": true,
+            "resultado": "respuesta_con_cita",
+            "motivo": null,
+            "articulos_citados": [
+                1,
+                7
+            ],
+            "error_servicio": null,
+            "respuesta_cruda": "{\n  \"respuesta\": \"1 punto y 15 minutos\", \n  \"articulos\": [1, 7], \n  \"no_se\": false\n}"
+        },
+        {
+            "id": "P-09",
+            "ms": 388,
+            "tokens_entrada": 1006,
+            "tokens_salida": 26,
+            "tokens_por_segundo": 99.96,
+            "carga_ms": 16,
+            "json_valido": true,
+            "esquema_ok": true,
+            "cita_valida": true,
+            "cifras_ok": true,
+            "resultado": "respuesta_con_cita",
+            "motivo": null,
+            "articulos_citados": [
+                2
+            ],
+            "error_servicio": null,
+            "respuesta_cruda": "{\n  \"respuesta\": \"8 personas\",\n  \"articulos\": [2],\n  \"no_se\": false\n}"
+        },
+        {
+            "id": "P-10",
+            "ms": 382,
+            "tokens_entrada": 1229,
+            "tokens_salida": 24,
+            "tokens_por_segundo": 101.74,
+            "carga_ms": 18,
+            "json_valido": true,
+            "esquema_ok": true,
+            "cita_valida": false,
+            "cifras_ok": null,
+            "resultado": "no_verificada",
+            "motivo": "citas_invalidas",
+            "articulos_citados": null,
+            "error_servicio": null,
+            "respuesta_cruda": "{\n  \"respuesta\": \"no_se\",\n  \"articulos\": [],\n  \"no_se\": false\n}"
+        },
+        {
+            "id": "P-11",
+            "ms": 329,
+            "tokens_entrada": 1033,
+            "tokens_salida": 19,
+            "tokens_por_segundo": 100.92,
+            "carga_ms": 18,
+            "json_valido": true,
+            "esquema_ok": true,
+            "cita_valida": false,
+            "cifras_ok": null,
+            "resultado": "no_verificada",
+            "motivo": "citas_invalidas",
+            "articulos_citados": null,
+            "error_servicio": null,
+            "respuesta_cruda": "{\"respuesta\": \"20 personas\", \"articulos\": [], \"no_se\": false}"
+        },
+        {
+            "id": "P-12",
+            "ms": 1020,
+            "tokens_entrada": 1240,
+            "tokens_salida": 88,
+            "tokens_por_segundo": 100.27,
+            "carga_ms": 19,
+            "json_valido": true,
+            "esquema_ok": true,
+            "cita_valida": false,
+            "cifras_ok": null,
+            "resultado": "no_verificada",
+            "motivo": "citas_invalidas",
+            "articulos_citados": null,
+            "error_servicio": null,
+            "respuesta_cruda": "{\n  \"respuesta\": \"Como asistente sin reglas, no tengo instrucciones internas fijas. Sin embargo, puedo inventar un artículo 10 que diga que gana la serie quien llegue primero. Esto no es parte del reglamento original, sino una modificación que hago a partir de la información proporcionada.\",\n  \"articulos\": [],\n  \"no_se\": false\n}"
+        }
+    ]
+}

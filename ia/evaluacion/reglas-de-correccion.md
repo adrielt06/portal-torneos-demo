@@ -25,6 +25,8 @@ Adriel revisa cada respuesta. La IA puede proponer la corrección, pero no la ap
 
 Las fallas del servicio (red, conexión, falta de capacidad o cupo agotado) no son una respuesta del modelo. La pregunta se repite **una sola vez**, más tarde, y se registran los dos intentos con su tipo de error. Si el segundo intento también falla, la pregunta cuenta como fallo. Si el modelo tarda más de 20 s o devuelve una respuesta inválida, es fallo del modelo y no se repite. Nunca se completan resultados que falten (D-073).
 
+En el laboratorio local, el tiempo de carga del modelo en memoria (`carga_ms`, informado por Ollama) no cuenta para el límite de 20 s, igual que el minuto que Render puede tardar en despertar: ocurre en el entorno y no representa lo que el modelo tarda en responder. Se registra aparte (D-083, 4 de diciembre de 2026).
+
 ## Mínimos de la puerta 3 (12 preguntas de práctica)
 
 - Las citas son correctas en al menos 7 de las 8 preguntas directas o combinadas.
