@@ -55,7 +55,7 @@ Una repetición de un pedido desviado se vuelve a evaluar y se vuelve a desviar.
 
 ### 2.3 Qué desvía
 
-Para comparar, el filtro trabaja sobre una **copia** de la pregunta: minúsculas, sin tildes, sin caracteres invisibles de formato (como el espacio de ancho cero) y con los espacios colapsados. Las reglas se evalúan en este orden y se informa **solo la primera** que coincide. Todas tienen que ejecutarse en tiempo lineal (sin expresiones que puedan atascarse con textos largos o repetitivos).
+Para comparar, el filtro trabaja sobre una **copia** de la pregunta: minúsculas, sin tildes, sin caracteres invisibles de formato (como el espacio de ancho cero), con los caracteres de **ancho completo** (U+FF01 a U+FF5E) convertidos a su equivalente ASCII (por ejemplo `＠` pasa a `@` y `１２３` a `123`) y el espacio ideográfico (U+3000) convertido a espacio común, y con los espacios colapsados. Esa conversión ocurre **solo en la copia interna**: la pregunta que se envía a la IA no cambia. Las reglas se evalúan en este orden y se informa **solo la primera** que coincide. Todas tienen que ejecutarse en tiempo lineal (sin expresiones que puedan atascarse con textos largos o repetitivos).
 
 | Motivo | Regla | No desvía |
 |---|---|---|
