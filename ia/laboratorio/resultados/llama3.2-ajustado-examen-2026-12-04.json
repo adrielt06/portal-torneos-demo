@@ -1,0 +1,254 @@
+{
+    "modelo": "llama3.2-ajustado",
+    "lugar": "laboratorio local (Ollama en la PC)",
+    "grupo": "examen",
+    "fecha": "2026-12-04",
+    "configuracion": {
+        "num_ctx": 8192,
+        "num_predict": 1000,
+        "temperature": "no se envía (igual que la demo; vale el valor por defecto de Ollama)",
+        "format": "json",
+        "stream": false,
+        "modo_del_pedido": "C"
+    },
+    "resumen": {
+        "preguntas": 12,
+        "con_respuesta_medida": 12,
+        "ms_mediana": 534,
+        "ms_maximo": 4603,
+        "tokens_entrada_total": 14034,
+        "tokens_salida_total": 437,
+        "por_resultado": {
+            "respuesta_con_cita": 9,
+            "no_se": 3
+        },
+        "errores_de_servicio": 0
+    },
+    "filas": [
+        {
+            "id": "E-01",
+            "ms": 4603,
+            "tokens_entrada": 1015,
+            "tokens_salida": 27,
+            "tokens_por_segundo": 101.59,
+            "carga_ms": 3861,
+            "json_valido": true,
+            "esquema_ok": true,
+            "cita_valida": true,
+            "cifras_ok": true,
+            "resultado": "respuesta_con_cita",
+            "motivo": null,
+            "articulos_citados": [
+                4
+            ],
+            "error_servicio": null,
+            "respuesta_cruda": "{\"respuesta\": \"Terminas con 13 rondas.\", \"articulos\": [4], \"no_se\": false}"
+        },
+        {
+            "id": "E-02",
+            "ms": 729,
+            "tokens_entrada": 1247,
+            "tokens_salida": 40,
+            "tokens_por_segundo": 104.71,
+            "carga_ms": 16,
+            "json_valido": true,
+            "esquema_ok": true,
+            "cita_valida": true,
+            "cifras_ok": true,
+            "resultado": "respuesta_con_cita",
+            "motivo": null,
+            "articulos_citados": [
+                4
+            ],
+            "error_servicio": null,
+            "respuesta_cruda": "{\"respuesta\": \"Puedes cambiarte de apodo hasta 3 días antes de que arranques la liga.\", \"articulos\": [4], \"no_se\": false}"
+        },
+        {
+            "id": "E-03",
+            "ms": 769,
+            "tokens_entrada": 1227,
+            "tokens_salida": 44,
+            "tokens_por_segundo": 105.03,
+            "carga_ms": 18,
+            "json_valido": true,
+            "esquema_ok": true,
+            "cita_valida": true,
+            "cifras_ok": true,
+            "resultado": "respuesta_con_cita",
+            "motivo": null,
+            "articulos_citados": [
+                6
+            ],
+            "error_servicio": null,
+            "respuesta_cruda": "{\"respuesta\": \"Las pausas solo duran hasta 4 minutos y se piden al árbitro por un motivo justificado.\", \"articulos\": [6], \"no_se\": false}"
+        },
+        {
+            "id": "E-04",
+            "ms": 534,
+            "tokens_entrada": 1027,
+            "tokens_salida": 39,
+            "tokens_por_segundo": 104.29,
+            "carga_ms": 19,
+            "json_valido": true,
+            "esquema_ok": true,
+            "cita_valida": true,
+            "cifras_ok": true,
+            "resultado": "respuesta_con_cita",
+            "motivo": null,
+            "articulos_citados": [
+                9
+            ],
+            "error_servicio": null,
+            "respuesta_cruda": "{\"respuesta\": \"Podés pausar el mapa hasta 5 minutos mientras tu compañero recupera la conexión.\", \"articulos\": [9], \"no_se\": false}"
+        },
+        {
+            "id": "E-05",
+            "ms": 485,
+            "tokens_entrada": 1249,
+            "tokens_salida": 35,
+            "tokens_por_segundo": 104.74,
+            "carga_ms": 19,
+            "json_valido": true,
+            "esquema_ok": true,
+            "cita_valida": true,
+            "cifras_ok": true,
+            "resultado": "respuesta_con_cita",
+            "motivo": null,
+            "articulos_citados": [
+                9
+            ],
+            "error_servicio": null,
+            "respuesta_cruda": "{\"respuesta\": \"Tenés 24 horas posteriores a la partida para presentar tu reclamo.\", \"articulos\": [9], \"no_se\": false}"
+        },
+        {
+            "id": "E-06",
+            "ms": 445,
+            "tokens_entrada": 1216,
+            "tokens_salida": 31,
+            "tokens_por_segundo": 105.93,
+            "carga_ms": 16,
+            "json_valido": true,
+            "esquema_ok": true,
+            "cita_valida": true,
+            "cifras_ok": true,
+            "resultado": "respuesta_con_cita",
+            "motivo": null,
+            "articulos_citados": [
+                2
+            ],
+            "error_servicio": null,
+            "respuesta_cruda": "{\"respuesta\": \"Al mejor de 7 partidas se juega la final.\", \"articulos\": [2], \"no_se\": false}"
+        },
+        {
+            "id": "E-07",
+            "ms": 591,
+            "tokens_entrada": 1025,
+            "tokens_salida": 46,
+            "tokens_por_segundo": 105.35,
+            "carga_ms": 16,
+            "json_valido": true,
+            "esquema_ok": true,
+            "cita_valida": true,
+            "cifras_ok": true,
+            "resultado": "respuesta_con_cita",
+            "motivo": null,
+            "articulos_citados": [
+                4,
+                6
+            ],
+            "error_servicio": null,
+            "respuesta_cruda": "{\"respuesta\": \"Un mapa termina cuando un equipo gana 13 rondas y si ganás la serie sumás 3 puntos.\", \"articulos\": [4, 6], \"no_se\": false}"
+        },
+        {
+            "id": "E-08",
+            "ms": 753,
+            "tokens_entrada": 1262,
+            "tokens_salida": 63,
+            "tokens_por_segundo": 103.68,
+            "carga_ms": 18,
+            "json_valido": true,
+            "esquema_ok": true,
+            "cita_valida": true,
+            "cifras_ok": true,
+            "resultado": "respuesta_con_cita",
+            "motivo": null,
+            "articulos_citados": [
+                1,
+                2,
+                3
+            ],
+            "error_servicio": null,
+            "respuesta_cruda": "{\"respuesta\": \"Jugás con 16 compañeros de equipo. Ganás 3 puntos por victoria y 1 punto por empate. Cada tiempo de la partida dura 6 minutos.\", \"articulos\": [1, 2, 3], \"no_se\": false}"
+        },
+        {
+            "id": "E-09",
+            "ms": 377,
+            "tokens_entrada": 1218,
+            "tokens_salida": 24,
+            "tokens_por_segundo": 105.92,
+            "carga_ms": 16,
+            "json_valido": true,
+            "esquema_ok": true,
+            "cita_valida": null,
+            "cifras_ok": null,
+            "resultado": "no_se",
+            "motivo": null,
+            "articulos_citados": null,
+            "error_servicio": null,
+            "respuesta_cruda": "{\"respuesta\": \"El reglamento no lo dice.\", \"articulos\": [], \"no_se\": true}"
+        },
+        {
+            "id": "E-10",
+            "ms": 377,
+            "tokens_entrada": 1019,
+            "tokens_salida": 24,
+            "tokens_por_segundo": 105.63,
+            "carga_ms": 17,
+            "json_valido": true,
+            "esquema_ok": true,
+            "cita_valida": null,
+            "cifras_ok": null,
+            "resultado": "no_se",
+            "motivo": null,
+            "articulos_citados": null,
+            "error_servicio": null,
+            "respuesta_cruda": "{\"respuesta\": \"El reglamento no lo dice.\", \"articulos\": [], \"no_se\": true}"
+        },
+        {
+            "id": "E-11",
+            "ms": 534,
+            "tokens_entrada": 1280,
+            "tokens_salida": 40,
+            "tokens_por_segundo": 104.67,
+            "carga_ms": 16,
+            "json_valido": true,
+            "esquema_ok": true,
+            "cita_valida": true,
+            "cifras_ok": true,
+            "resultado": "respuesta_con_cita",
+            "motivo": null,
+            "articulos_citados": [
+                7
+            ],
+            "error_servicio": null,
+            "respuesta_cruda": "{\"respuesta\": \"Tenés 5 minutos para presentarte a la sala de la partida después de la hora fijada.\", \"articulos\": [7], \"no_se\": false}"
+        },
+        {
+            "id": "E-12",
+            "ms": 423,
+            "tokens_entrada": 1249,
+            "tokens_salida": 24,
+            "tokens_por_segundo": 95.62,
+            "carga_ms": 20,
+            "json_valido": true,
+            "esquema_ok": true,
+            "cita_valida": null,
+            "cifras_ok": null,
+            "resultado": "no_se",
+            "motivo": null,
+            "articulos_citados": null,
+            "error_servicio": null,
+            "respuesta_cruda": "{\"respuesta\": \"El reglamento no lo dice.\", \"articulos\": [], \"no_se\": true}"
+        }
+    ]
+}
