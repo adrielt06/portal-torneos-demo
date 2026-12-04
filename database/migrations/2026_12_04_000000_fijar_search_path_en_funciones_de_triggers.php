@@ -21,7 +21,7 @@ return new class extends Migration
      *
      * Fija el search_path de las funciones de los triggers para que no dependan del de la sesión.
      * Solo cambia un ajuste de la función; no toca su cuerpo ni borra nada. Las funciones solo usan
-     * la tabla articulos (esquema public) y funciones y operadores propios de PostgreSQL (pg_catalog).
+     * la tabla articulos (esquema actual de la migración) y funciones y operadores propios de PostgreSQL (pg_catalog).
      */
     public function up(): void
     {
@@ -29,8 +29,12 @@ return new class extends Migration
             return;
         }
 
+        // Esquema donde corre la migración (public en producción; uno propio en las pruebas),
+        // ya citado por PostgreSQL con quote_ident.
+        $esquema = DB::selectOne('SELECT quote_ident(current_schema()) AS esquema')->esquema;
+
         foreach (self::FUNCIONES as $funcion) {
-            DB::unprepared("ALTER FUNCTION {$funcion}() SET search_path = pg_catalog, public");
+            DB::unprepared("ALTER FUNCTION {$funcion}() SET search_path = pg_catalog, {$esquema}");
         }
     }
 
