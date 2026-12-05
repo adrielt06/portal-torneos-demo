@@ -5,7 +5,7 @@
     Nada de lo que muestra el navegador sale de aquí: las respuestas se pintan con textContent en public/js/asistente.js.
 --}}
 <section class="asistente" aria-labelledby="asistente-titulo">
-    <h2 id="asistente-titulo" class="asistente-titulo"><span class="orbe" aria-hidden="true"><svg class="icono"><use href="#i-chispa"/></svg></span>Asistente de consultas</h2>
+    <h2 id="asistente-titulo" class="asistente-titulo"><span class="orbe" aria-hidden="true"><svg class="icono" width="20" height="20"><use href="#i-chispa"/></svg></span>Asistente de consultas</h2>
 
     @if (! ($asistenteDisponible ?? true))
         <p class="mensaje mensaje-aviso" role="status"><span class="etiqueta etiqueta-aviso">Asistente no disponible.</span> {{ $asistenteAviso }}</p>
@@ -76,6 +76,6 @@
             <div id="asistente-resultado" aria-live="polite"></div>
         </div>
 
-        <script src="{{ asset('js/asistente.js') }}" defer></script>
+        <script src="{{ asset('js/asistente.js') }}?v={{ @filemtime(public_path('js/asistente.js')) }}" defer></script>
     @endif
 </section>

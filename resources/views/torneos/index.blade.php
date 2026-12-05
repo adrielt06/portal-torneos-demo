@@ -26,12 +26,12 @@
                         : (str_contains($d, 'carta') ? 'portada-cartas' : 'portada-general')));
                 @endphp
                 <li class="tarjeta">
-                    <svg class="portada" aria-hidden="true" focusable="false"><use href="#{{ $portada }}"/></svg>
+                    <svg class="portada" width="320" height="180" viewBox="0 0 400 225" preserveAspectRatio="xMidYMid slice" aria-hidden="true" focusable="false"><use href="#{{ $portada }}"/></svg>
                     <div class="cuerpo">
                         <h2><a href="{{ url('/torneos/'.$torneo->slug) }}">{{ $torneo->nombre }}</a></h2>
                         <p class="detalle">
-                            <span class="chip"><svg class="icono" aria-hidden="true"><use href="#i-mando"/></svg>{{ $torneo->disciplina }}</span>
-                            <span class="chip @if ($torneo->reglamentoVigente) chip-vivo @endif"><svg class="icono" aria-hidden="true"><use href="#i-libro"/></svg>
+                            <span class="chip"><svg class="icono" width="16" height="16" aria-hidden="true"><use href="#i-mando"/></svg>{{ $torneo->disciplina }}</span>
+                            <span class="chip @if ($torneo->reglamentoVigente) chip-vivo @endif"><svg class="icono" width="16" height="16" aria-hidden="true"><use href="#i-libro"/></svg>
                                 @if ($torneo->reglamentoVigente)
                                     Reglamento versión {{ $torneo->reglamentoVigente->version }}
                                 @else

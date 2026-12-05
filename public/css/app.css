@@ -593,7 +593,7 @@ input[type="checkbox"] {
 
 .lista-torneos {
     display: grid;
-    grid-template-columns: 1fr;
+    grid-template-columns: repeat(auto-fill, minmax(min(100%, 280px), 1fr));
     gap: 1.25rem;
     list-style: none;
     margin: 1.25rem 0;
@@ -670,6 +670,10 @@ input[type="checkbox"] {
     overflow: hidden;
     border-radius: var(--r-l);
     border: 1px solid var(--borde);
+}
+
+.banner {
+    background: #1f1a26;
 }
 
 .banner svg {
@@ -1220,38 +1224,6 @@ input[type="checkbox"] {
         padding: 2.5rem 2rem;
     }
 
-    .lista-torneos {
-        grid-template-columns: repeat(6, 1fr);
-    }
-
-    .tarjeta {
-        grid-column: span 2;
-    }
-
-    .tarjeta:first-child {
-        grid-column: span 4;
-    }
-
-    .tarjeta:nth-child(n + 3) {
-        grid-column: span 3;
-    }
-
-    .tarjeta:nth-child(n + 3) .portada {
-        aspect-ratio: 16 / 6;
-    }
-
-    .tarjeta:first-child .portada {
-        aspect-ratio: 16 / 7;
-    }
-
-    .dos-columnas {
-        grid-template-columns: minmax(0, 1fr) minmax(0, 25rem);
-    }
-
-    .dos-columnas.una-columna {
-        grid-template-columns: minmax(0, 46rem);
-    }
-
     .ingreso {
         grid-template-columns: 1fr 1fr;
         min-height: 30rem;
@@ -1291,6 +1263,23 @@ input[type="checkbox"] {
     .menu a {
         padding: 0.4rem 0.65rem;
         font-size: 0.9rem;
+    }
+}
+
+@media (min-width: 68.75rem) {
+    .dos-columnas {
+        grid-template-columns: minmax(0, 1fr) 21.25rem;
+    }
+
+    .dos-columnas.una-columna {
+        grid-template-columns: minmax(0, 46rem);
+    }
+
+    .dos-columnas > .asistente {
+        position: sticky;
+        top: 1rem;
+        max-height: calc(100vh - 2rem);
+        overflow-y: auto;
     }
 }
 

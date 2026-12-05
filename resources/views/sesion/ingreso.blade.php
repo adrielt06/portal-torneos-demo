@@ -5,7 +5,7 @@
 @section('contenido')
     <div class="ingreso">
         <div class="ingreso-arte">
-            <svg viewBox="0 0 360 320" role="img" aria-label="Ilustración: control de juego con el escudo del portal"><use href="#arte-ingreso"/></svg>
+            <svg width="224" height="200" viewBox="0 0 360 320" role="img" aria-label="Ilustración: control de juego con el escudo del portal"><use href="#arte-ingreso"/></svg>
         </div>
 
         <div class="ingreso-form">
@@ -14,7 +14,7 @@
             @include('partials.aviso-datos')
 
             @if ($errors->first('ingreso'))
-                <p class="mensaje mensaje-error" id="ingreso-error" role="alert"><svg class="icono" aria-hidden="true"><use href="#i-error"/></svg><span><span class="etiqueta">Error:</span> {{ $errors->first('ingreso') }}</span></p>
+                <p class="mensaje mensaje-error" id="ingreso-error" role="alert"><svg class="icono" width="20" height="20" aria-hidden="true"><use href="#i-error"/></svg><span><span class="etiqueta">Error:</span> {{ $errors->first('ingreso') }}</span></p>
             @endif
 
             <form method="POST" action="{{ route('ingreso.guardar') }}" novalidate>

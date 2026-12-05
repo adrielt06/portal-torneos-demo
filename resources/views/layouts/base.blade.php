@@ -7,24 +7,31 @@
     <meta name="color-scheme" content="dark light">
     <meta name="robots" content="noindex">
     <title>@yield('titulo') · Portal de Torneos — demo académica</title>
-    <link rel="stylesheet" href="{{ asset('css/app.css') }}">
+    <link rel="stylesheet" href="{{ asset('css/app.css') }}?v={{ @filemtime(public_path('css/app.css')) }}">
 </head>
 <body>
     @include('partials.iconos')
 
     <a class="saltar" href="#contenido">Saltar al contenido</a>
 
-    <div class="franja-demo"><svg class="icono" aria-hidden="true"><use href="#i-info"/></svg>Demo académica con datos ficticios</div>
+    <div class="franja-demo"><svg class="icono" width="18" height="18" aria-hidden="true"><use href="#i-info"/></svg>Demo académica con datos ficticios</div>
 
     <header class="cabecera">
         <div class="cabecera-int">
-            <a class="marca" href="{{ route('inicio') }}"><svg class="marca-logo" aria-hidden="true"><use href="#logo"/></svg><span>Portal de Torneos — demo académica</span></a>
+            <a class="marca" href="{{ route('inicio') }}"><svg class="marca-logo" width="34" height="34" aria-hidden="true"><use href="#logo"/></svg><span>Portal de Torneos — demo académica</span></a>
             <nav aria-label="Principal">
                 <ul class="menu">
                     <li><a href="{{ route('inicio') }}" @if (request()->routeIs('inicio')) aria-current="page" @endif>Inicio</a></li>
                     <li><a href="{{ url('/torneos') }}" @if (request()->is('torneos', 'torneos/*')) aria-current="page" @endif>Torneos</a></li>
                     <li><a href="{{ route('reglas') }}" @if (request()->routeIs('reglas')) aria-current="page" @endif>Reglas de uso</a></li>
                     <li><a href="{{ route('estado') }}" @if (request()->routeIs('estado')) aria-current="page" @endif>Estado</a></li>
+                    @php
+                        // Solo navegación: la ruta está protegida en el servidor. Sin sesión (p. ej. páginas de error) no se muestra.
+                        try { $verAdmin = \Illuminate\Support\Facades\Auth::user()?->rol === 'administrador'; } catch (\Throwable $e) { $verAdmin = false; }
+                    @endphp
+                    @if ($verAdmin)
+                        <li><a href="{{ route('admin.asistente') }}" @if (request()->routeIs('admin.asistente*')) aria-current="page" @endif><svg class="icono" width="18" height="18" aria-hidden="true"><use href="#i-panel"/></svg>Administración</a></li>
+                    @endif
                 </ul>
             </nav>
         </div>

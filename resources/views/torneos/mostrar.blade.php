@@ -25,9 +25,9 @@
             : (str_contains($d, 'carta') ? 'portada-cartas' : 'portada-general')));
     @endphp
 
-    <div class="banner"><svg aria-hidden="true" focusable="false" preserveAspectRatio="xMidYMid slice"><use href="#{{ $portada }}"/></svg></div>
+    <div class="banner"><svg viewBox="0 0 400 225" preserveAspectRatio="xMidYMid meet" aria-hidden="true" focusable="false"><use href="#{{ $portada }}" width="400" height="225"/></svg></div>
 
-    <p class="volver-caja"><a class="volver" href="{{ url('/torneos') }}"><svg class="icono" aria-hidden="true"><use href="#i-flecha-izq"/></svg>Volver a la lista de torneos</a></p>
+    <p class="volver-caja"><a class="volver" href="{{ url('/torneos') }}"><svg class="icono" width="18" height="18" aria-hidden="true"><use href="#i-flecha-izq"/></svg>Volver a la lista de torneos</a></p>
 
     <h1>{{ $torneo->nombre }}</h1>
 

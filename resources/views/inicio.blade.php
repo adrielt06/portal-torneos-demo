@@ -28,7 +28,7 @@
             @endif
         </div>
 
-        <svg class="heroe-arte" viewBox="0 0 460 380" role="img" aria-label="Ilustración: trofeo y portadas de tres torneos"><use href="#arte-heroe"/></svg>
+        <svg class="heroe-arte" width="360" height="297" viewBox="0 0 460 380" role="img" aria-label="Ilustración: trofeo y portadas de tres torneos"><use href="#arte-heroe"/></svg>
     </div>
 
     @include('partials.aviso-datos')
