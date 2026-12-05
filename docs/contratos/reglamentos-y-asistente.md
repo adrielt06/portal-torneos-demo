@@ -313,15 +313,15 @@ Ventanas en **UTC**: el día empieza a las 00:00 UTC (21:00 de Argentina del dí
 > **Principio del contrato: nunca debe haber riesgo de superar el cupo diario del modelo.** Cloudflare corta el servicio gratuito al agotar su cupo (10.000 neuronas por día, que se renueva a las 00:00 UTC), y el sitio no puede depender de eso para frenarse. Por eso:
 > 1. **Toda llamada a Cloudflare se reserva antes en el tope del sitio**, sin excepciones: también las que fallan, los reintentos y las que hace una cuenta administrador.
 > 2. Ningún tope por cuenta, rol, modo o variable puede liberar una llamada que el tope del sitio frenaría. Las variables solo pueden bajar los topes.
-> 3. El tope diario del sitio (100) tiene que quedar claramente por debajo del cupo con el consumo real: la estimación del plan para 4.000 tokens de entrada y 1.000 de salida es de unas 64 neuronas por llamada, es decir, unas 6.400 por 100 llamadas (estimación, no medición). Si `neuronas` o el consumo que muestra Cloudflare indican que 100 llamadas podrían acercarse al cupo (por ejemplo, con el modo `A`, que razona), se baja `ASISTENTE_TOPE_SITIO_DIA` **antes** de seguir probando.
+> 3. El tope diario del sitio (500, D-094, 2026-12-05) tiene que quedar claramente por debajo del cupo con el consumo real. La medición real es de unas 10 neuronas por consulta (10,07 y 10,25 en 24 consultas), es decir, unas 5.100 neuronas por 500 llamadas, la mitad del cupo de 10.000 (estimación a partir de esa medición, no medición directa de 500 llamadas). La estimación anterior del plan (unas 64 neuronas por llamada, con 4.000 tokens de entrada y 1.000 de salida) queda reemplazada. Si `neuronas` o el consumo que muestra Cloudflare indican que 100 llamadas podrían acercarse al cupo (por ejemplo, con el modo `A`, que razona), se baja `ASISTENTE_TOPE_SITIO_DIA` **antes** de seguir probando.
 > 4. Ninguna otra parte del sitio llama a Cloudflare por fuera de este contador. La página `/admin/prueba-ia` queda **apagada de forma permanente** (D-067) y por eso no suma al contador; si alguna vez se volviera a encender, hay que revisar antes este contrato.
 
 | Tope | Valor | Qué cuenta | Respuesta al alcanzarlo |
 |---|---|---|---|
 | Por cuenta, por hora | 20 (jugador); 60 (administrador, D-079) | **Todos los intentos** de esa cuenta en esa hora: cada consulta reservada, también las que fallaron o quedaron interrumpidas. Un reintento automático no suma (es el mismo intento) | 429 `limite_cuenta_hora` |
 | Por cuenta, por día | 10 (jugador); 60 (administrador, D-079) | **Solo las consultas respondidas** de esa cuenta en ese día UTC: las que terminaron en `respuesta_con_cita`, `no_se` o `no_verificada`. Las fallidas e interrumpidas no cuentan | 429 `limite_cuenta_dia` |
-| Del sitio, por día | 100 | **Cada llamada enviada** a Cloudflare ese día, de todas las cuentas (administrador incluido), con fallas y reintentos | 429 `limite_sitio_dia` |
-| Del sitio, por mes | 1.000 | **Cada llamada enviada** ese mes, en todo el sitio, con fallas y reintentos | 429 `limite_sitio_mes` |
+| Del sitio, por día | 500 (D-094, 2026-12-05) | **Cada llamada enviada** a Cloudflare ese día, de todas las cuentas (administrador incluido), con fallas y reintentos | 429 `limite_sitio_dia` |
+| Del sitio, por mes | 15.000 (D-094, 2026-12-05) | **Cada llamada enviada** ese mes, en todo el sitio, con fallas y reintentos | 429 `limite_sitio_mes` |
 
 Reglas:
 
@@ -414,7 +414,7 @@ El formato JSON no está garantizado, incluso con la opción C. Se aplican las r
 
 Igual que `prueba-ia.md`, sección 7: `tokens_entrada`, `tokens_salida`, `tokens_total` y `tokens_razonamiento` salen **solo** de `usage.prompt_tokens`, `completion_tokens`, `total_tokens` y `completion_tokens_details.reasoning_tokens`, cuando existen y son enteros; si no, `null`. **Nunca se estiman.**
 
-Se agrega `neuronas` (cambio del 3 de diciembre, D-072): el valor de `usage.neurons`, **con decimales**. Es un campo **observado en una prueba, no documentado**: su significado y su ubicación exacta se confirman contra el consumo que muestre Cloudflare. Sirve para ajustar el tope diario de 100 llamadas. Reglas:
+Se agrega `neuronas` (cambio del 3 de diciembre, D-072): el valor de `usage.neurons`, **con decimales**. Es un campo **observado en una prueba, no documentado**: su significado y su ubicación exacta se confirman contra el consumo que muestre Cloudflare. Sirve para ajustar el tope diario de 500 llamadas (D-094). Reglas:
 
 - **Qué se acepta:** un número JSON (entero o con decimales) que sea finito y mayor o igual a 0. Ejemplos válidos: `0`, `63`, `63.2514`.
 - **Qué queda en `null` y no se estima:** campo ausente, `null`, texto (incluso `"63.25"`), booleano, lista u objeto, número negativo, `NaN`, infinito (por ejemplo `1e999`, que PHP lee como infinito) y un valor igual o mayor que 100.000.000 (no entra en la columna). Nunca se corrige ni se convierte.
@@ -451,7 +451,7 @@ La fila guarda `llamadas_enviadas` (1 o 2). Cómo cuenta en los topes: sección 
 | `ASISTENTE_HABILITADO` | Interruptor del despliegue. Con `false`, el asistente responde 503 `asistente_apagado`. Los reglamentos se leen igual | No | `false` hasta autorización |
 | `ASISTENTE_CONSENTIMIENTO_VERSION` | Versión del consentimiento | No | `v1` |
 | `ASISTENTE_MODO_MODELO` | Razonamiento y formato del pedido: `C`, `B` o `A` (sección 8.3, D-064). Es el modo de todas las cuentas salvo que un administrador elija otro en una consulta (D-067) | No | `C` (o sin definir) |
-| `ASISTENTE_TOPE_CUENTA_HORA`, `ASISTENTE_TOPE_CUENTA_DIA`, `ASISTENTE_TOPE_SITIO_DIA`, `ASISTENTE_TOPE_SITIO_MES` | Bajan los topes de la sección 7 (nunca los suben): `ASISTENTE_TOPE_CUENTA_*` solo aplican al jugador (valen 20 y 10); los del sitio valen 100 y 1.000 | No | Sin definir |
+| `ASISTENTE_TOPE_CUENTA_HORA`, `ASISTENTE_TOPE_CUENTA_DIA`, `ASISTENTE_TOPE_SITIO_DIA`, `ASISTENTE_TOPE_SITIO_MES` | Bajan los topes de la sección 7 (nunca los suben): `ASISTENTE_TOPE_CUENTA_*` solo aplican al jugador (valen 20 y 10); los del sitio valen 500 y 15.000 (D-094, 2026-12-05) | No | Sin definir |
 | `ASISTENTE_TOPE_ADMIN_HORA`, `ASISTENTE_TOPE_ADMIN_DIA` (D-079, propuesta) | Bajan los topes de la cuenta administrador (60 por hora y 60 por día); nunca los suben | No | Sin definir (valen 60 y 60) |
 | `ASISTENTE_TOPE_IP_HORA` (D-080, propuesta) | Baja el tope de consultas por IP y por hora (30); nunca lo sube | No | Sin definir (vale 30) |
 | `WORKERS_AI_ACCOUNT_ID`, `WORKERS_AI_TOKEN` | Ya definidas en `prueba-ia.md` | Sí | — |
@@ -694,7 +694,7 @@ Se usa PostgreSQL real y la IA simulada. Ninguna prueba llama a Cloudflare.
 28. Tope diario de la cuenta (solo respondidas): con una cuenta de jugador y el reloj controlado, 10 consultas respondidas en el día (`respuesta_con_cita`, `no_se` o `no_verificada`, en horas distintas para no llegar a 20 por hora) llegan al simulado y la 11 devuelve 429 `limite_cuenta_dia` con `Retry-After` hasta las 00:00 UTC, sin llamada. `restantes_hoy` baja de a uno solo con las respondidas y no es negativo. Antes de eso, 5 intentos fallidos (504, 502, `respuesta_invalida`) no bajaron `restantes_hoy` ni impidieron las 10 respondidas.
 29. Tope por hora de la cuenta (todos los intentos): 20 intentos en la misma hora, cualquiera sea su resultado (por ejemplo, 15 fallidos y 5 respondidos, o 20 fallidos), y el intento 21 devuelve 429 `limite_cuenta_hora` sin llamada. En la hora siguiente, la cuenta vuelve a poder preguntar. Un reintento automático no suma en este tope. El chequeo por hora va antes que el diario.
 29a. (D-079) Cuenta administrador: sus topes propios son los de los criterios 65 y 66 (60 intentos por hora y 60 respondidas por día), no los de la cuenta jugador; sus llamadas cuentan en el tope del sitio, como dice el criterio 68.
-30. Con 100 llamadas del sitio en el día, repartidas entre varias cuentas, la 101 devuelve 429 `limite_sitio_dia`. Con 1.000 en el mes, 429 `limite_sitio_mes`.
+30. Con 500 llamadas del sitio en el día, repartidas entre varias cuentas, la 501 devuelve 429 `limite_sitio_dia`. Con 15.000 en el mes, 429 `limite_sitio_mes`. (D-094, 2026-12-05)
 31. Reinicio, con reloj controlado: a las 23:59:59 UTC los topes por día siguen alcanzados y a las 00:00:00 UTC del día siguiente se reinician los diarios y no el mensual; el mensual se reinicia el día 1 a las 00:00 UTC.
 32. Los rechazos (401, 403, 409, 419, 422, 429, 503) no cambian ningún contador ni crean fila.
 33. Con tope efectivo 8 del sitio por día (variable) y pedidos instantáneos simultáneos de distintas cuentas, el simulado recibe como máximo 8 llamadas. Un valor de variable mayor que el máximo del código se limita al máximo; negativo o no entero equivale a 0 y ninguna llamada llega.

@@ -116,6 +116,8 @@ abstract class CasoDeAsistente extends TestCase
         'ASISTENTE_TOPE_CUENTA_DIA' => '10',
         'ASISTENTE_TOPE_ADMIN_HORA' => '60',
         'ASISTENTE_TOPE_ADMIN_DIA' => '60',
+        // D-094: los valores por defecto del código son 500 y 15.000; la base de las pruebas los baja a 100 y 1.000
+        // (las variables solo pueden bajar). Los valores por defecto se prueban en TopesTest (test_d094_*).
         'ASISTENTE_TOPE_SITIO_DIA' => '100',
         'ASISTENTE_TOPE_SITIO_MES' => '1000',
         'ASISTENTE_TOPE_IP_HORA' => '30',

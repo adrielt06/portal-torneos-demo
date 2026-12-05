@@ -25,8 +25,8 @@ Todas salen de `consultas_asistente` y `estado_asistente`, con los **topes efect
 
 | Cifra | Cómo se calcula | Se compara con |
 |---|---|---|
-| Llamadas del sitio hoy | Suma de `llamadas_enviadas` con `creada_en` en el día UTC actual (cuenta reintentos y fallas, como el tope) | Tope diario del sitio (100 por defecto) |
-| Llamadas del sitio este mes | Igual, con el mes calendario UTC | Tope mensual del sitio (1.000) |
+| Llamadas del sitio hoy | Suma de `llamadas_enviadas` con `creada_en` en el día UTC actual (cuenta reintentos y fallas, como el tope) | Tope diario del sitio (500 por defecto; D-094, 2026-12-05) |
+| Llamadas del sitio este mes | Igual, con el mes calendario UTC | Tope mensual del sitio (15.000) (D-094, 2026-12-05) |
 | Consultas hoy | Cantidad de filas de hoy (informativa: una consulta con reintento son 2 llamadas) | Sin tope |
 | Mi cuenta: intentos esta hora | Filas de la cuenta de **quien mira** (`usuario_id`) en la hora UTC actual | Tope de administrador por hora (60) |
 | Mi cuenta: respondidas hoy | Filas de esa cuenta hoy con estado `respuesta_con_cita`, `no_se` o `no_verificada` | Tope de administrador por día (60) |
@@ -54,7 +54,7 @@ Se muestran arriba, en una lista con texto, **no solo con color**. Se calculan a
 | Cupo del sitio al 80 % | Llamadas hoy (o este mes) >= 80 % del tope efectivo y menores al 100 % | Aviso |
 | Cupo del sitio al 100 % | Llamadas hoy (o este mes) >= tope efectivo | Crítica |
 | Tope de la cuenta administrador al 80 % o 100 % | Intentos de la hora o respondidas de hoy de quien mira, con los mismos porcentajes | Aviso / Crítica |
-| Neuronas altas | Neuronas hoy >= 60 % del cupo de referencia (6.000 de 10.000) | Aviso |
+| Neuronas altas | Neuronas hoy >= 40 % del cupo de referencia (4.000 de 10.000) (D-094, 2026-12-05) | Aviso |
 | Disyuntor abierto o en prueba | `estado_asistente.estado` es `abierto` o `prueba` | Crítica |
 | Apagado manual | `apagado_manual` verdadero | Aviso |
 | Apagado por clave | `apagado_por_clave` verdadero: "La clave de Cloudflare no funciona. Reemplazala en Render y encendé el asistente." | Crítica |
@@ -64,7 +64,7 @@ Se muestran arriba, en una lista con texto, **no solo con color**. Se calculan a
 - Un tope efectivo de 0 se trata como alcanzado (100 %), sin dividir por cero.
 - **Las alertas de estado (disyuntor, apagado por clave, apagado manual) no se pueden ocultar ni recortar** (`PLAN.md` 2.10): son las ya definidas en `asistente-proteccion.md` 3.5, que este contrato solo ordena junto a las demás.
 - Se muestra la causa **real** (`apagado_por_clave`), que es la que el 503 público disfraza; esta página es solo para administradores.
-- Decidido por Adriel: umbrales de 80 % (aviso) y 100 % (crítica) de cada tope, y aviso de neuronas altas al 60 % del cupo de referencia (6.000 de 10.000).
+- Decidido por Adriel: umbrales de 80 % (aviso) y 100 % (crítica) de cada tope, y aviso de neuronas altas al 40 % del cupo de referencia (4.000 de 10.000) (D-094, 2026-12-05).
 - Decidido por Adriel: se muestra la comparación con el cupo de referencia de 10.000 neuronas, con la aclaración visible "Límite de Cloudflare: 10.000 por día. El consumo es un cálculo del sitio; el dato oficial está en el panel de Cloudflare." (el límite está documentado por Cloudflare; lo que no es oficial es la suma del campo `neuronas`, observado y no documentado). Texto ajustado por Adriel el 4 de diciembre de 2026.
 
 ## 4. Accesibilidad y teléfono
@@ -94,7 +94,7 @@ Si cualquiera de las consultas falla, la página responde 503 con el mensaje de 
 
 Hoy, 15:40 UTC, con topes por defecto: 82 llamadas del sitio hoy (4 son reintentos), 61 consultas, 410 llamadas este mes, 3.912,50 neuronas (2 consultas sin dato), 187.400 tokens de entrada y 21.300 de salida, mediana de 6.840 ms, fallas: 3 `timeout`, 1 `http_5xx`, el resto en 0. Estado: `cerrado`, 1 falla seguida.
 
-Alertas: "Aviso: el sitio usó 82 de 100 llamadas hoy (82 %)". Sin alertas críticas.
+Alertas: "Sin alertas de cupo: el sitio usó 82 de 500 llamadas hoy (16 %)". Sin alertas críticas. (D-094, 2026-12-05)
 
 ## 8. Criterios de aceptación
 
@@ -108,10 +108,10 @@ Con PostgreSQL real, la IA simulada y el reloj controlado.
 6. Neuronas y tokens suman solo valores informados; con una fila de 1,2500 y otra de 2,5000 neuronas el total es 3,75; con filas nulas muestra "N consultas sin dato" y no cambia la suma.
 7. Latencia mediana: con `ms` 100, 200 y 900 muestra 200; con un valor nulo en medio, lo ignora; sin ninguna muestra "Sin datos".
 8. Fallas por categoría: con 2 `timeout` y 1 `clave` hoy, muestra 2 y 1 y las otras seis categorías en 0; filas de ayer no cuentan.
-9. Con 79 llamadas de 100 no hay alerta de cupo; con 80 hay aviso; con 100 hay alerta crítica. Lo mismo con el mes (800 y 1.000) y con los topes de la cuenta administrador (48 y 60).
+9. Con 399 llamadas de 500 no hay alerta de cupo; con 400 hay aviso; con 500 hay alerta crítica. Lo mismo con el mes (12.000 y 15.000) y con los topes de la cuenta administrador (48 y 60). (D-094, 2026-12-05)
 10. Con tope efectivo 0 (variable negativa) aparece la alerta crítica de 100 % y la página no falla.
 11. Con el disyuntor `abierto` o `prueba`, hay alerta crítica; con `apagado_por_clave`, alerta crítica con el texto de la causa real; con `apagado_manual`, aviso; con `ASISTENTE_HABILITADO=false`, aviso. No hay forma de ocultarlas.
-12. Con 6.000 neuronas hoy aparece el aviso de neuronas altas; con 5.999,99, no.
+12. Con 4.000 neuronas hoy aparece el aviso de neuronas altas; con 3.999,99, no. (D-094)
 13. Con la base caída, la página da 503 con el mensaje de `estado-y-logs.md` y no muestra cifras.
 14. Con un texto marcador en una pregunta guardada de prueba, ni la página ni el log lo contienen; la página no muestra HMAC, correos ni IP.
 15. Las alertas críticas tienen `role="alert"`, cada cifra con tope dice su porcentaje en texto, y la página es utilizable sin JavaScript.

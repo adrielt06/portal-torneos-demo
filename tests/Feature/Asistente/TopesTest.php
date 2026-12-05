@@ -661,6 +661,36 @@ class TopesTest extends CasoDeAsistente
         $this->afirmarNadaReservado($antes, $caso);
     }
 
+    // ---- D-094: valores por defecto del tope del sitio (500 por día, 15.000 por mes) ----
+    // La base de las pruebas fija 100 y 1.000 (las variables solo pueden bajar el tope); estas pruebas las quitan.
+
+    public function test_d094_sin_variables_el_tope_del_sitio_por_dia_es_500_la_500_pasa_y_la_501_da_429(): void
+    {
+        $this->conVariables(['ASISTENTE_TOPE_SITIO_DIA' => null, 'ASISTENTE_TOPE_SITIO_MES' => null]);
+        $otro = $this->jugador()->id;
+        $this->sembrar(499, ['usuario_id' => $otro, 'creada_en' => fn (int $i) => now()->subMinutes($i % 600 + 1)]);
+        $quinientas = $this->jugadorConsentido();
+        $siguiente = $this->jugadorConsentido();
+
+        $this->assertSame(200, $this->pregunta($quinientas)->getStatusCode(), 'La llamada 500 todavía pasa');
+        $this->afirmar429($this->pregunta($siguiente), 'limite_sitio_dia', self::MSG_LIMITE_SITIO_DIA);
+        $this->assertSame(500, $this->conteo()['llamadas']);
+    }
+
+    public function test_d094_sin_variables_el_tope_del_sitio_por_mes_es_15000_la_15000_pasa_y_la_15001_da_429(): void
+    {
+        $this->conVariables(['ASISTENTE_TOPE_SITIO_DIA' => null, 'ASISTENTE_TOPE_SITIO_MES' => null]);
+        $this->en('2026-12-20 12:00:00');
+        $otro = $this->jugador()->id;
+        $this->sembrar(14999, ['usuario_id' => $otro, 'creada_en' => fn (int $i) => Carbon::parse('2026-12-01 10:00:00', 'UTC')->addDays(intdiv($i, 1100))->addSeconds($i % 1100)]);
+        $ultima = $this->jugadorConsentido();
+        $siguiente = $this->jugadorConsentido();
+
+        $this->assertSame(200, $this->pregunta($ultima)->getStatusCode(), 'La llamada 15.000 todavía pasa');
+        $this->afirmar429($this->pregunta($siguiente), 'limite_sitio_mes', self::MSG_LIMITE_SITIO_MES);
+        $this->assertSame(15000, $this->conteo()['llamadas']);
+    }
+
     // ---- Criterio 33 (parte secuencial) ----
 
     public function test_criterio_33_con_tope_efectivo_8_el_simulado_recibe_exactamente_8_llamadas_y_la_novena_no_llega(): void
@@ -688,8 +718,8 @@ class TopesTest extends CasoDeAsistente
     public static function variablesMayoresQueElMaximo(): array
     {
         return [
-            'sitio por dia 500' => ['ASISTENTE_TOPE_SITIO_DIA', '500', 'limite_sitio_dia'],
-            'sitio por mes 5000' => ['ASISTENTE_TOPE_SITIO_MES', '5000', 'limite_sitio_mes'],
+            'sitio por dia 1000' => ['ASISTENTE_TOPE_SITIO_DIA', '1000', 'limite_sitio_dia'],
+            'sitio por mes 20000' => ['ASISTENTE_TOPE_SITIO_MES', '20000', 'limite_sitio_mes'],
             'cuenta por dia 50' => ['ASISTENTE_TOPE_CUENTA_DIA', '50', 'limite_cuenta_dia'],
             'cuenta por hora 100' => ['ASISTENTE_TOPE_CUENTA_HORA', '100', 'limite_cuenta_hora'],
         ];
@@ -698,12 +728,14 @@ class TopesTest extends CasoDeAsistente
     #[DataProvider('variablesMayoresQueElMaximo')]
     public function test_criterio_33_una_variable_mayor_que_el_maximo_del_codigo_se_limita_al_maximo(string $variable, string $valor, string $codigo): void
     {
+        // D-094: el máximo del código es 500 por día y 15.000 por mes (las cuentas: 10 por día y 20 por hora).
         $this->conVariables([$variable => $valor]);
+        $this->en('2026-12-20 12:30:00'); // no a las :00: el tope por hora es por hora de reloj y las filas sembradas van hacia atrás
         $usuario = $this->jugadorConsentido();
         $otro = $this->jugador()->id;
         match ($variable) {
-            'ASISTENTE_TOPE_SITIO_DIA' => $this->sembrar(100, ['usuario_id' => $otro, 'creada_en' => fn (int $i) => now()->subMinutes($i + 1)]),
-            'ASISTENTE_TOPE_SITIO_MES' => $this->sembrar(1000, ['usuario_id' => $otro, 'creada_en' => fn (int $i) => Carbon::parse('2026-12-01 10:00:00', 'UTC')->addDays(intdiv($i, 500))->addSeconds($i)]),
+            'ASISTENTE_TOPE_SITIO_DIA' => $this->sembrar(500, ['usuario_id' => $otro, 'creada_en' => fn (int $i) => now()->subMinutes($i % 600 + 1)]),
+            'ASISTENTE_TOPE_SITIO_MES' => $this->sembrar(15000, ['usuario_id' => $otro, 'creada_en' => fn (int $i) => Carbon::parse('2026-12-01 10:00:00', 'UTC')->addDays(intdiv($i, 1100))->addSeconds($i % 1100)]),
             'ASISTENTE_TOPE_CUENTA_DIA' => $this->sembrar(10, ['usuario_id' => $usuario->id, 'creada_en' => fn (int $i) => now()->subHours($i + 1)]),
             'ASISTENTE_TOPE_CUENTA_HORA' => $this->sembrar(20, ['usuario_id' => $usuario->id, 'estado' => 'error', 'creada_en' => fn (int $i) => now()->subMinutes($i + 1)]),
         };

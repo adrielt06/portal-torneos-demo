@@ -19,9 +19,11 @@ final class ConfigAsistente
 
     public const TOPE_ADMIN_DIA = 60;
 
-    public const TOPE_SITIO_DIA = 100;
+    /** D-094: antes 100. Las variables ASISTENTE_TOPE_* solo pueden bajarlo. */
+    public const TOPE_SITIO_DIA = 500;
 
-    public const TOPE_SITIO_MES = 1000;
+    /** D-094: antes 1000. Las variables ASISTENTE_TOPE_* solo pueden bajarlo. */
+    public const TOPE_SITIO_MES = 15000;
 
     /** Una reserva sin terminar de menos de estos segundos cuenta como "en curso". */
     public const SEGUNDOS_EN_CURSO = 60;

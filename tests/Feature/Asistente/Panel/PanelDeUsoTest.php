@@ -845,9 +845,9 @@ class PanelDeUsoTest extends CasoDeProteccion
 
     // ---- Criterio 12: neuronas altas ----
 
-    public function test_criterio_12_con_6000_neuronas_hoy_aparece_el_aviso_de_neuronas_altas(): void
+    public function test_criterio_12_con_4000_neuronas_hoy_aparece_el_aviso_de_neuronas_altas(): void
     {
-        $this->fila(['neuronas' => '6000.0000']);
+        $this->fila(['neuronas' => '4000.0000']); // D-094: umbral "4.000 o más"
 
         $html = $this->abrir();
 
@@ -855,14 +855,14 @@ class PanelDeUsoTest extends CasoDeProteccion
         $this->assertDoesNotMatchRegularExpression('/neurona/iu', $this->criticas($html));
     }
 
-    public function test_criterio_12_con_5999_99_neuronas_hoy_no_hay_aviso_de_neuronas(): void
+    public function test_criterio_12_con_3999_99_neuronas_hoy_no_hay_aviso_de_neuronas(): void
     {
-        $this->fila(['neuronas' => '5999.9900']);
+        $this->fila(['neuronas' => '3999.9900']);
 
         $html = $this->abrir();
 
         $this->assertDoesNotMatchRegularExpression('/neurona/iu', $this->avisos($html).$this->criticas($html));
-        $this->assertStringContainsString('5.999,99', $this->ventana($html, 'Neuronas hoy', 60), 'Se muestra con 2 decimales.');
+        $this->assertStringContainsString('3.999,99', $this->ventana($html, 'Neuronas hoy', 60), 'Se muestra con 2 decimales.');
     }
 
     public function test_criterio_12_las_neuronas_de_ayer_no_disparan_el_aviso(): void

@@ -19,7 +19,7 @@ final class PanelDeUso
 {
     public const NEURONAS_REFERENCIA_DIA = 10000;
 
-    public const NEURONAS_ALTAS = 6000;
+    public const NEURONAS_ALTAS = 4000; // D-094 (antes 6000)
 
     public function __construct(private readonly Ventanas $v) {}
 
@@ -162,7 +162,7 @@ final class PanelDeUso
         }
 
         if ($neuronas >= self::NEURONAS_ALTAS) {
-            $alertas[] = ['nivel' => 'aviso', 'texto' => 'Aviso: según el cálculo del sitio, las neuronas de hoy llegaron a 6.000 o más del límite de Cloudflare de 10.000 por día. El dato oficial está en el panel de Cloudflare.'];
+            $alertas[] = ['nivel' => 'aviso', 'texto' => 'Aviso: según el cálculo del sitio, las neuronas de hoy llegaron a 4.000 o más del límite de Cloudflare de 10.000 por día. El dato oficial está en el panel de Cloudflare.'];
         }
         if ($estado->apagadoManual) {
             $alertas[] = ['nivel' => 'aviso', 'texto' => 'El asistente está apagado a mano.'];

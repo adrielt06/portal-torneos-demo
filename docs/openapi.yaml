@@ -67,7 +67,7 @@ paths:
 
         Topes (ventanas UTC): por cuenta jugador, 20 intentos por hora (cuentan también los fallidos) y
         10 consultas respondidas por día. La cuenta con rol `administrador` tiene 60 intentos por hora y
-        60 respuestas por día (D-079). Para todo el sitio, 100 llamadas por día y 1.000 por mes (cada
+        60 respuestas por día (D-079). Para todo el sitio, 500 llamadas por día y 15.000 por mes (D-094, 2026-12-05) (cada
         llamada enviada cuenta aunque falle, reintentos incluidos), también las del administrador. Principio: nunca debe
         haber riesgo de superar el cupo diario del modelo.
 
