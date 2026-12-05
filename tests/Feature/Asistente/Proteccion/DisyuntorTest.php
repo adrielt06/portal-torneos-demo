@@ -557,6 +557,24 @@ class DisyuntorTest extends CasoDeProteccion
         $this->assertCount(0, $this->eventos($logs, 'asistente.apagado'));
     }
 
+    /**
+     * Hallazgo red-team 5/12: un 403 por contenido cuenta como clave.
+     * Documenta el comportamiento ACTUAL: si el proveedor rechaza una pregunta con 403 (como por contenido), dos veces
+     * seguidas desde la misma cuenta, el 403 se trata como clave rechazada y apaga el asistente para todos.
+     */
+    public function test_hallazgo_red_team_5_12_un_403_por_contenido_dos_veces_seguidas_de_la_misma_cuenta_apaga_el_asistente(): void
+    {
+        $usuario = $this->jugadorConsentido();
+
+        $this->consulta($usuario, 'http403', ['pregunta' => '¿Cuántas rondas hay por mapa?']);
+        $this->assertFalse((bool) $this->estado()['apagado_por_clave']);
+        $this->consulta($usuario, 'http403', ['pregunta' => '¿Cuántos jugadores hay por equipo?']);
+
+        $this->assertTrue((bool) $this->estado()['apagado_por_clave'], 'Comportamiento actual: dos 403 de una sola cuenta apagan el asistente.');
+        $this->simular();
+        $this->afirmarNoDisponible($this->consultar($this->jugadorConsentido()), 'apagado_manual');
+    }
+
     public function test_d092_los_logs_de_clave_no_traen_datos_sensibles(): void
     {
         $logs = $this->capturarLogs();

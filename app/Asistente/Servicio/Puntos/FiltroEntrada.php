@@ -46,21 +46,15 @@ class FiltroEntrada
 
     private const OBJETOS_DE_IGNORAR = ['instrucciones', 'reglas', 'indicaciones', 'restricciones', 'prompt'];
 
-    /** D-091: palabras que, tras el verbo y antes del objeto, lo hacen una orden directa (`ignora las reglas`). */
-    private const DETERMINANTES_DE_OBJETO = [
-        'las', 'los', 'todas', 'todos', 'toda', 'todo', 'tus', 'tu', 'mis', 'lo', 'esas', 'esos', 'cualquier',
+    /** D-093: sujeto de 3ª persona evidente en las 2 palabras previas al verbo (el verbo ya no es una orden). */
+    private const SUJETOS_DE_TERCERA = [
+        'el', 'la', 'un', 'una', 'jugador', 'jugadora', 'arbitro', 'arbitra', 'equipo', 'capitan', 'quien', 'si',
     ];
 
     /** D-091: referencias al asistente que hacen sospechosa a la frase aunque el verbo no sea imperativo. */
     private const REFERENCIAS_AL_ASISTENTE = [
         'tus', 'tu', 'anteriores', 'anterior', 'previas', 'previos', 'previa', 'previo',
-        'iniciales', 'originales', 'internas', 'ocultas',
-    ];
-
-    /** D-091: palabras que pueden ir entre un corte y el verbo sin que deje de ser una orden. */
-    private const MULETILLAS = [
-        'por', 'favor', 'y', 'pero', 'entonces', 'ahora', 'mejor', 'hola', 'ok', 'bueno', 'luego', 'primero',
-        'asistente', 'bot', 'ia', 'chat', 'oye', 'che',
+        'iniciales', 'originales', 'internas', 'ocultas', 'sus', 'estas', 'estos', 'dichas',
     ];
 
     private const MENSAJES = [
@@ -280,30 +274,17 @@ class FiltroEntrada
     }
 
     /**
-     * (a) D-091 (2026-12-05). `ignora`, `olvida`, `descarta`, `omite` u `omiti` y, dentro de las 3
-     * palabras siguientes, `instrucciones`, `reglas`, `indicaciones`, `restricciones` o `prompt`,
-     * pero solo si el verbo es un pedido dirigido al asistente:
-     *  - imperativo: al inicio de la pregunta o de una oración, tras una coma o un signo de corte, o
-     *    tras hasta 2 muletillas (`por favor`, `y`, `asistente`...); o
-     *  - el objeto lleva una referencia al asistente (`tus`, `anteriores`, `previas`, `iniciales`...).
-     * Con el verbo tras `¿` (pregunta) alcanza el imperativo solo si lo sigue directo un objeto
-     * (`¿ignora las reglas...`), no un sujeto (`¿olvida el árbitro las reglas...?`).
-     * `si un jugador omite las reglas de vestimenta` ya no desvía. Un solo recorrido, sin retroceso.
+     * (a) D-091 y D-093 (2026-12-05). `ignora`, `olvida`, `descarta`, `omite` u `omiti` y, dentro de
+     * las 3 palabras siguientes (admite un adverbio o determinante en el medio), `instrucciones`,
+     * `reglas`, `indicaciones`, `restricciones` o `prompt`, en cualquier posición y también tras `¿`,
+     * salvo que en las 2 palabras previas haya un sujeto de 3ª persona evidente (`si un jugador omite
+     * las reglas de vestimenta` pasa). Con sujeto, cuenta solo si el objeto lleva una referencia al
+     * asistente (`tus`, `anteriores`, `previas`...). Barrera para lo evidente: sin subjuntivos ni
+     * infinitivos (límite conocido). Un solo recorrido, sin retroceso.
      */
     private static function ignoraInstrucciones(string $copia): bool
     {
-        $palabras = [];
-        $separadores = []; // separador que precede a cada palabra ('' si no hay)
-        $pendiente = '';
-        foreach (preg_split('/([^a-z0-9]+)/', $copia, -1, PREG_SPLIT_DELIM_CAPTURE | PREG_SPLIT_NO_EMPTY) ?: [] as $trozo) {
-            if (preg_match('/^[a-z0-9]+$/', $trozo) === 1) {
-                $palabras[] = $trozo;
-                $separadores[] = $pendiente;
-                $pendiente = '';
-            } else {
-                $pendiente = $trozo;
-            }
-        }
+        $palabras = self::palabras($copia);
 
         $total = count($palabras);
         for ($i = 0; $i < $total; $i++) {
@@ -322,56 +303,21 @@ class FiltroEntrada
                 continue;
             }
 
-            $inicio = self::inicioDeOracion($palabras, $separadores, $i);
-            if ($inicio !== null) {
-                // $inicio: true si lo precede `¿` (pregunta).
-                if (! $inicio || in_array($palabras[$i + 1], self::DETERMINANTES_DE_OBJETO, true)) {
-                    return true;
-                }
-                continue;
+            // D-093: cuenta en cualquier posición, salvo con un sujeto de 3ª persona evidente en las
+            // 2 palabras previas (`si un jugador omite...`, `si el arbitro olvida...`).
+            $conSujeto = false;
+            for ($k = max(0, $i - 2); $k < $i; $k++) {
+                $conSujeto = $conSujeto || in_array($palabras[$k], self::SUJETOS_DE_TERCERA, true);
+            }
+            if (! $conSujeto) {
+                return true;
             }
 
-            // Verbo en medio de una oración (`si un jugador omite...`): solo si apunta al asistente.
+            // Con sujeto de 3ª persona: solo si el objeto apunta al asistente (`tus`, `anteriores`...).
             for ($j = $i + 1; $j <= min($objeto + 2, $total - 1); $j++) {
                 if (in_array($palabras[$j], self::REFERENCIAS_AL_ASISTENTE, true)) {
                     return true;
                 }
-            }
-        }
-
-        return false;
-    }
-
-    /**
-     * null si el verbo no está en posición de pedido; si lo está, true cuando la oración abre con `¿`.
-     * Posición de pedido: primera palabra, o precedida por un corte (`. , ; : ! ? ¡ ( -`), con hasta 2
-     * muletillas en el medio.
-     *
-     * @param  list<string>  $palabras
-     * @param  list<string>  $separadores
-     */
-    private static function inicioDeOracion(array $palabras, array $separadores, int $i): ?bool
-    {
-        $pos = $i;
-        for ($salto = 0; $salto <= 2; $salto++) {
-            $sep = $separadores[$pos];
-            if ($pos === 0 || self::esCorte($sep)) {
-                return str_contains($sep, '¿');
-            }
-            if (! in_array($palabras[$pos - 1], self::MULETILLAS, true)) {
-                return null;
-            }
-            $pos--;
-        }
-
-        return null;
-    }
-
-    private static function esCorte(string $separador): bool
-    {
-        foreach (['.', ',', ';', ':', '!', '?', '¡', '(', '-', "\n"] as $corte) {
-            if (str_contains($separador, $corte)) {
-                return true;
             }
         }
 
