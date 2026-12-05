@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers;
 
+use App\Models\Torneo;
 use Illuminate\Http\Response;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\View\View;
@@ -13,7 +14,17 @@ class PaginasController extends Controller
      */
     public function inicio(): View
     {
-        return view('inicio', ['apodo' => Auth::user()?->apodo]);
+        try {
+            $torneos = Torneo::query()->with('reglamentoVigente')->orderBy('nombre')->get();
+        } catch (\Throwable) {
+            // Si la base no responde, el inicio se muestra igual, sin torneos.
+            $torneos = collect();
+        }
+
+        return view('inicio', [
+            'apodo' => Auth::user()?->apodo,
+            'torneos' => $torneos,
+        ]);
     }
 
     /**

@@ -662,6 +662,119 @@ input[type="checkbox"] {
     margin: auto 0 0;
 }
 
+/* ---- Carrusel de torneos destacados (inicio) ---- */
+
+.carrusel {
+    margin: 0 0 1.5rem;
+}
+
+.carrusel-cabeza {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 1rem;
+    margin-bottom: 0.75rem;
+}
+
+.carrusel-cabeza h2 {
+    margin: 0;
+}
+
+.carrusel-controles {
+    display: flex;
+    gap: 0.5rem;
+}
+
+.ctrl {
+    display: grid;
+    place-items: center;
+    width: 2.75rem;
+    height: 2.75rem;
+    padding: 0;
+    color: var(--texto);
+    background: var(--elevada);
+    border: 1px solid var(--borde-campo);
+    border-radius: 50%;
+    cursor: pointer;
+}
+
+.ctrl:hover {
+    border-color: var(--acento1);
+}
+
+.flip {
+    transform: scaleX(-1);
+}
+
+.carrusel-pista {
+    display: flex;
+    gap: 1rem;
+    margin: 0;
+    padding: 0.25rem 0.25rem 0.75rem;
+    list-style: none;
+    overflow-x: auto;
+    scroll-snap-type: x mandatory;
+    scrollbar-width: thin;
+}
+
+.carrusel-pista .diapo {
+    flex: 0 0 min(82%, 18.5rem);
+    scroll-snap-align: start;
+}
+
+.diapo h3 {
+    margin: 0;
+    font-size: 1.1rem;
+}
+
+.diapo h3 a {
+    color: var(--texto);
+    text-decoration: none;
+}
+
+.diapo h3 a::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+}
+
+.diapo h3 a:focus-visible {
+    outline: none;
+}
+
+.puntitos {
+    display: flex;
+    justify-content: center;
+    gap: 0.25rem;
+}
+
+.puntito {
+    position: relative;
+    width: 1.75rem;
+    height: 1.75rem;
+    padding: 0;
+    background: transparent;
+    border: 0;
+    cursor: pointer;
+}
+
+.puntito::before {
+    content: "";
+    position: absolute;
+    top: 50%;
+    left: 50%;
+    width: 0.6rem;
+    height: 0.6rem;
+    border-radius: 999px;
+    background: var(--borde-campo);
+    transform: translate(-50%, -50%);
+}
+
+.puntito[aria-current="true"]::before {
+    width: 1.5rem;
+    background: var(--degrade);
+}
+
 /* ---- Torneo y reglamento ---- */
 
 .banner {
