@@ -16,7 +16,18 @@
       $restantesHoy            int (para el administrador también es un número desde D-079)
 --}}
 @section('contenido')
-    <p><a href="{{ url('/torneos') }}">Volver a la lista de torneos</a></p>
+    @php
+        // Portada genérica propia (SVG en línea), elegida según la disciplina.
+        $d = \Illuminate\Support\Str::lower(\Illuminate\Support\Str::ascii((string) $torneo->disciplina));
+        $portada = $reglamento === null ? 'portada-vacia'
+            : (str_contains($d, 'shooter') ? 'portada-shooter'
+            : (str_contains($d, 'futbol') ? 'portada-futbol'
+            : (str_contains($d, 'carta') ? 'portada-cartas' : 'portada-general')));
+    @endphp
+
+    <div class="banner"><svg aria-hidden="true" focusable="false" preserveAspectRatio="xMidYMid slice"><use href="#{{ $portada }}"/></svg></div>
+
+    <p class="volver-caja"><a class="volver" href="{{ url('/torneos') }}"><svg class="icono" aria-hidden="true"><use href="#i-flecha-izq"/></svg>Volver a la lista de torneos</a></p>
 
     <h1>{{ $torneo->nombre }}</h1>
 
@@ -52,19 +63,24 @@
             </p>
         @endunless
 
-        <section aria-labelledby="reglamento-titulo">
-            <h2 id="reglamento-titulo">Reglamento, versión {{ $reglamento->version }}, publicado el {{ $reglamento->publicado_en?->format('Y-m-d') }}</h2>
+        <div class="dos-columnas @unless ($esVigente) una-columna @endunless">
+            <section aria-labelledby="reglamento-titulo">
+                <h2 id="reglamento-titulo">Reglamento, versión {{ $reglamento->version }}, publicado el {{ $reglamento->publicado_en?->format('Y-m-d') }}</h2>
 
-            @foreach ($reglamento->articulos as $articulo)
-                <article class="articulo" id="articulo-{{ $articulo->numero }}" aria-labelledby="articulo-{{ $articulo->numero }}-titulo">
-                    <h3 id="articulo-{{ $articulo->numero }}-titulo">Artículo {{ $articulo->numero }}. {{ $articulo->titulo }}</h3>
-                    <p>{{ $articulo->texto }}</p>
-                </article>
-            @endforeach
-        </section>
+                @foreach ($reglamento->articulos as $articulo)
+                    <article class="articulo" id="articulo-{{ $articulo->numero }}" aria-labelledby="articulo-{{ $articulo->numero }}-titulo">
+                        <div class="num" aria-hidden="true">{{ $articulo->numero }}</div>
+                        <div>
+                            <h3 id="articulo-{{ $articulo->numero }}-titulo">Artículo {{ $articulo->numero }}. {{ $articulo->titulo }}</h3>
+                            <p>{{ $articulo->texto }}</p>
+                        </div>
+                    </article>
+                @endforeach
+            </section>
 
-        @if ($esVigente)
-            @include('asistente.caja')
-        @endif
+            @if ($esVigente)
+                @include('asistente.caja')
+            @endif
+        </div>
     @endif
 @endsection

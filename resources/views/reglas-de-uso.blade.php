@@ -3,6 +3,7 @@
 @section('titulo', 'Reglas de uso')
 
 @section('contenido')
+  <div class="lectura">
     <h1>Reglas de uso de la demo ({{ $version }})</h1>
 
     <ol class="reglas">
@@ -15,4 +16,5 @@
     </ol>
 
     <p><a href="{{ route('inicio') }}">Volver al inicio</a></p>
+  </div>
 @endsection

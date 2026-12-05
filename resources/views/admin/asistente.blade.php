@@ -33,18 +33,6 @@
         ];
     @endphp
 
-    <style>
-        .admin-botones { display: grid; gap: 0.75rem; margin: 1rem 0; }
-        .admin-botones .boton { width: 100%; }
-        .admin-estado { border: 2px solid var(--borde); border-radius: 6px; padding: 0.75rem 1rem; margin: 1rem 0; background: var(--superficie); }
-        .admin-estado h2 { font-size: 1.15rem; margin: 0 0 0.5rem; }
-        .admin-datos { margin: 0.75rem 0 0; }
-        .admin-datos div { display: flex; flex-wrap: wrap; gap: 0 0.75rem; padding: 0.3rem 0; border-bottom: 1px solid var(--borde); }
-        .admin-datos dt { font-weight: 600; min-width: 11rem; }
-        .admin-datos dd { margin: 0; overflow-wrap: anywhere; }
-        @media (min-width: 40rem) { .admin-botones { grid-template-columns: repeat(2, 1fr); } }
-    </style>
-
     <h1>Interruptor del asistente</h1>
 
     <p class="aviso"><strong>Demo académica con datos ficticios.</strong> Esta pantalla es solo para administración. No llama a la IA: solo muestra el estado y permite apagar o encender el asistente.</p>
@@ -97,10 +85,10 @@
                 <caption class="panel-nota">Cifras de hoy (día UTC)</caption>
                 <thead><tr><th scope="col">Cifra</th><th scope="col">Valor</th></tr></thead>
                 <tbody>
-                    <tr><th scope="row">Llamadas del sitio hoy</th><td>{{ $topeSitioDia['valor'] }} de {{ $topeSitioDia['tope'] }}, {{ $topeSitioDia['porcentaje'] }} %, {{ $nivelTexto[$topeSitioDia['nivel']] }}</td></tr>
+                    <tr class="nivel-{{ $topeSitioDia['nivel'] }}"><th scope="row">Llamadas del sitio hoy</th><td>{{ $topeSitioDia['valor'] }} de {{ $topeSitioDia['tope'] }}, {{ $topeSitioDia['porcentaje'] }} %, {{ $nivelTexto[$topeSitioDia['nivel']] }}</td></tr>
                     <tr><th scope="row">Consultas hoy</th><td>{{ $panel['consultasHoy'] }} (una consulta con reintento son 2 llamadas)</td></tr>
-                    <tr><th scope="row">Mi cuenta: intentos esta hora</th><td>{{ $topeHora['valor'] }} de {{ $topeHora['tope'] }}, {{ $topeHora['porcentaje'] }} %, {{ $nivelTexto[$topeHora['nivel']] }}</td></tr>
-                    <tr><th scope="row">Mi cuenta: respondidas hoy</th><td>{{ $topeResp['valor'] }} de {{ $topeResp['tope'] }}, {{ $topeResp['porcentaje'] }} %, {{ $nivelTexto[$topeResp['nivel']] }}</td></tr>
+                    <tr class="nivel-{{ $topeHora['nivel'] }}"><th scope="row">Mi cuenta: intentos esta hora</th><td>{{ $topeHora['valor'] }} de {{ $topeHora['tope'] }}, {{ $topeHora['porcentaje'] }} %, {{ $nivelTexto[$topeHora['nivel']] }}</td></tr>
+                    <tr class="nivel-{{ $topeResp['nivel'] }}"><th scope="row">Mi cuenta: respondidas hoy</th><td>{{ $topeResp['valor'] }} de {{ $topeResp['tope'] }}, {{ $topeResp['porcentaje'] }} %, {{ $nivelTexto[$topeResp['nivel']] }}</td></tr>
                     <tr><th scope="row">Neuronas hoy</th><td>{{ $panel['neuronas'] }} de 10.000 por día ({{ $panel['neuronasPorcentaje'] }} %). Límite de Cloudflare: 10.000 por día. El consumo es un cálculo del sitio; el dato oficial está en el panel de Cloudflare.</td></tr>
                     <tr><th scope="row">Tokens hoy</th><td>{{ $panel['tokensEntrada'] }} de entrada y {{ $panel['tokensSalida'] }} de salida</td></tr>
                     <tr><th scope="row">Filas sin dato</th><td>{{ $panel['sinDato'] }} consultas sin dato</td></tr>
@@ -118,7 +106,7 @@
                 <caption class="panel-nota">Cifras del mes</caption>
                 <thead><tr><th scope="col">Cifra</th><th scope="col">Valor</th></tr></thead>
                 <tbody>
-                    <tr><th scope="row">Llamadas del sitio este mes</th><td>{{ $topeSitioMes['valor'] }} de {{ $topeSitioMes['tope'] }}, {{ $topeSitioMes['porcentaje'] }} %, {{ $nivelTexto[$topeSitioMes['nivel']] }}</td></tr>
+                    <tr class="nivel-{{ $topeSitioMes['nivel'] }}"><th scope="row">Llamadas del sitio este mes</th><td>{{ $topeSitioMes['valor'] }} de {{ $topeSitioMes['tope'] }}, {{ $topeSitioMes['porcentaje'] }} %, {{ $nivelTexto[$topeSitioMes['nivel']] }}</td></tr>
                 </tbody>
             </table>
         </div>
@@ -132,7 +120,7 @@
                 <thead><tr><th scope="col">Categoría</th><th scope="col">Cantidad</th></tr></thead>
                 <tbody>
                     @foreach ($panel['fallas'] as $categoria => $cantidad)
-                        <tr><th scope="row">{{ $categoria }}</th><td>{{ $cantidad }}</td></tr>
+                        <tr @if ((int) $cantidad > 0) class="con-fallas" @endif><th scope="row">{{ $categoria }}</th><td>{{ $cantidad }}</td></tr>
                     @endforeach
                 </tbody>
             </table>
@@ -146,7 +134,7 @@
         </div>
     @endif
 
-    <section class="admin-estado" aria-labelledby="titulo-estado">
+    <section class="admin-estado {{ $disponible && ! in_array($causa, ['apagado_manual', 'apagado_por_clave', 'disyuntor_abierto'], true) ? 'estado-ok' : 'estado-pausa' }}" aria-labelledby="titulo-estado">
         <h2 id="titulo-estado">Estado actual</h2>
 
         @if ($causa === 'apagado_manual')
@@ -185,7 +173,7 @@
         <div class="admin-botones">
             <form method="POST" action="{{ route('admin.asistente.apagar') }}">
                 @csrf
-                <button type="submit" class="boton boton-secundario">Apagar el asistente</button>
+                <button type="submit" class="boton boton-peligro">Apagar el asistente</button>
             </form>
             <form method="POST" action="{{ route('admin.asistente.encender') }}">
                 @csrf

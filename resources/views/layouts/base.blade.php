@@ -4,34 +4,40 @@
 <head>
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
-    <meta name="color-scheme" content="light dark">
+    <meta name="color-scheme" content="dark light">
     <meta name="robots" content="noindex">
     <title>@yield('titulo') · Portal de Torneos — demo académica</title>
     <link rel="stylesheet" href="{{ asset('css/app.css') }}">
 </head>
 <body>
+    @include('partials.iconos')
+
     <a class="saltar" href="#contenido">Saltar al contenido</a>
 
-    <div class="franja-demo">Demo académica con datos ficticios</div>
+    <div class="franja-demo"><svg class="icono" aria-hidden="true"><use href="#i-info"/></svg>Demo académica con datos ficticios</div>
 
     <header class="cabecera">
-        <a class="marca" href="{{ route('inicio') }}">Portal de Torneos — demo académica</a>
-        <nav aria-label="Principal">
-            <ul class="menu">
-                <li><a href="{{ route('inicio') }}">Inicio</a></li>
-                <li><a href="{{ url('/torneos') }}">Torneos</a></li>
-                <li><a href="{{ route('reglas') }}">Reglas de uso</a></li>
-                <li><a href="{{ route('estado') }}">Estado</a></li>
-            </ul>
-        </nav>
+        <div class="cabecera-int">
+            <a class="marca" href="{{ route('inicio') }}"><svg class="marca-logo" aria-hidden="true"><use href="#logo"/></svg><span>Portal de Torneos — demo académica</span></a>
+            <nav aria-label="Principal">
+                <ul class="menu">
+                    <li><a href="{{ route('inicio') }}" @if (request()->routeIs('inicio')) aria-current="page" @endif>Inicio</a></li>
+                    <li><a href="{{ url('/torneos') }}" @if (request()->is('torneos', 'torneos/*')) aria-current="page" @endif>Torneos</a></li>
+                    <li><a href="{{ route('reglas') }}" @if (request()->routeIs('reglas')) aria-current="page" @endif>Reglas de uso</a></li>
+                    <li><a href="{{ route('estado') }}" @if (request()->routeIs('estado')) aria-current="page" @endif>Estado</a></li>
+                </ul>
+            </nav>
+        </div>
     </header>
 
-    <main id="contenido" tabindex="-1">
+    <main id="contenido" class="contenido" tabindex="-1">
         @yield('contenido')
     </main>
 
     <footer class="pie">
-        <p>Proyecto académico. Todos los datos son ficticios. No escribas datos reales.</p>
+        <div class="pie-int">
+            <p>Proyecto académico. Todos los datos son ficticios. No escribas datos reales.</p>
+        </div>
     </footer>
 </body>
 </html>

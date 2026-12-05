@@ -9,6 +9,7 @@
     El texto es el de la versión v1 del contrato (D-069), copiado literal. Si cambia la versión, hay que cambiar esta vista.
 --}}
 @section('contenido')
+  <div class="lectura">
     <h1>Uso del asistente de reglamentos (v1)</h1>
 
     @include('partials.aviso-datos')
@@ -49,4 +50,5 @@
             @endif
         </p>
     </form>
+  </div>
 @endsection

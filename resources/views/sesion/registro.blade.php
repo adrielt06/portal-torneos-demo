@@ -3,6 +3,7 @@
 @section('titulo', 'Crear cuenta')
 
 @section('contenido')
+  <div class="lectura">
     <h1>Crear cuenta</h1>
 
     @include('partials.aviso-datos')
@@ -91,4 +92,5 @@
     </form>
 
     <p>¿Ya tenés una cuenta? <a href="{{ route('ingreso') }}">Ingresar</a></p>
+  </div>
 @endsection
