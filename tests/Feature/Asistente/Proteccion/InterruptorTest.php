@@ -252,9 +252,11 @@ class InterruptorTest extends CasoDeProteccion
         $this->assertFalse((bool) $this->estado()['apagado_por_clave']);
         $this->assertCount(0, $this->llamadas, 'Encender no llama a la IA ni prueba la clave.');
         $this->consulta(null, 'http401')->assertStatus(502);
-        $this->assertTrue((bool) $this->estado()['apagado_por_clave'], 'La clave sigue mal: se apaga otra vez.');
-        $this->assertSame(1, DB::table('consultas_asistente')->count(), 'Esa consulta contó en los topes.');
-        $this->assertSame(1, (int) DB::table('consultas_asistente')->sum('llamadas_enviadas'));
+        $this->assertFalse((bool) $this->estado()['apagado_por_clave'], 'D-092: un solo rechazo no apaga.');
+        $this->consulta(null, 'http401')->assertStatus(502);
+        $this->assertTrue((bool) $this->estado()['apagado_por_clave'], 'La clave sigue mal: dos rechazos seguidos la apagan otra vez.');
+        $this->assertSame(2, DB::table('consultas_asistente')->count(), 'Las dos consultas contaron en los topes.');
+        $this->assertSame(2, (int) DB::table('consultas_asistente')->sum('llamadas_enviadas'));
     }
 
     // ---- Criterio 35: la página del panel ----

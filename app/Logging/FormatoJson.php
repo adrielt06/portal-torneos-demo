@@ -42,6 +42,8 @@ final class FormatoJson implements FormatterInterface
         // Contrato asistente-proteccion.md, sección 6. Nunca un usuario, la pregunta ni mensajes de excepción.
         'asistente.estado' => ['de', 'a', 'motivo', 'fallas'],
         'asistente.apagado' => ['motivo'],
+        // D-092: primer rechazo de clave.
+        'asistente.clave_rechazada' => ['ventana_segundos'],
         'asistente.encendido' => ['motivo'],
         'asistente.interruptor' => ['accion', 'cambio'],
     ];

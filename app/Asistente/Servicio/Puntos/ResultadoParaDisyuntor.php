@@ -8,7 +8,9 @@ use App\Asistente\Servicio\Estado\AlmacenEstado;
 use App\Asistente\Servicio\Ventanas;
 use App\Logging\Registro;
 use App\Models\EstadoAsistente as FilaEstado;
+use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
+use Throwable;
 
 /**
  * Paso 14 (contrato asistente-proteccion, 3.2 a 3.4 y 3.6): registro del resultado para el
@@ -18,7 +20,8 @@ use Illuminate\Support\Facades\DB;
  *  - falla: solo timeout, conexion, http_5xx y http_4xx (no clave).
  *  - inconclusa: respuesta_invalida y json_mode_no_cumplido. No suma ni reinicia la racha; una prueba
  *    se libera (abierto con el mismo abierto_hasta, motivo prueba_liberada); tardía con abierto se ignora.
- *  - apagar: clave (401 o 403). apagado_por_clave = verdadero; el disyuntor no cambia.
+ *  - apagar: clave (401 o 403). D-092: el primero solo se anota (caché, evento asistente.clave_rechazada);
+ *    el segundo dentro de la ventana pone apagado_por_clave = verdadero. El disyuntor no cambia nunca.
  *  - cupo: limite_cloudflare. No suma ni reinicia fallas; una prueba vuelve a `abierto` otra espera.
  *
  * Los rechazos de los pasos 1 a 8 y las repeticiones por clave NO se registran (el controlador no
@@ -95,6 +98,9 @@ class ResultadoParaDisyuntor
     {
         $ahora = Ventanas::ahora()->ahora;
         $antes = AlmacenEstado::leer($ahora);
+
+        // D-092: un éxito borra la anotación del primer rechazo de clave.
+        $this->olvidarRechazoDeClave();
 
         // Nada que reiniciar: ni racha ni disyuntor fuera de `cerrado`.
         if ($antes->estado === 'cerrado' && $antes->fallasSeguidas === 0 && $antes->primeraFallaEn === null) {
@@ -186,9 +192,24 @@ class ResultadoParaDisyuntor
         }
     }
 
+    /**
+     * D-092 (2026-12-05): el primer rechazo de clave (401 o 403) solo se anota; el segundo, dentro de
+     * la ventana del disyuntor, apaga. La anotación vive en la caché de Laravel (en producción,
+     * CACHE_STORE=database, compartida entre procesos; sin migración nueva). `Cache::add` es atómico:
+     * de dos rechazos simultáneos, solo uno anota. Un éxito la borra. No toca la racha ni el disyuntor.
+     * Si la caché falla, se apaga (el comportamiento anterior): ante la duda, protege la cuenta.
+     */
     private function apagar(): void
     {
         $ahora = Ventanas::ahora()->ahora;
+
+        if ($this->primerRechazoDeClave()) {
+            Registro::evento('asistente.clave_rechazada', ['ventana_segundos' => ConfigAsistente::disyuntorVentanaSegundos()], 'warning');
+
+            return;
+        }
+
+        $this->olvidarRechazoDeClave();
         AlmacenEstado::leer($ahora);
 
         $filas = AlmacenEstado::fila()
@@ -202,6 +223,28 @@ class ResultadoParaDisyuntor
 
         if ($filas > 0) {
             Registro::evento('asistente.apagado', ['motivo' => 'clave'], 'warning');
+        }
+    }
+
+    /** Clave de la caché con la anotación del primer rechazo de clave. */
+    public const CLAVE_RECHAZO_EN_CACHE = 'asistente:rechazo_de_clave';
+
+    /** Verdadero si este rechazo es el primero de la ventana (queda anotado). Falso si ya había uno o la caché falla. */
+    private function primerRechazoDeClave(): bool
+    {
+        try {
+            return Cache::add(self::CLAVE_RECHAZO_EN_CACHE, 1, ConfigAsistente::disyuntorVentanaSegundos());
+        } catch (Throwable) {
+            return false;
+        }
+    }
+
+    private function olvidarRechazoDeClave(): void
+    {
+        try {
+            Cache::forget(self::CLAVE_RECHAZO_EN_CACHE);
+        } catch (Throwable) {
+            // Sin caché no hay anotación que borrar.
         }
     }
 

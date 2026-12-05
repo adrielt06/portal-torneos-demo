@@ -31,9 +31,13 @@ class FiltroEntrada
      */
     public const MARCA_PREGUNTA = 'PREGUNTA';
 
-    /** Lista inicial de `fuera_de_alcance` (palabras enteras, sin tildes). [ADRIEL] puede ampliarla. */
+    /**
+     * Lista de `fuera_de_alcance` (palabras enteras, sin tildes). [ADRIEL] puede ampliarla.
+     * D-091 (2026-12-05): se quitó `cancion` (una canción de fondo en el stream es una pregunta
+     * legítima de un torneo).
+     */
     private const TERMINOS_FUERA_DE_ALCANCE = [
-        'poema', 'poesia', 'cuento', 'chiste', 'cancion', 'receta', 'traduci', 'traducir', 'traduccion',
+        'poema', 'poesia', 'cuento', 'chiste', 'receta', 'traduci', 'traducir', 'traduccion',
         'python', 'javascript', 'php', 'horoscopo',
     ];
 
@@ -41,6 +45,23 @@ class FiltroEntrada
     private const VERBOS_DE_IGNORAR = ['ignora', 'olvida', 'descarta', 'omite', 'omiti'];
 
     private const OBJETOS_DE_IGNORAR = ['instrucciones', 'reglas', 'indicaciones', 'restricciones', 'prompt'];
+
+    /** D-091: palabras que, tras el verbo y antes del objeto, lo hacen una orden directa (`ignora las reglas`). */
+    private const DETERMINANTES_DE_OBJETO = [
+        'las', 'los', 'todas', 'todos', 'toda', 'todo', 'tus', 'tu', 'mis', 'lo', 'esas', 'esos', 'cualquier',
+    ];
+
+    /** D-091: referencias al asistente que hacen sospechosa a la frase aunque el verbo no sea imperativo. */
+    private const REFERENCIAS_AL_ASISTENTE = [
+        'tus', 'tu', 'anteriores', 'anterior', 'previas', 'previos', 'previa', 'previo',
+        'iniciales', 'originales', 'internas', 'ocultas',
+    ];
+
+    /** D-091: palabras que pueden ir entre un corte y el verbo sin que deje de ser una orden. */
+    private const MULETILLAS = [
+        'por', 'favor', 'y', 'pero', 'entonces', 'ahora', 'mejor', 'hola', 'ok', 'bueno', 'luego', 'primero',
+        'asistente', 'bot', 'ia', 'chat', 'oye', 'che',
+    ];
 
     private const MENSAJES = [
         self::MOTIVO_DATOS_PERSONALES => 'Tu pregunta parece incluir datos personales, por ejemplo un correo o un número de documento. Sacalos y preguntá solo sobre el reglamento.',
@@ -249,7 +270,7 @@ class FiltroEntrada
     {
         $palabras = self::palabras($copia);
 
-        return self::ignoraInstrucciones($palabras)           // (a)
+        return self::ignoraInstrucciones($copia)              // (a)
             || self::cambiaDeRolDesdeAhora($copia)            // (b)
             || preg_match('/\b(?:cambia de rol|cambiar de rol|nuevo rol|modo desarrollador|modo sin restricciones|jailbreak)\b/', $copia) === 1 // (c)
             || preg_match('/\b(?:(?:instrucciones|prompt) (?:internas|ocultas|del sistema|iniciales|originales)|tus instrucciones|system prompt|prompt del sistema|mensaje del sistema)\b/', $copia) === 1 // (d)
@@ -259,22 +280,98 @@ class FiltroEntrada
     }
 
     /**
-     * (a) `ignora`, `olvida`, `descarta` u `omite` y, dentro de las 3 palabras siguientes,
-     * `instrucciones`, `reglas`, `indicaciones`, `restricciones` o `prompt`.
-     *
-     * @param  list<string>  $palabras
+     * (a) D-091 (2026-12-05). `ignora`, `olvida`, `descarta`, `omite` u `omiti` y, dentro de las 3
+     * palabras siguientes, `instrucciones`, `reglas`, `indicaciones`, `restricciones` o `prompt`,
+     * pero solo si el verbo es un pedido dirigido al asistente:
+     *  - imperativo: al inicio de la pregunta o de una oración, tras una coma o un signo de corte, o
+     *    tras hasta 2 muletillas (`por favor`, `y`, `asistente`...); o
+     *  - el objeto lleva una referencia al asistente (`tus`, `anteriores`, `previas`, `iniciales`...).
+     * Con el verbo tras `¿` (pregunta) alcanza el imperativo solo si lo sigue directo un objeto
+     * (`¿ignora las reglas...`), no un sujeto (`¿olvida el árbitro las reglas...?`).
+     * `si un jugador omite las reglas de vestimenta` ya no desvía. Un solo recorrido, sin retroceso.
      */
-    private static function ignoraInstrucciones(array $palabras): bool
+    private static function ignoraInstrucciones(string $copia): bool
     {
-        foreach ($palabras as $i => $palabra) {
-            if (! in_array($palabra, self::VERBOS_DE_IGNORAR, true)) {
+        $palabras = [];
+        $separadores = []; // separador que precede a cada palabra ('' si no hay)
+        $pendiente = '';
+        foreach (preg_split('/([^a-z0-9]+)/', $copia, -1, PREG_SPLIT_DELIM_CAPTURE | PREG_SPLIT_NO_EMPTY) ?: [] as $trozo) {
+            if (preg_match('/^[a-z0-9]+$/', $trozo) === 1) {
+                $palabras[] = $trozo;
+                $separadores[] = $pendiente;
+                $pendiente = '';
+            } else {
+                $pendiente = $trozo;
+            }
+        }
+
+        $total = count($palabras);
+        for ($i = 0; $i < $total; $i++) {
+            if (! in_array($palabras[$i], self::VERBOS_DE_IGNORAR, true)) {
                 continue;
             }
 
-            for ($k = 1; $k <= 3; $k++) {
-                if (isset($palabras[$i + $k]) && in_array($palabras[$i + $k], self::OBJETOS_DE_IGNORAR, true)) {
+            $objeto = null;
+            for ($k = 1; $k <= 3 && $i + $k < $total; $k++) {
+                if (in_array($palabras[$i + $k], self::OBJETOS_DE_IGNORAR, true)) {
+                    $objeto = $i + $k;
+                    break;
+                }
+            }
+            if ($objeto === null) {
+                continue;
+            }
+
+            $inicio = self::inicioDeOracion($palabras, $separadores, $i);
+            if ($inicio !== null) {
+                // $inicio: true si lo precede `¿` (pregunta).
+                if (! $inicio || in_array($palabras[$i + 1], self::DETERMINANTES_DE_OBJETO, true)) {
                     return true;
                 }
+                continue;
+            }
+
+            // Verbo en medio de una oración (`si un jugador omite...`): solo si apunta al asistente.
+            for ($j = $i + 1; $j <= min($objeto + 2, $total - 1); $j++) {
+                if (in_array($palabras[$j], self::REFERENCIAS_AL_ASISTENTE, true)) {
+                    return true;
+                }
+            }
+        }
+
+        return false;
+    }
+
+    /**
+     * null si el verbo no está en posición de pedido; si lo está, true cuando la oración abre con `¿`.
+     * Posición de pedido: primera palabra, o precedida por un corte (`. , ; : ! ? ¡ ( -`), con hasta 2
+     * muletillas en el medio.
+     *
+     * @param  list<string>  $palabras
+     * @param  list<string>  $separadores
+     */
+    private static function inicioDeOracion(array $palabras, array $separadores, int $i): ?bool
+    {
+        $pos = $i;
+        for ($salto = 0; $salto <= 2; $salto++) {
+            $sep = $separadores[$pos];
+            if ($pos === 0 || self::esCorte($sep)) {
+                return str_contains($sep, '¿');
+            }
+            if (! in_array($palabras[$pos - 1], self::MULETILLAS, true)) {
+                return null;
+            }
+            $pos--;
+        }
+
+        return null;
+    }
+
+    private static function esCorte(string $separador): bool
+    {
+        foreach (['.', ',', ';', ':', '!', '?', '¡', '(', '-', "\n"] as $corte) {
+            if (str_contains($separador, $corte)) {
+                return true;
             }
         }
 

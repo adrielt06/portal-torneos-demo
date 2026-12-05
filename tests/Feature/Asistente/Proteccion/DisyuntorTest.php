@@ -3,6 +3,7 @@
 namespace Tests\Feature\Asistente\Proteccion;
 
 use App\Asistente\Servicio\Puntos\ResultadoParaDisyuntor;
+use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
 use PHPUnit\Framework\Attributes\DataProvider;
 
@@ -17,6 +18,9 @@ use PHPUnit\Framework\Attributes\DataProvider;
 class DisyuntorTest extends CasoDeProteccion
 {
     private const MARCA = 'MARCADORESTADO';
+
+    /** Clave de caché del contrato 3.4 (D-092). */
+    private const ANOTACION = 'asistente:rechazo_de_clave';
 
     // ---- Criterio 13: la fila de estado ----
 
@@ -173,7 +177,7 @@ class DisyuntorTest extends CasoDeProteccion
         match ($clase) {
             'exito' => $this->assertSame(0, (int) $estado['fallas_seguidas'], 'Un éxito reinicia la racha.'),
             'falla' => $this->afirmarFalla($estado, $categoria),
-            'apagar' => $this->afirmarApagadoPorClave($estado),
+            'apagar' => $this->afirmarPrimerRechazoDeClaveSoloSeAnota($estado),
             'cupo' => $this->afirmarCupoSinCambios($estado),
             'inconclusa' => $this->afirmarInconclusaSinCambios($estado),
         };
@@ -201,11 +205,11 @@ class DisyuntorTest extends CasoDeProteccion
     /**
      * @param  array<string, mixed>  $estado
      */
-    private function afirmarApagadoPorClave(array $estado): void
+    private function afirmarPrimerRechazoDeClaveSoloSeAnota(array $estado): void
     {
-        $this->assertTrue((bool) $estado['apagado_por_clave'], 'La clave rechazada apaga el asistente.');
-        $this->assertSame(1, (int) $estado['fallas_seguidas'], 'Apagar no suma fallas: el disyuntor no cambia.');
-        $this->assertSame('clave', $estado['ultima_categoria_error']);
+        $this->assertFalse((bool) $estado['apagado_por_clave'], 'D-092: un solo rechazo de clave no apaga.');
+        $this->assertSame(1, (int) $estado['fallas_seguidas'], 'El primer rechazo no suma a la racha.');
+        $this->assertTrue(Cache::has(self::ANOTACION), 'El primer rechazo queda anotado en la caché.');
     }
 
     /**
@@ -460,8 +464,10 @@ class DisyuntorTest extends CasoDeProteccion
         $this->assertNull($estado['prueba_vence_en']);
     }
 
-    public function test_criterio_21_una_prueba_con_clave_rechazada_apaga_por_clave_y_no_se_reabre(): void
+    public function test_criterio_21_una_prueba_con_clave_rechazada_como_segundo_rechazo_apaga_por_clave_y_no_se_reabre(): void
     {
+        $this->consulta(null, 'http401'); // primer rechazo: solo se anota (D-092)
+        $this->assertFalse((bool) $this->estado()['apagado_por_clave']);
         $this->disyuntorVencido();
 
         $this->consulta(null, 'http401');
@@ -471,6 +477,98 @@ class DisyuntorTest extends CasoDeProteccion
         $respuesta = $this->consultar($this->jugadorConsentido());
         $this->afirmarNoDisponible($respuesta, 'apagado_manual');
         $this->assertCount(0, $this->llamadas);
+    }
+
+    // ---- D-092: el apagado por clave pide dos rechazos seguidos dentro de la ventana de 10 minutos ----
+
+    /**
+     * @return array<string, array{0: string}>
+     */
+    public static function rechazosDeClave(): array
+    {
+        return ['401' => ['http401'], '403' => ['http403']];
+    }
+
+    #[DataProvider('rechazosDeClave')]
+    public function test_d092_un_solo_rechazo_de_clave_no_apaga_no_toca_la_racha_ni_el_disyuntor_y_deja_log(string $tipo): void
+    {
+        $logs = $this->capturarLogs();
+        $this->fijarEstado(['estado' => 'cerrado', 'fallas_seguidas' => 2, 'primera_falla_en' => now()->subMinute()]);
+
+        $this->consulta(null, $tipo)->assertStatus(502);
+
+        $estado = $this->estado();
+        $this->assertFalse((bool) $estado['apagado_por_clave']);
+        $this->assertSame('cerrado', $estado['estado'], 'El disyuntor no cambia.');
+        $this->assertSame(2, (int) $estado['fallas_seguidas'], 'La racha no cambia.');
+        $this->assertCount(1, $this->eventos($logs, 'asistente.clave_rechazada'));
+        $this->assertCount(0, $this->eventos($logs, 'asistente.apagado'));
+        $this->assertSame('warning', $this->eventos($logs, 'asistente.clave_rechazada')[0]['nivel']);
+    }
+
+    #[DataProvider('rechazosDeClave')]
+    public function test_d092_dos_rechazos_seguidos_dentro_de_la_ventana_apagan_por_clave_sin_tocar_el_disyuntor(string $tipo): void
+    {
+        $t0 = $this->congelar(self::HORA_BASE);
+        $logs = $this->capturarLogs();
+
+        $this->consulta(null, $tipo);
+        $this->travelTo($t0->copy()->addMinutes(9));
+        $this->consulta(null, $tipo);
+
+        $estado = $this->estado();
+        $this->assertTrue((bool) $estado['apagado_por_clave'], 'El segundo rechazo con la anotación vigente apaga.');
+        $this->assertSame('cerrado', $estado['estado'], 'El disyuntor no cambia.');
+        $this->assertSame(0, (int) $estado['fallas_seguidas']);
+        $this->assertCount(1, $this->eventos($logs, 'asistente.clave_rechazada'), 'Solo el primero se anota como rechazo.');
+        $this->assertCount(1, $this->eventos($logs, 'asistente.apagado'));
+        $this->simular();
+        $this->afirmarNoDisponible($this->consultar($this->jugadorConsentido()), 'apagado_manual');
+        $this->assertCount(0, $this->llamadas);
+    }
+
+    public function test_d092_un_exito_entre_los_dos_rechazos_borra_la_anotacion_y_el_siguiente_vuelve_a_ser_primero(): void
+    {
+        $logs = $this->capturarLogs();
+
+        $this->consulta(null, 'http401');
+        $this->assertTrue(Cache::has(self::ANOTACION));
+        $this->consulta(null, 'cita')->assertOk();
+        $this->assertFalse(Cache::has(self::ANOTACION), 'Un éxito borra la anotación.');
+        $this->consulta(null, 'http401');
+
+        $this->assertFalse((bool) $this->estado()['apagado_por_clave'], 'El rechazo posterior al éxito es un primero: no apaga.');
+        $this->assertTrue(Cache::has(self::ANOTACION));
+        $this->assertCount(2, $this->eventos($logs, 'asistente.clave_rechazada'));
+        $this->assertCount(0, $this->eventos($logs, 'asistente.apagado'));
+    }
+
+    public function test_d092_un_segundo_rechazo_fuera_de_la_ventana_de_10_minutos_no_apaga(): void
+    {
+        $t0 = $this->congelar(self::HORA_BASE);
+        $logs = $this->capturarLogs();
+
+        $this->consulta(null, 'http401');
+        $this->travelTo($t0->copy()->addMinutes(11));
+        $this->consulta(null, 'http403');
+
+        $this->assertFalse((bool) $this->estado()['apagado_por_clave'], 'La anotación venció: el segundo cuenta como primero.');
+        $this->assertCount(2, $this->eventos($logs, 'asistente.clave_rechazada'));
+        $this->assertCount(0, $this->eventos($logs, 'asistente.apagado'));
+    }
+
+    public function test_d092_los_logs_de_clave_no_traen_datos_sensibles(): void
+    {
+        $logs = $this->capturarLogs();
+        $usuario = $this->jugadorConsentido(['correo' => 'marcador.clave@ejemplo.test']);
+
+        $this->consulta($usuario, 'http401');
+        $this->consulta($usuario, 'http401');
+
+        $registro = (string) file_get_contents($logs);
+        $this->assertStringNotContainsString('marcador.clave@ejemplo.test', $registro);
+        $this->assertStringNotContainsString(self::TOKEN_CSRF, $registro);
+        $this->assertDoesNotMatchRegularExpression('/"(ip|user_agent|cookie|usuario(_id)?)"\s*:/i', $registro);
     }
 
     // ---- Criterio 22: liberar la prueba ----
@@ -1054,7 +1152,8 @@ class DisyuntorTest extends CasoDeProteccion
         $this->consulta($usuario, 'http500', ['pregunta' => $pregunta]); // prueba que falla
         $this->travelTo($t0->copy()->addSeconds(2 * self::ESPERA + 2));
         $this->consulta($usuario, 'cita', ['pregunta' => $pregunta]); // prueba que sale bien
-        $this->consulta($usuario, 'http401', ['pregunta' => $pregunta, 'clave_idempotencia' => $clave]); // clave rechazada
+        $this->consulta($usuario, 'http401', ['pregunta' => $pregunta, 'clave_idempotencia' => $clave]); // primer rechazo de clave: solo se anota
+        $this->consulta($usuario, 'http401', ['pregunta' => $pregunta]); // segundo seguido dentro de la ventana: apaga (D-092)
 
         $cambios = array_map(fn (array $e) => [$e['de'], $e['a'], $e['motivo']], $this->eventosDeEstado($logs));
         $this->assertSame([
@@ -1081,6 +1180,11 @@ class DisyuntorTest extends CasoDeProteccion
         $this->assertEqualsCanonicalizing(['ts', 'nivel', 'evento', 'solicitud', 'motivo'], array_keys($apagados[0]));
         $this->assertSame('clave', $apagados[0]['motivo']);
         $this->assertSame('warning', $apagados[0]['nivel']);
+
+        $rechazos = $this->eventos($logs, 'asistente.clave_rechazada');
+        $this->assertCount(1, $rechazos);
+        $this->assertEqualsCanonicalizing(['ts', 'nivel', 'evento', 'solicitud', 'ventana_segundos'], array_keys($rechazos[0]));
+        $this->assertSame('warning', $rechazos[0]['nivel']);
 
         $registro = (string) file_get_contents($logs);
         foreach ([self::MARCA, 'marcador.estado@ejemplo.test', 'ApodoMarcadorEstado', $clave, self::TOKEN_CSRF, 'MARCADOR-EXCEPCION-6032', 'cURL', 'token-ficticio', 'cuenta-ficticia'] as $prohibido) {
