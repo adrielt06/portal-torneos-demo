@@ -50,6 +50,8 @@ final class Mensajes
 
     public const TOPE_AMIGOS_OTRA_PERSONA = 'Esa persona alcanzó el máximo de amigos.';
 
+    public const TOPE_RECIBIDAS_OTRA_PERSONA = 'Esa persona tiene demasiadas solicitudes pendientes. Probá más tarde.';
+
     public const TOPE_BLOQUEOS = 'Llegaste al máximo de 100 personas bloqueadas.';
 
     public const BLOQUEASTE = 'Bloqueaste a esa persona. Desbloqueala para enviarle una solicitud.';

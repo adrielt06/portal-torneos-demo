@@ -19,6 +19,9 @@ final class ServicioAmistades
 
     public const TOPE_BLOQUEOS = 100;
 
+    /** Solicitudes pendientes que una persona puede tener recibidas. */
+    public const TOPE_RECIBIDAS = 50;
+
     /** Espera, en segundos, para que quien envió pueda reintentar tras un rechazo. */
     public const ESPERA_REINTENTO = 3600;
 
@@ -44,7 +47,7 @@ final class ServicioAmistades
             $fila = self::filaDelPar($yo, $otro);
 
             if ($fila === null) {
-                self::verificarTopesDeEnvio($yo);
+                self::verificarTopesDeEnvio($yo, $otro);
 
                 // Sin nombrar columnas: el índice único del par es de expresión.
                 $insertadas = DB::affectingStatement(
@@ -238,14 +241,14 @@ final class ServicioAmistades
                 return 'repetida';
             }
 
-            self::verificarTopesDeEnvio($yo);
+            self::verificarTopesDeEnvio($yo, $otro);
             self::reabrir((int) $fila->id, $yo, $otro);
 
             return 'reintento';
         }
 
         // Yo había rechazado: puedo enviar en cualquier momento, con los roles invertidos.
-        self::verificarTopesDeEnvio($yo);
+        self::verificarTopesDeEnvio($yo, $otro);
         self::reabrir((int) $fila->id, $yo, $otro);
 
         return 'ok';
@@ -259,7 +262,7 @@ final class ServicioAmistades
         );
     }
 
-    private static function verificarTopesDeEnvio(int $yo): void
+    private static function verificarTopesDeEnvio(int $yo, int $otro): void
     {
         if (self::contarAmigos($yo) >= self::TOPE_AMIGOS) {
             throw new ErrorDeRegla('tope_amigos', Mensajes::TOPE_AMIGOS);
@@ -268,6 +271,13 @@ final class ServicioAmistades
         $pendientes = DB::table('amistades')->where('solicitante_id', $yo)->where('estado', 'pendiente')->count();
         if ($pendientes >= self::TOPE_PENDIENTES) {
             throw new ErrorDeRegla('tope_solicitudes', Mensajes::TOPE_SOLICITUDES);
+        }
+
+        // Tope de la otra persona. Su fila de users ya quedó bloqueada por bloquearUsuarios (en orden de número),
+        // así que dos envíos simultáneos al mismo destinatario se turnan y el recuento es fiable.
+        $recibidas = DB::table('amistades')->where('destinatario_id', $otro)->where('estado', 'pendiente')->count();
+        if ($recibidas >= self::TOPE_RECIBIDAS) {
+            throw new ErrorDeRegla('tope_recibidas_otra_persona', Mensajes::TOPE_RECIBIDAS_OTRA_PERSONA);
         }
     }
 

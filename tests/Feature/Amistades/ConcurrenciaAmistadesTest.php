@@ -198,6 +198,46 @@ class ConcurrenciaAmistadesTest extends CasoDeAmistades
         }
     }
 
+    // ---- 118 ----
+
+    public function test_criterio_118_con_49_pendientes_recibidas_y_dos_envios_de_personas_distintas_a_la_vez_termina_con_exactamente_50_y_un_409(): void
+    {
+        $rondas = 4;
+        $destinatarios = [];
+        $cuentasC = [];
+        $cuentasD = [];
+        $envios1 = [];
+        $envios2 = [];
+        for ($i = 0; $i < $rondas; $i++) {
+            $b = $this->usuario();
+            foreach ($this->usuarios(49) as $remitente) {
+                $this->amistad($remitente, $b, 'pendiente');
+            }
+            [$c, $d] = $this->usuarios(2);
+            $destinatarios[] = $b;
+            $cuentasC[] = $c;
+            $cuentasD[] = $d;
+            $envios1[] = $this->pedidoPost('/amigos/solicitudes', ['apodo' => $b->apodo], "ronda{$i}", $i);
+            $envios2[] = $this->pedidoPost('/amigos/solicitudes', ['apodo' => $b->apodo], "ronda{$i}", $i);
+        }
+
+        $resultados = $this->lanzar([
+            ['cuentas' => $this->cuentas($cuentasC), 'pedidos' => $envios1],
+            ['cuentas' => $this->cuentas($cuentasD), 'pedidos' => $envios2],
+        ]);
+
+        $porRonda = $this->porEtiqueta($resultados);
+        foreach ($destinatarios as $i => $b) {
+            $this->assertSame(50, DB::table('amistades')->where('destinatario_id', $b->id)->where('estado', 'pendiente')->count(), "Ronda {$i}: exactamente 50 pendientes recibidas");
+            $this->assertSame([302, 409], $this->estadosOrdenados($porRonda["ronda{$i}"]), "Ronda {$i}: un éxito y un 409");
+            $this->assertContains('tope_recibidas_otra_persona', $this->conEstado($porRonda["ronda{$i}"], 409)[0]['errores'], "Ronda {$i}: el 409 es tope_recibidas_otra_persona");
+            $perdedor = $cuentasD[$i];
+            $ganador = $cuentasC[$i];
+            $quedaron = DB::table('amistades')->where('destinatario_id', $b->id)->whereIn('solicitante_id', [$ganador->id, $perdedor->id])->count();
+            $this->assertSame(1, $quedaron, "Ronda {$i}: solo una de las dos solicitudes quedó creada");
+        }
+    }
+
     // ---- 76 ----
 
     public function test_criterio_76_varias_cuentas_que_abren_amigos_por_primera_vez_a_la_vez_obtienen_codigos_distintos(): void

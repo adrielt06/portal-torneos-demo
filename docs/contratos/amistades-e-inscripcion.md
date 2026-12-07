@@ -8,6 +8,8 @@ Estado: **propuesta, pendiente de aprobación de Adriel** (7 de diciembre de 202
 
 **Nota de cambio, 7 de diciembre de 2026 (D-097, decisión de Adriel; propuesta, pendiente de aprobación de Adriel):** Adriel respondió Q2 a Q8. Cambian: nueva sección 4.3 (bloqueos y salida del equipo, `RN-AI-24` a `RN-AI-30`) y modificadas `RN-AI-05`, `RN-AI-07`, `RN-AI-09` y `RN-AI-23`; 1.1, 1.2, 3 (rutas nuevas R-AI-12 a R-AI-15), 5.5 y la tabla nueva 5.6 (`bloqueos`), 6.2, 7, 8.1, 8.2, 9, 10, 11, 12, 13 (Q2 a Q8 resueltas), 14 (criterios 12 y 65 retocados; nuevos 80 a 111), 15 y 16, y una tabla final de cambios (sección 17). **Hay que revisar** `base-de-datos` (tabla `bloqueos`, cuarto torneo y su reglamento), `backend` (reintento tras 1 hora, bloqueos, salida del equipo), `frontend` (listas de bloqueados, botones y mensajes), `qa` y `estado-y-logs.md` (rutas y eventos nuevos).
 
+**Nota de cambio, 7 de diciembre de 2026 (tope de solicitudes pendientes recibidas, RN-AI-31; hallazgo del red-team):** Agregado el 7/12 por hallazgo del red-team; aprobado por Adriel. Hasta ahora no había tope de solicitudes pendientes recibidas por persona, y varias cuentas podían llenar la bandeja de alguien. Cambian: RN-AI-08, RN-AI-31 (nueva), 6.2 (Enviar), 7.2, 8.1 (orden del envío y tabla de errores), 10 (Abuso), 13 (Q7 y puntos resueltos) y 14 (criterios 115 a 118). **Hay que revisar** `backend` (orden de validaciones y recuento dentro de la transacción), `frontend` (mensaje y `data-error` en el formulario de envío) y `qa` (criterios 115 a 118).
+
 Proyecto: Portal de Torneos — demo académica. Todos los datos de este documento son ficticios (correos `@ejemplo.test`, apodos y códigos inventados).
 
 Origen del alcance: `D-090` (primera de las cuatro funciones). El diseño de la Entrega 1 (`RF-09`, `RF-11`, `RF-15`, `RN-03`, `RN-04`, `RN-06`, `RN-09`, `RN-10`, `RN-13`, `RN-17`, `RN-18`, `CU-04`, `CU-06`, `FL-02`) es solo referencia: si algo difiere, vale este documento una vez aprobado. Los IDs `RN-AI-nn` y `CA-AI-nn` son **locales de este contrato** y no son los `RN` del diseño de la Entrega 1.
@@ -87,7 +89,8 @@ El `administrador` usa estas rutas como un jugador: no puede aceptar, cancelar n
 | RN-AI-05 | Estados: `pendiente`, `aceptada`, `rechazada`. Transiciones válidas: `pendiente`→`aceptada` (destinatario), `pendiente`→`rechazada` (destinatario), `pendiente`→(fila borrada) cancelar (solicitante), `aceptada`→(fila borrada) eliminar (cualquiera de los dos), `rechazada`→`pendiente` en dos casos (D-097, Q3): (a) **quien había rechazado** envía una solicitud a la otra persona, **en cualquier momento** (la fila se reutiliza con los roles invertidos); (b) **el solicitante original** reintenta cuando pasó **1 hora o más** desde `respondida_en` (la fila vuelve a `pendiente` en el mismo sentido, con `respondida_en` nulo y `creada_en` en el momento actual). La hora se mide con el reloj UTC del servidor. Además, bloquear (RN-AI-24) borra la fila en cualquier estado |
 | RN-AI-06 | Si A envía a B y B ya había enviado una pendiente a A, **no se acepta sola**: se responde 409 `solicitud_recibida` y B la acepta desde su lista |
 | RN-AI-07 | Si A envía a B y la solicitud de A a B ya está pendiente, **o fue rechazada por B hace menos de 1 hora**, la respuesta es el mismo éxito "Solicitud enviada." y **no cambia nada** (no se revela el rechazo). Si fue rechazada hace **1 hora o más**, el reintento la vuelve `pendiente` (RN-AI-05b), con la misma respuesta "Solicitud enviada." y sujeta a los topes de RN-AI-08. B puede rechazar otra vez y el ciclo se repite; lo frena el límite de 10 envíos por hora de A. Si B bloqueó a A, ver RN-AI-26 |
-| RN-AI-08 | Topes: **50 amigos** por cuenta y **20 solicitudes enviadas pendientes** por cuenta. El tope de amigos se verifica al enviar (la cuenta que envía) y al aceptar (las dos). Pasarse por una condición de carrera no es aceptable: se verifica dentro de la transacción con bloqueo (6.1) |
+| RN-AI-08 | Topes: **50 amigos** por cuenta, **20 solicitudes enviadas pendientes** por cuenta y **50 solicitudes pendientes recibidas** por destinatario (RN-AI-31). El tope de amigos se verifica al enviar (la cuenta que envía) y al aceptar (las dos). Pasarse por una condición de carrera no es aceptable: se verifica dentro de la transacción con bloqueo (6.1) |
+| RN-AI-31 | **Tope de solicitudes pendientes recibidas (agregado el 7/12 por hallazgo del red-team; aprobado por Adriel).** Una persona no puede tener más de **50** solicitudes `pendiente` recibidas (las filas con `destinatario_id` = esa persona y `estado = 'pendiente'`). Si el destinatario ya tiene 50, un envío que crearía o reactivaría una pendiente hacia él responde 409 `tope_recibidas_otra_persona` ("Esa persona tiene demasiadas solicitudes pendientes. Probá más tarde.") y no crea ni modifica nada. El recuento se hace **después** de bloquear las dos filas de `users` (6.2), en la misma transacción, así dos envíos simultáneos a la misma persona no superan 50. Las solicitudes aceptadas, rechazadas, canceladas o eliminadas dejan de contar. El chequeo va **después** de los topes propios de quien envía y **después** de la verificación de bloqueos (RN-AI-26): quien fue bloqueado por el destinatario sigue recibiendo el éxito aparente (302 "Solicitud enviada.") aunque haya 50, para que la respuesta no revele el bloqueo. Al log `amistad.enviar` le corresponde `resultado: rechazado` y `motivo: tope_recibidas_otra_persona`; el evento lleva solo el número de quien envía, nunca el de quien recibe |
 | RN-AI-09 | Eliminar, cancelar o bloquear (RN-AI-24) **borra la fila**: las dos personas pueden volver a enviarse una solicitud. Eliminar a un amigo **no** lo saca de equipos ya inscriptos (el vínculo se exige solo al inscribir) |
 | RN-AI-10 | Una persona solo ve de la otra su **apodo**. Nunca correo, código de amigo ajeno, número de usuario, fecha ni rol. Escribir un apodo o un código no es una búsqueda abierta: no hay listado ni coincidencia parcial, y el resultado solo dice si la solicitud se envió o no |
 
@@ -229,7 +232,14 @@ La **salida de un integrante** (RN-AI-27, D-097) toma el **mismo bloqueo del tor
 
 ### 6.2 Amistades
 
-- **Enviar:** se bloquean las filas de `users` de **las dos personas en orden de número ascendente** (así un envío no se cruza con un bloqueo simultáneo; D-097) para contar las pendientes de quien envía y revisar `bloqueos` en ambos sentidos (RN-AI-26); se hace `INSERT ... ON CONFLICT DO NOTHING` sobre el índice único del par y, si no insertó, se relee la fila existente y se aplican RN-AI-05 a RN-AI-07. Así, A→B y B→A simultáneos dejan **una fila**: gana el primero y el otro recibe 409 `solicitud_recibida`.
+- **Enviar:** orden dentro de la transacción (los pasos se cortan en el primero que aplica):
+  1. Se bloquean las filas de `users` de **las dos personas en orden de número ascendente** (así un envío no se cruza con un bloqueo simultáneo; D-097). Este bloqueo también cubre el recuento de pendientes recibidas del destinatario (RN-AI-31).
+  2. Se lee la fila del par, si existe, y se aplican RN-AI-05 a RN-AI-07: ya son amigos (409 `ya_son_amigos`), solicitud recibida (409 `solicitud_recibida`), o pendiente o rechazada hace menos de 1 hora (302 sin cambios). Estos casos no pasan a los pasos siguientes.
+  3. Topes propios de quien envía: 20 pendientes enviadas (`tope_solicitudes`) y 50 amigos (`tope_amigos`). Solo aplican si el envío crearía o reactivaría una pendiente.
+  4. Bloqueos (RN-AI-26): si quien envía bloqueó al destinatario, 409 `bloqueaste_a_esa_persona`; si el destinatario bloqueó a quien envía, 302 "Solicitud enviada." sin cambios (no se crea nada y se corta acá).
+  5. Tope de 50 pendientes recibidas del destinatario (RN-AI-31): 409 `tope_recibidas_otra_persona`.
+  6. Se crea la pendiente (`INSERT ... ON CONFLICT DO NOTHING` sobre el índice único del par, o reactivación de la `rechazada` cuando corresponde) y se hace `COMMIT`. Recién después, log y respuesta.
+  Así, A→B y B→A simultáneos dejan **una fila**: gana el primero y el otro recibe 409 `solicitud_recibida`.
 - **Aceptar:** se bloquean las dos filas de `users` **en orden de número ascendente** (evita interbloqueos) para verificar el tope de 50 de ambos, y luego `UPDATE amistades SET estado='aceptada', respondida_en=now() WHERE id=:id AND destinatario_id=:yo AND estado='pendiente'`. Si afecta 0 filas, se relee para decidir la respuesta (7.2).
 - Cancelar, rechazar y eliminar usan un `UPDATE`/`DELETE` condicionado por estado y por participante, sin leer antes.
 - **Bloquear (D-097):** se bloquean las dos filas de `users` en orden ascendente; se cuenta el tope de 100 (RN-AI-30); `INSERT ... ON CONFLICT DO NOTHING` sobre `(bloqueador_id, bloqueado_id)`; `DELETE FROM amistades` del par; `COMMIT`. Dos bloqueos mutuos simultáneos (A→B y B→A) dejan las dos filas de `bloqueos` y ninguna de amistad. **Desbloquear:** `DELETE ... WHERE id=:id AND bloqueador_id=:yo`.
@@ -261,6 +271,7 @@ El formulario (`GET /torneos/{slug}/inscripcion`) incluye `clave_envio`, un UUID
 | Pedido repetido | Resultado |
 |---|---|
 | Enviar a la misma persona | Una sola fila. El segundo envío: 302 "Solicitud enviada." (RN-AI-07) |
+| Enviar a una persona que ya tiene 50 pendientes recibidas (RN-AI-31) | Cada pedido responde 409 `tope_recibidas_otra_persona` y no crea nada; repetirlo no cambia la base |
 | Bloquear (R-AI-12 o R-AI-13) dos veces | La segunda vez la fila de amistad ya no existe: **404** (como cancelar o eliminar lo ya borrado). El bloqueo sigue siendo uno solo |
 | Desbloquear dos veces | **404**: el bloqueo ya no existe |
 | Aceptar una ya aceptada (por esa misma cuenta destinataria) | 302 "Solicitud aceptada." sin cambios |
@@ -297,7 +308,7 @@ Convenciones (siguen `sesion.md`):
 
 **Dos campos separados, no uno (D-096):** el formulario tiene `apodo` y `codigo`, y debe venir **exactamente uno** con contenido. Se eligió así porque un apodo de 8 letras (por ejemplo "Jugador1") tiene la misma forma que un código y un solo campo sería ambiguo. Si vienen los dos con contenido o ninguno: 302 con `destino_invalido`.
 
-Orden: (1) CSRF; (2) sesión; (3) límite 10 envíos por hora y por cuenta (cuenta todo pedido que llegue acá, válido o no); (4) validar que venga exactamente uno de `apodo` o `codigo` y su formato; (5) buscar la cuenta, por `lower(apodo)` o por `codigo_amigo` (una sola consulta, con el valor como parámetro); (6) si es la propia cuenta, `apodo_propio` o `codigo_propio` según el campo usado; (7) transacción de 6.2. Desde ahí el resultado es igual venga por apodo o por código. El código propio se genera antes si todavía no existe (RN-AI-02).
+Orden: (1) CSRF; (2) sesión; (3) límite 10 envíos por hora y por cuenta (cuenta todo pedido que llegue acá, válido o no); (4) validar que venga exactamente uno de `apodo` o `codigo` y su formato; (5) buscar la cuenta, por `lower(apodo)` o por `codigo_amigo` (una sola consulta, con el valor como parámetro); (6) si es la propia cuenta, `apodo_propio` o `codigo_propio` según el campo usado; (7) transacción de 6.2, con el orden de sus pasos 1 a 6 (existente, topes propios, bloqueos, tope de pendientes recibidas por el destinatario y escritura). Desde ahí el resultado es igual venga por apodo o por código. El código propio se genera antes si todavía no existe (RN-AI-02).
 
 Nota sobre la búsqueda por apodo (D-095): el apodo es un dato que las inscripciones activas ya muestran al público (8.3), así que averiguar si existe no revela algo nuevo. Aun así se mantiene el límite de 10 por hora por cuenta, y la respuesta de "no existe" es la misma sin importar el motivo (no se distingue cuenta borrada de apodo nunca usado).
 
@@ -318,6 +329,7 @@ Nota sobre la búsqueda por apodo (D-095): el apodo es un dato que las inscripci
 | La otra persona ya te envió una solicitud | 409 | `solicitud_recibida` | "Esa persona ya te envió una solicitud. Aceptala en \"Solicitudes recibidas\"." |
 | 20 pendientes enviadas | 409 | `tope_solicitudes` | "Tenés 20 solicitudes pendientes. Cancelá alguna o esperá una respuesta." |
 | 50 amigos | 409 | `tope_amigos` | "Llegaste al máximo de 50 amigos." |
+| La persona ya tiene 50 solicitudes pendientes recibidas (RN-AI-31; agregado el 7/12 por hallazgo del red-team; aprobado por Adriel). Misma forma de respuesta que `tope_amigos_otra_persona`: 409, sin redirigir, con el mensaje junto al formulario | 409 | `tope_recibidas_otra_persona` | "Esa persona tiene demasiadas solicitudes pendientes. Probá más tarde." |
 | Base no disponible | 503 | | Mensaje de `estado-y-logs.md` |
 
 **`POST /amigos/solicitudes/{amistad}/aceptar|rechazar|cancelar` y `POST /amigos/{amistad}/eliminar`**
@@ -487,7 +499,7 @@ Debajo de la ficha y antes del reglamento:
 | Rol | El rol `administrador` no suma permisos aquí |
 | CSRF | Todo POST exige el token; falta o vencido: 419 sin cambios |
 | Inyección y XSS | Todo valor va como parámetro de consulta; toda salida se escapa |
-| Abuso | Límites de 8; topes de 50 amigos, 20 pendientes y 100 bloqueados; lista de integrantes acotada antes de consultar. El reintento tras un rechazo (1 hora) queda además acotado por los 10 envíos por hora |
+| Abuso | Límites de 8; topes de 50 amigos, 20 pendientes enviadas, 50 pendientes recibidas por destinatario (RN-AI-31, 7/12) y 100 bloqueados; lista de integrantes acotada antes de consultar. El reintento tras un rechazo (1 hora) queda además acotado por los 10 envíos por hora |
 
 ## 10. Límites de pedidos
 
@@ -571,6 +583,8 @@ La tercera duda (reservar apodos de las cuentas de prueba) quedó resuelta como 
 **Q11 ¿Puede salir un titular si hay suplente? RESUELTA por Adriel el 7/12 (D-097): sí.** El suplente pasa automáticamente a titular en la misma transacción. Sin suplente, si la salida deja al equipo sin los titulares mínimos, no puede salir (solo el capitán da de baja). El capitán no puede salir (RN-AI-27 y 28; criterios 96 y 101 ajustados y 107 a 111). **Superada por el cambio del 7/12 (red-team, aprobado por Adriel):** un titular sin suplente sí puede salir, y la inscripción pasa a `baja` (RN-AI-27, c; criterios 96, 108 y 112).
 
 **Puntos de este contrato resueltos por Adriel el 7/12 (D-097):** el tope de 100 bloqueados por cuenta, aceptado (RN-AI-30); y que la persona bloqueada no vea su solicitud en "Enviadas", aceptado como límite conocido (sección 10).
+
+**Tope de 50 pendientes recibidas por destinatario (RN-AI-31). Agregado el 7/12 por hallazgo del red-team; aprobado por Adriel.** No responde a Q1 a Q11: es un tope nuevo.
 
 ### 13.1 Contradicciones y revisiones que genera este contrato
 
@@ -741,6 +755,13 @@ Para `qa`. Se usa PostgreSQL real; la IA no interviene. Los torneos con cupo, ci
 112. (Cambio del 7/12, red-team.) 2 contra 2 **sin suplente**: un titular sale con `confirmar=1`: 302 con el aviso de baja ("Saliste del equipo. Como quedó incompleto, la inscripción del equipo se dio de baja y el lugar quedó libre."). La inscripción queda `baja` con `baja_en`, se borran todas las filas de `integrantes` del equipo y el cupo se libera: otro equipo del mismo torneo puede inscribirse (si hay cierre abierto). Verificar: el capitán ve su equipo en `GET /mis-inscripciones` con estado `baja`; la persona que salió y el titular que quedó sin fila en `integrantes` **no** lo ven en su lista y pueden inscribirse en otro equipo del mismo torneo.
 113. (Cambio del 7/12, red-team.) 2 contra 2 **con suplente** (armado en la prueba; el torneo `duelo-dupla-2v2` real no tiene suplente, criterio 106): sale el suplente con `confirmar=1`: 302 "Saliste del equipo."; se borra su fila; la inscripción sigue `activa` y el cupo no cambia.
 114. (Cambio del 7/12, red-team.) Quien salió de un equipo puede inscribirse en otro equipo del mismo torneo si hay cierre abierto y cupo (RN-AI-16); `GET /mis-inscripciones` muestra la nueva inscripción y no el equipo que dejó (su fila de `integrantes` se borró).
+
+### Tope de pendientes recibidas (RN-AI-31; agregado el 7/12 por hallazgo del red-team; aprobado por Adriel)
+
+115. Con B con 50 solicitudes pendientes recibidas, el siguiente envío de A a B (por apodo o por código) responde 409 `tope_recibidas_otra_persona` con el mensaje de 8.1, y no se crea fila ni cambia ninguna otra.
+116. Con B en 50 pendientes recibidas, B acepta o rechaza una de ellas: 302 de éxito; después, el envío de C a B responde 302 "Solicitud enviada." y crea la pendiente.
+117. Con B en 50 pendientes recibidas y B bloqueó a A (RN-AI-26): A envía a B y recibe 302 "Solicitud enviada.", igual que en un envío normal; no se crea fila. Con B en 50 pendientes recibidas y sin bloqueo entre ambas, el envío de A responde 409 `tope_recibidas_otra_persona` (criterio 115). Si A es la que bloqueó a B, responde 409 `bloqueaste_a_esa_persona` y no el tope.
+118. Concurrencia del tope: con B en 49 pendientes recibidas y dos envíos simultáneos de personas distintas (C y D), termina con **exactamente 50** pendientes recibidas y una de las dos respuestas es 409 `tope_recibidas_otra_persona`. El log `amistad.enviar` del fallido tiene `resultado: rechazado` y `motivo: tope_recibidas_otra_persona`, y no contiene el número de B.
 
 ## 15. Ejemplos ficticios
 
