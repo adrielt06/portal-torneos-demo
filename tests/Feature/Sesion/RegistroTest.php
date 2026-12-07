@@ -377,7 +377,7 @@ class RegistroTest extends TestCase
     public function test_sesion_09_la_base_no_tiene_ninguna_columna_con_la_fecha_de_nacimiento(): void
     {
         $this->assertEqualsCanonicalizing([
-            'id', 'apodo', 'correo', 'password', 'rol', 'mayor_de_18_confirmado_en',
+            'id', 'apodo', 'codigo_amigo', 'correo', 'password', 'rol', 'mayor_de_18_confirmado_en',
             'reglas_uso_version', 'reglas_uso_aceptadas_en', 'created_at', 'updated_at',
         ], BaseDePruebas::columnas($this->app, 'users'));
 
