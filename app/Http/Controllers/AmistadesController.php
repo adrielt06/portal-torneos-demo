@@ -61,7 +61,9 @@ class AmistadesController extends Controller
             return $this->responderError($yo, ErrorDeRegla::limite($segundos));
         }
 
-        // Solo el cuerpo del pedido. El apodo y el código escritos nunca se guardan ni se registran.
+        // Solo el cuerpo del pedido. El apodo y el código escritos no se registran en logs ni en otras tablas.
+        // En los errores con redirección, el valor queda en la sesión como flash 'anterior' hasta el próximo
+        // pedido de esa persona (la sesión usa el controlador "database"). Riesgo menor, aceptado el 7/12 (D-097).
         $apodoCrudo = $request->post('apodo');
         $codigoCrudo = $request->post('codigo');
         $anterior = array_filter([
