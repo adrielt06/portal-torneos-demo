@@ -225,11 +225,13 @@ class ServicioInscripciones
 
     /**
      * Salida de un integrante que no es capitán (R-AI-15, RN-AI-27 y 28). Si sale un titular y hay
-     * suplente, el suplente pasa a titular en la misma transacción.
+     * suplente, el suplente pasa a titular; si no hay, el equipo se da de baja. Todo en la misma transacción.
+     *
+     * @return bool true si el equipo quedó dado de baja
      */
-    public function salir(int $id, int $yo, bool $confirma): void
+    public function salir(int $id, int $yo, bool $confirma): bool
     {
-        Transaccion::ejecutar(function () use ($id, $yo, $confirma) {
+        return Transaccion::ejecutar(function () use ($id, $yo, $confirma) {
             $previa = self::participacion($id, $yo);
             if ($previa === null || $previa->estado !== 'activa' || $previa->mi_rol === null) {
                 abort(404);
@@ -248,29 +250,34 @@ class ServicioInscripciones
                 throw ErrorDeRegla::campo('confirmacion_requerida', Mensajes::SALIR_CONFIRMAR);
             }
 
-            $titularesPedidos = (int) $torneo->titulares_por_equipo;
-            if ($titularesPedidos <= 2) {
-                throw new ErrorDeRegla('salida_no_permitida', Mensajes::SALIR_NO_PERMITIDA);
-            }
             if (Ayudas::comenzado((string) $torneo->fecha_inicio)) {
                 throw new ErrorDeRegla('torneo_comenzado', Mensajes::SALIR_COMENZADO);
             }
 
-            $titulares = DB::table('integrantes')->where('inscripcion_id', $id)->whereIn('rol', ['capitan', 'titular'])->count();
             $haySuplente = DB::table('integrantes')->where('inscripcion_id', $id)->where('rol', 'suplente')->exists();
             $sale = $ins->mi_rol === 'titular';
-            $quedan = $titulares - ($sale ? 1 : 0) + ($sale && $haySuplente ? 1 : 0);
-            if ($quedan < $titularesPedidos) {
-                throw new ErrorDeRegla('equipo_incompleto', Mensajes::SALIR_INCOMPLETO);
+
+            if ($sale && ! $haySuplente) {
+                // Queda incompleto: baja del equipo, igual que la del capitán. Se borran todas las filas de
+                // integrantes para liberar a los demás (el índice único es por torneo y persona).
+                DB::affectingStatement(
+                    "UPDATE inscripciones SET estado = 'baja', baja_en = ? WHERE id = ? AND estado = 'activa'",
+                    [Ayudas::ahoraSql(), $id]
+                );
+                DB::affectingStatement('DELETE FROM integrantes WHERE inscripcion_id = ?', [$id]);
+
+                return true;
             }
 
             $borradas = DB::affectingStatement('DELETE FROM integrantes WHERE inscripcion_id = ? AND cuenta_id = ?', [$id, $yo]);
             if ($borradas !== 1) {
                 abort(404);
             }
-            if ($sale && $haySuplente) {
+            if ($sale) {
                 DB::affectingStatement("UPDATE integrantes SET rol = 'titular' WHERE inscripcion_id = ? AND rol = 'suplente'", [$id]);
             }
+
+            return false;
         });
     }
 

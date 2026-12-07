@@ -69,6 +69,8 @@ final class Mensajes
 
     public const SALIDA_OK = 'Saliste del equipo.';
 
+    public const SALIDA_CON_BAJA = 'Saliste del equipo. Como quedó incompleto, la inscripción del equipo se dio de baja y el lugar quedó libre.';
+
     public const NOMBRE_INVALIDO = 'El nombre del equipo debe tener entre 3 y 40 caracteres: letras, números, espacios, guion, guion bajo o punto.';
 
     public const INTEGRANTE_REPETIDO = 'Elegiste a la misma persona más de una vez.';
@@ -108,10 +110,6 @@ final class Mensajes
     public const SALIR_CAPITAN = 'El capitán no puede salir: dá de baja al equipo.';
 
     public const SALIR_CONFIRMAR = 'Confirmá la salida marcando la casilla.';
-
-    public const SALIR_NO_PERMITIDA = 'En este torneo no se puede salir del equipo.';
-
-    public const SALIR_INCOMPLETO = 'Si salís, el equipo quedaría incompleto. Pedile al capitán que dé de baja el equipo.';
 
     public const SALIR_COMENZADO = 'El torneo ya comenzó: no se puede salir del equipo.';
 

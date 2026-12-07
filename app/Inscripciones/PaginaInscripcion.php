@@ -68,7 +68,7 @@ final class PaginaInscripcion
                 'reglamento_version' => (int) $mia->version,
                 'integrantes' => array_map(fn ($f) => ['apodo' => (string) $f->apodo, 'rol' => (string) $f->rol], $integrantes),
                 'puede_dar_de_baja' => $mia->rol === 'capitan' && ! $comenzado,
-                'puede_salir' => $mia->rol !== 'capitan' && $titulares >= 3 && ! $comenzado,
+                'puede_salir' => $mia->rol !== 'capitan' && ! $comenzado,
             ];
 
             return $datos;

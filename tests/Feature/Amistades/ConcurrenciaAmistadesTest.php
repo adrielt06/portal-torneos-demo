@@ -500,7 +500,7 @@ class ConcurrenciaAmistadesTest extends CasoDeAmistades
         );
     }
 
-    public function test_criterio_101_y_108_dos_titulares_salen_a_la_vez_con_un_solo_suplente_sale_uno_el_otro_da_equipo_incompleto_y_quedan_3_titulares(): void
+    public function test_criterio_101_y_108_dos_titulares_salen_a_la_vez_con_un_solo_suplente_el_primero_sale_el_suplente_asciende_y_el_segundo_da_de_baja_el_equipo(): void
     {
         $rondas = 4;
         $equipos = [];
@@ -525,12 +525,12 @@ class ConcurrenciaAmistadesTest extends CasoDeAmistades
 
         $porRonda = $this->porEtiqueta($resultados);
         foreach ($equipos as $i => $equipo) {
-            $this->assertSame([302, 409], $this->estadosOrdenados($porRonda["ronda{$i}"]), "Ronda {$i}: sale uno y el otro no");
-            $this->assertContains('equipo_incompleto', $this->conEstado($porRonda["ronda{$i}"], 409)[0]['errores']);
-            $roles = $this->rolesDe($equipo['inscripcion']);
-            $this->assertCount(3, $roles, "Ronda {$i}: quedan 3 integrantes");
-            $this->assertSame(['capitan' => 1, 'titular' => 2], array_count_values($roles), "Ronda {$i}: 3 titulares (con el capitán) y ningún suplente");
-            $this->assertSame('activa', $this->inscripcion($equipo['inscripcion'])->estado);
+            $this->assertSame([302, 302], $this->estadosOrdenados($porRonda["ronda{$i}"]), "Ronda {$i}: ambas salidas se aplican en serie, sin 409 ni 500");
+            $fila = $this->inscripcion($equipo['inscripcion']);
+            $this->assertSame('baja', $fila->estado, "Ronda {$i}: el segundo titular salió sin suplente y el equipo quedó de baja");
+            $this->assertNotNull($fila->baja_en);
+            $this->assertSame([], $this->integrantesDe($equipo['inscripcion']), "Ronda {$i}: sin filas de integrantes, nunca un equipo activo con menos de 3 titulares");
+            $this->assertSame(0, \Illuminate\Support\Facades\DB::table('inscripciones')->where('torneo_id', $fila->torneo_id)->where('estado', 'activa')->count(), "Ronda {$i}: el cupo se liberó");
         }
     }
 

@@ -29,7 +29,7 @@ Las páginas con y sin sesión, el formato de los logs, el esquema https y las p
 | No entra | Por qué / qué pasa en su lugar |
 |---|---|
 | Pagos, cuota, estados "pendiente de pago", "vencida" y devoluciones (`RN-07`, `RN-08`, `RN-12`) | Pago simulado es un extra posterior (`D-090`). Toda inscripción queda **activa** apenas se crea |
-| Traspaso de capitanía, reemplazo de integrantes, baja o descalificación automática por equipo incompleto (`RF-12`, `RF-13`, `RF-42`, `RN-25`); el ascenso del suplente solo ocurre al salir un titular (`RN-AI-27`) | El equipo no se completa ni se reemplaza después de creado. Solo hay dos salidas: la baja del capitán y, desde D-097, la salida de un integrante **solo si el equipo sigue completo** (`RN-AI-27`) |
+| Traspaso de capitanía, reemplazo de integrantes, baja o descalificación automática por equipo incompleto (`RF-12`, `RF-13`, `RF-42`, `RN-25`); el ascenso del suplente solo ocurre al salir un titular (`RN-AI-27`) | El equipo no se completa ni se reemplaza después de creado. Hay dos salidas: la baja del capitán y la salida de un integrante (D-097 y cambio del 7/12, `RN-AI-27`). No hay descalificación automática, salvo la baja del equipo cuando sale un titular sin suplente (cambio del 7/12, `RN-AI-27`) |
 | Historial de cambios de estado de la inscripción (`ENT-HistorialInscripcion`) | Solo se conserva la inscripción dada de baja, con su fecha (5.3). El historial del perfil es la segunda función |
 | Avisos a los integrantes, correos o notificaciones (`RF-12`) | No se envía nada. El integrante ve su inscripción en `/mis-inscripciones` |
 | Cambio de nickname de la inscripción (`RF-14`, `RN-11`) | No hay nickname por inscripción: se usa el apodo de la cuenta |
@@ -107,7 +107,7 @@ El `administrador` usa estas rutas como un jugador: no puede aceptar, cancelar n
 | RN-AI-20 | El capitán acepta el reglamento **vigente** del torneo por todo el equipo (`RN-13`). Se guarda la versión aceptada y el momento. Si la versión enviada ya no es la vigente al confirmar, se rechaza |
 | RN-AI-21 | Al crearse, la inscripción queda **activa**. No hay estados intermedios (sin pago) |
 | RN-AI-22 | La baja la hace solo el capitán, mientras el torneo no haya comenzado (antes de `fecha_inicio` 00:00 UTC), con confirmación explícita. La inscripción queda `baja`, se borran sus integrantes (la cuenta puede volver a inscribirse si hay cierre abierto y cupo) y se libera el cupo |
-| RN-AI-23 | Un equipo no se edita. Para cambiar algo hay que dar de baja e inscribir de nuevo (mientras haya inscripciones abiertas y cupo). **Única excepción (D-097):** la salida de un integrante permitida por RN-AI-27, que no suma ni reemplaza a nadie |
+| RN-AI-23 | Un equipo no se edita. Para cambiar algo hay que dar de baja e inscribir de nuevo (mientras haya inscripciones abiertas y cupo). **Única excepción (D-097):** la salida de un integrante permitida por RN-AI-27, que no suma ni reemplaza a nadie (y, si sale un titular sin suplente, da de baja la inscripción: RN-AI-27, c; cambio del 7/12) |
 
 ### 4.3 Bloqueos y salida del equipo (D-097)
 
@@ -116,8 +116,8 @@ El `administrador` usa estas rutas como un jugador: no puede aceptar, cancelar n
 | RN-AI-24 | **Bloquear.** Una persona (la que bloquea) puede bloquear a otra (la bloqueada) de dos maneras: desde una solicitud **pendiente recibida** (R-AI-12, solo el destinatario) o desde la lista de **amigos** (R-AI-13, cualquiera de los dos). No hay bloqueo de una persona que no tenga ninguna de esas dos relaciones con quien bloquea. Un bloqueo es **de una dirección**: lo ve y lo gestiona solo quien bloquea |
 | RN-AI-25 | **Efectos de bloquear**, todos dentro de una sola transacción: (1) se guarda el bloqueo; (2) se **borra** la fila de amistad entre las dos personas en cualquier estado y sentido: si eran amigos deja de haber amistad, y las solicitudes pendientes entre ambas (en un sentido o en otro) y las rechazadas desaparecen; (3) las **inscripciones existentes no se tocan**: si los dos están en el mismo equipo, siguen en él; (4) no se avisa a la persona bloqueada. Bloquear a quien ya está bloqueado es éxito sin cambios |
 | RN-AI-26 | **Qué no puede hacer la persona bloqueada, sin enterarse.** (a) Enviar una solicitud a quien la bloqueó: recibe **la misma respuesta de éxito que cualquier envío**, 302 "Solicitud enviada." (la misma de RN-AI-07 para el caso rechazado), y **no se crea nada** (no hay fila ni aviso). No se usa ningún mensaje ni código distinto, ni diferencia de tiempo apreciable, para que no pueda distinguir el bloqueo de una solicitud rechazada hace poco o de una pendiente. Límite residual aceptado por Adriel (D-097, ver sección 10): como la solicitud no se crea, nunca aparece en "Enviadas" de la bloqueada; una persona atenta podría notarlo. (b) Ser sumada a un equipo por quien la bloqueó: la bloqueada ya no es amiga, y además el paso 12 de 8.2 rechaza con `no_es_amigo` si hay un bloqueo en cualquier sentido. (c) Quien bloqueó **no puede** enviar solicitudes a la persona bloqueada mientras dure el bloqueo: recibe 409 `bloqueaste_a_esa_persona` ("Bloqueaste a esa persona. Desbloqueala para enviarle una solicitud."), un mensaje que solo ve quien bloqueó |
-| RN-AI-27 | **Salir del equipo.** Un integrante con rol `titular` o `suplente` de una inscripción **activa** puede salir, con confirmación, si se cumplen todas: (1) `titulares_por_equipo` es **3 o más** (en torneos individuales y 2 contra 2 no sale nadie: solo el capitán da de baja); (2) el torneo no comenzó (antes de `fecha_inicio` 00:00 UTC, como la baja); (3) tras salir, el equipo **sigue cumpliendo los titulares mínimos**: la cantidad de titulares restantes (el capitán cuenta como titular) sigue siendo al menos `titulares_por_equipo`. Por eso: **el suplente puede salir siempre**; **un titular puede salir solo si el equipo tiene suplente**, y entonces **el suplente pasa automáticamente a titular en la misma transacción** (D-097, Q11); un titular **sin suplente** no puede salir (`equipo_incompleto`) y solo queda la baja del capitán. El capitán nunca sale: da de baja |
-| RN-AI-28 | **Qué cambia al salir:** se borra la fila de `integrantes` de esa persona; **si salió un titular, en la misma transacción la fila del suplente cambia de `suplente` a `titular`** (el equipo queda sin suplente y no se puede sumar otro). La inscripción sigue `activa`, el cupo no cambia, el nombre del equipo sigue ocupado y no se suma ni reemplaza a nadie. La persona que salió queda libre para inscribirse en otro equipo del mismo torneo si hay cierre abierto y cupo (RN-AI-16). No se avisa al capitán (no hay avisos, 1.2); verá el cambio en la lista del equipo |
+| RN-AI-27 | **Salir del equipo.** *Cambio del 7/12 por hallazgo del red-team; aprobado por Adriel.* Un integrante con rol `titular` o `suplente` de una inscripción **activa** puede salir, con confirmación (`confirmar=1`), en **cualquier formato** (individual, 2 contra 2, 3 contra 3, etc.), siempre que el torneo no haya comenzado (antes de `fecha_inicio` 00:00 UTC, como la baja). El capitán nunca sale: da de baja. Según quién salga y si hay suplente: (a) sale el **suplente**: se borra su fila; el equipo sigue `activa`; (b) sale un **titular y hay suplente**: se borra su fila y **el suplente pasa automáticamente a titular en la misma transacción** (D-097, Q11); el equipo sigue `activa` (RN-AI-28); (c) sale un **titular y no hay suplente**: en la misma transacción la inscripción del equipo pasa a `baja` (con `baja_en`; libera el cupo y el índice único por torneo) y se borran **todas** las filas de `integrantes` del equipo, igual que en la baja del capitán (RN-AI-22). Solo el capitán ve el equipo en `baja` en `GET /mis-inscripciones` (antes del 302 con baja, el capitán sigue viendo su inscripción, ahora en estado `baja`); los demás integrantes ya no lo ven y pueden inscribirse en otro equipo de ese torneo. En individual no hay integrantes distintos del capitán, así que la regla no tiene efecto (supuesto). |
+| RN-AI-28 | **Qué cambia al salir:** se borra la fila de `integrantes` de esa persona; **si salió un titular, en la misma transacción la fila del suplente cambia de `suplente` a `titular`** (el equipo queda sin suplente y no se puede sumar otro). Si salió un titular y hubo suplente, la inscripción sigue `activa`, el cupo no cambia, el nombre del equipo sigue ocupado y no se suma ni reemplaza a nadie. Si salió un titular y no había suplente, la inscripción pasa a `baja` y el cupo se libera (RN-AI-27, c; cambio del 7/12). La persona que salió queda libre para inscribirse en otro equipo del mismo torneo si hay cierre abierto y cupo (RN-AI-16). No se avisa al capitán (no hay avisos, 1.2); verá el cambio en la lista del equipo |
 | RN-AI-29 | **Desbloquear** borra el bloqueo. No restaura la amistad ni las solicitudes borradas. Desde ese momento la persona desbloqueada puede volver a enviar una solicitud con normalidad. Solo quien bloqueó puede desbloquear |
 | RN-AI-30 | **Tope aceptado por Adriel el 7/12 (D-097):** **100 bloqueados** por cuenta (provisorio, sin medición real). Al intentar el 101: 409 `tope_bloqueos`. Se verifica dentro de la transacción de bloqueo |
 
@@ -183,7 +183,7 @@ Los valores de los torneos de ejemplo se cargan con una migración de datos que 
 
 Índices: **único** `(torneo_id, cuenta_id)` (RN-AI-16, también con pedidos simultáneos); **único parcial** `(inscripcion_id) WHERE rol = 'capitan'`; **único parcial** `(inscripcion_id) WHERE rol = 'suplente'`; `(cuenta_id)`.
 
-Solo existen filas de integrantes para inscripciones **activas**: la baja borra los integrantes (la fila de la inscripción se conserva) y la salida de un integrante (RN-AI-27, D-097) borra solo su fila. La cantidad exacta de titulares la verifica la aplicación dentro de la transacción.
+Solo existen filas de integrantes para inscripciones **activas**: la baja borra los integrantes (la fila de la inscripción se conserva) y la salida de un integrante (RN-AI-27, D-097) borra solo su fila, salvo que salga un titular sin suplente: en ese caso la inscripción pasa a `baja` y se borran todas sus filas, como en la baja del capitán (RN-AI-27, c). La cantidad exacta de titulares la verifica la aplicación dentro de la transacción.
 
 ### 5.5 Qué se borra y qué se conserva
 
@@ -225,7 +225,7 @@ Si dos capitanes piden el último lugar a la vez, el segundo espera el bloqueo (
 
 La **baja** toma el mismo bloqueo del torneo antes de cambiar el estado, de modo que el recuento de cupo es siempre coherente.
 
-La **salida de un integrante** (RN-AI-27, D-097) toma el **mismo bloqueo del torneo** (se obtiene el torneo de la inscripción, como en la baja) y recién entonces cuenta los titulares restantes. La transacción de salida incluye el ascenso del suplente (D-097), así que el borrado y el cambio de rol se confirman juntos. Dos salidas simultáneas (o una salida contra una baja) se ejecutan una detrás de otra: la segunda ve el equipo ya modificado y se evalúa con el recuento real (por ejemplo, con un solo suplente, si dos titulares salen a la vez, el primero sale y el suplente asciende; el segundo ya no tiene suplente y recibe `equipo_incompleto`), de modo que **nunca queda un equipo con menos titulares que `titulares_por_equipo`**. Con el torneo bloqueado primero y las filas de `users` después (si hiciera falta), el orden de bloqueos es siempre el mismo.
+La **salida de un integrante** (RN-AI-27, D-097) toma el **mismo bloqueo del torneo** (se obtiene el torneo de la inscripción, como en la baja) y recién entonces cuenta los titulares restantes. La transacción de salida incluye el ascenso del suplente (D-097), así que el borrado y el cambio de rol se confirman juntos. Dos salidas simultáneas (o una salida contra una baja) se ejecutan una detrás de otra: la segunda ve el equipo ya modificado y se evalúa con el recuento real (por ejemplo, con un solo suplente, si dos titulares salen a la vez, el primero sale y el suplente asciende; el segundo ya no tiene suplente, así que la inscripción pasa a `baja` y responde 302 con el aviso de baja, cambio del 7/12), de modo que **nunca queda un equipo activo con menos titulares que `titulares_por_equipo`**. Con el torneo bloqueado primero y las filas de `users` después (si hiciera falta), el orden de bloqueos es siempre el mismo.
 
 ### 6.2 Amistades
 
@@ -439,26 +439,29 @@ Orden: CSRF, sesión, límite (20 bajas por hora y por cuenta, cuenta todo pedid
 
 **`POST /inscripciones/{inscripcion}/salir` (R-AI-15, D-097)**
 
+*Cambio del 7/12 por hallazgo del red-team; aprobado por Adriel.* Cualquier integrante que no sea capitán (titular o suplente) puede salir siempre antes del inicio del torneo, en cualquier formato. Se quitaron los errores `salida_no_permitida` y `equipo_incompleto`.
+
 | Campo | Obligatorio | Reglas |
 |---|---|---|
 | `confirmar` | sí | `1` |
 
-Orden: CSRF, sesión, límite (**comparte con las bajas** el tope de 20 por hora y por cuenta; cuenta todo pedido que llegue acá), número válido, transacción con el bloqueo del torneo de esa inscripción (6.1), y dentro de ella: participación y rol, inscripción `activa`, torneo no comenzado, recuento de titulares restantes (RN-AI-27), borrar la fila de `integrantes`, `COMMIT`; recién después, log y respuesta.
+Orden: CSRF, sesión, límite (**comparte con las bajas** el tope de 20 por hora y por cuenta; cuenta todo pedido que llegue acá), número válido, transacción con el bloqueo del torneo de esa inscripción (6.1), y dentro de ella: participación y rol, inscripción `activa`, torneo no comenzado, decidir según RN-AI-27 (si sale un titular y no hay suplente, la inscripción pasa a `baja`), borrar la fila de `integrantes`, `COMMIT`; recién después, log y respuesta.
 
 | Caso | HTTP | `data-error` | Mensaje |
 |---|---|---|---|
-| Correcto (si salió un titular, el suplente pasó a titular en la misma operación) | 302 a `/mis-inscripciones` | (aviso) | "Saliste del equipo." |
+| Correcto, caso normal (si salió un titular, el suplente pasó a titular en la misma operación) | 302 a `/mis-inscripciones` | (aviso) | "Saliste del equipo." |
+| Correcto, caso con baja (salió un titular y no había suplente; la inscripción pasa a `baja` y el cupo se libera) | 302 a `/mis-inscripciones` | (aviso) | "Saliste del equipo. Como quedó incompleto, la inscripción del equipo se dio de baja y el lugar quedó libre." |
 | Número inválido, inexistente, inscripción dada de baja, **o la persona no participa** (incluida la que ya salió) | **404** | | "La página que buscás no existe." |
 | Participa como **capitán** | 403 | `sin_permiso` | "El capitán no puede salir: dá de baja al equipo." |
 | Falta `confirmar` | 302 | `confirmacion_requerida` | "Confirmá la salida marcando la casilla." |
-| Torneo con `titulares_por_equipo` de 1 o 2 | 409 | `salida_no_permitida` | "En este torneo no se puede salir del equipo." |
-| Es titular y el equipo **no tiene suplente** (quedaría con menos titulares que los pedidos) | 409 | `equipo_incompleto` | "Si salís, el equipo quedaría incompleto. Pedile al capitán que dé de baja el equipo." |
 | Torneo ya comenzado | 409 | `torneo_comenzado` | "El torneo ya comenzó: no se puede salir del equipo." |
 | Límite / CSRF / sesión / base | 429 / 419 / 302 / 503 | | Como arriba |
 
-Prioridad de los 409: `salida_no_permitida`, `torneo_comenzado`, `equipo_incompleto`.
+Prioridad de los 409: `torneo_comenzado` (único 409 de esta ruta).
 
-**`GET /mis-inscripciones`:** lista (más reciente primero) de inscripciones donde la persona es capitán o integrante: torneo, nombre del equipo (o "Individual"), mi rol, estado (`activa` o `baja`) y, si soy capitán y está activa, el botón de baja. Sin datos de otras personas más que los apodos del propio equipo.
+Log `inscripcion.salir` (sección 12.2): `resultado` = `ok` en ambos casos correctos; `motivo` = `equipo_dado_de_baja` solo en el caso con baja. Supuesto: en el caso normal no se registra `motivo`, porque la ficha no lo indica.
+
+**`GET /mis-inscripciones`:** lista (más reciente primero) de inscripciones donde la persona es capitán o integrante: torneo, nombre del equipo (o "Individual"), mi rol, estado (`activa` o `baja`) y, si soy capitán y está activa, el botón de baja. Un equipo en `baja` solo aparece para su capitán; los integrantes que salieron o cuyas filas se borraron no lo ven. Sin datos de otras personas más que los apodos del propio equipo.
 
 ### 8.3 Bloque agregado en `GET /torneos/{slug}` (R-AI-11)
 
@@ -557,7 +560,7 @@ La tercera duda (reservar apodos de las cuentas de prueba) quedó resuelta como 
 
 **Q4 La baja conserva la inscripción. RESUELTA por Adriel el 7/12 (D-097): sí**, con `estado = baja` (RN-AI-22).
 
-**Q5 Salida del integrante (modificada). RESUELTA por Adriel el 7/12 (D-097).** Un integrante que no es capitán **puede salir** si el equipo sigue cumpliendo los titulares mínimos; puede salir el suplente, y un titular si hay suplente (que asciende); en 1 contra 1 y 2 contra 2 no sale nadie y solo el capitán da de baja (RN-AI-27 y 28; ruta R-AI-15). El integrante sigue sin confirmar antes de ser inscripto.
+**Q5 Salida del integrante (modificada). RESUELTA por Adriel el 7/12 (D-097).** Un integrante que no es capitán **puede salir** si el equipo sigue cumpliendo los titulares mínimos; puede salir el suplente, y un titular si hay suplente (que asciende); en 1 contra 1 y 2 contra 2 no sale nadie y solo el capitán da de baja (RN-AI-27 y 28; ruta R-AI-15). El integrante sigue sin confirmar antes de ser inscripto. **Superada por el cambio del 7/12 (red-team, aprobado por Adriel):** ver RN-AI-27; cualquier integrante no capitán puede salir en cualquier formato, y un titular sin suplente da de baja la inscripción.
 
 **Q6 Visibilidad pública de apodos. RESUELTA por Adriel el 7/12 (D-097): aceptada.** La ficha pública muestra el nombre del equipo y los apodos (8.3).
 
@@ -565,7 +568,7 @@ La tercera duda (reservar apodos de las cuentas de prueba) quedó resuelta como 
 
 **Q8 Cierre de inscripción y baja. RESUELTA por Adriel el 7/12 (D-097): aceptado.** Inscripción hasta las 00:00 UTC del día anterior al inicio; baja hasta las 00:00 UTC del día de inicio (RN-AI-22). La salida del equipo usa el mismo límite que la baja.
 
-**Q11 ¿Puede salir un titular si hay suplente? RESUELTA por Adriel el 7/12 (D-097): sí.** El suplente pasa automáticamente a titular en la misma transacción. Sin suplente, si la salida deja al equipo sin los titulares mínimos, no puede salir (solo el capitán da de baja). El capitán no puede salir (RN-AI-27 y 28; criterios 96 y 101 ajustados y 107 a 111).
+**Q11 ¿Puede salir un titular si hay suplente? RESUELTA por Adriel el 7/12 (D-097): sí.** El suplente pasa automáticamente a titular en la misma transacción. Sin suplente, si la salida deja al equipo sin los titulares mínimos, no puede salir (solo el capitán da de baja). El capitán no puede salir (RN-AI-27 y 28; criterios 96 y 101 ajustados y 107 a 111). **Superada por el cambio del 7/12 (red-team, aprobado por Adriel):** un titular sin suplente sí puede salir, y la inscripción pasa a `baja` (RN-AI-27, c; criterios 96, 108 y 112).
 
 **Puntos de este contrato resueltos por Adriel el 7/12 (D-097):** el tope de 100 bloqueados por cuenta, aceptado (RN-AI-30); y que la persona bloqueada no vea su solicitud en "Enviadas", aceptado como límite conocido (sección 10).
 
@@ -713,12 +716,12 @@ Para `qa`. Se usa PostgreSQL real; la IA no interviene. Los torneos con cupo, ci
 ### Salida del equipo (D-097, Q5)
 
 95. En un torneo 3 contra 3 con suplente, el suplente sale con `confirmar=1`: 302 "Saliste del equipo."; se borra solo su fila de `integrantes`; la inscripción sigue `activa`; el cupo no cambia; el nombre sigue ocupado; la ficha pública deja de mostrarlo; el equipo conserva capitán y titulares.
-96. En un torneo 3 contra 3 **sin suplente en el equipo**, un titular intenta salir: 409 `equipo_incompleto`, sin cambios (Q11). Con suplente, ver 107.
+96. En un torneo 3 contra 3 **sin suplente en el equipo**, un titular sale con `confirmar=1`: 302 con el aviso de baja ("Saliste del equipo. Como quedó incompleto, la inscripción del equipo se dio de baja y el lugar quedó libre."); la inscripción pasa a `baja` y el cupo se libera (cambio del 7/12; ver 112). Con suplente, ver 107.
 97. El capitán intenta salir: 403 `sin_permiso`; sin cambios.
-98. En un torneo individual o 2 contra 2 (incluso uno 2 contra 2 con suplente armado en la prueba), cualquier integrante no capitán que intenta salir recibe 409 `salida_no_permitida`; solo la baja del capitán funciona.
+98. En un torneo 2 contra 2, cualquier integrante no capitán (titular o suplente) que sale con `confirmar=1` recibe 302 "Saliste del equipo." si hay suplente o, si es un titular sin suplente, el aviso de baja (ver 112 y 113). Solo el capitán no puede salir (403 `sin_permiso`). Sin 409 `salida_no_permitida`. En individual no hay integrantes distintos del capitán (supuesto, sin caso que probar).
 99. Con `fecha_inicio` ya alcanzada (reloj controlado): 409 `torneo_comenzado`. Antes de esa hora y después del cierre de inscripción, la salida se permite.
 100. Sin `confirmar`: 302 `confirmacion_requerida`. Una tercera persona, una persona que ya salió o una inscripción dada de baja: 404 idéntico al de un número inexistente; repetir la salida da 404.
-101. Concurrencia: en un equipo 3 contra 3 con suplente, el suplente sale dos veces a la vez: una sola salida (la otra 404). Con dos titulares que intentan salir a la vez y **un solo suplente**: sale uno (y el suplente asciende), el otro recibe 409 `equipo_incompleto`, y el equipo queda con 3 titulares (ver 108). Una salida del suplente contra una baja del capitán simultáneas dejan un estado coherente (nunca un equipo activo con menos titulares) y ninguna respuesta es 500.
+101. Concurrencia: en un equipo 3 contra 3 con suplente, el suplente sale dos veces a la vez: una sola salida (la otra 404). Con dos titulares que intentan salir a la vez y **un solo suplente**: se aplican en serie; el primero sale y el suplente asciende, y el segundo sale sin suplente, así que la inscripción pasa a `baja` (ver 108). Ninguna respuesta es 409 ni 500. Una salida del suplente contra una baja del capitán simultáneas dejan un estado coherente (nunca un equipo activo con menos titulares) y ninguna respuesta es 500.
 102. Quien salió puede inscribirse en otro equipo del mismo torneo si hay cierre abierto y cupo (RN-AI-16); `GET /mis-inscripciones` ya no muestra esa inscripción para esa persona.
 103. La salida comparte con las bajas el tope de 20 por hora por cuenta: la acción 21 devuelve 429 con `Retry-After`; un 419 no suma.
 
@@ -731,10 +734,13 @@ Para `qa`. Se usa PostgreSQL real; la IA no interviene. Los torneos con cupo, ci
 ### Salida con ascenso del suplente (D-097, Q11)
 
 107. En un 3 contra 3 con suplente, un titular sale con `confirmar=1`: 302 "Saliste del equipo."; se borra su fila de `integrantes`; la fila del suplente pasa a `titular` en la misma operación; el equipo queda con 3 titulares (capitán y 2 más) y sin suplente; la inscripción sigue `activa` y el cupo no cambia.
-108. Dos titulares salen a la vez con un solo suplente: exactamente una salida se aplica y el equipo queda con 3 titulares; la otra responde 409 `equipo_incompleto`; ninguna respuesta es 500 y nunca hay un equipo activo con menos de 3 titulares.
+108. Dos titulares salen a la vez con un solo suplente (3 contra 3): se aplican en serie. El primero sale, el suplente asciende y el equipo queda con 3 titulares (302 "Saliste del equipo."). El segundo sale sin suplente: 302 con el aviso de baja; la inscripción queda en `baja` y el cupo se libera. Ninguna respuesta es 409 ni 500, y nunca hay un equipo `activa` con menos de 3 titulares.
 109. Si falla algo a mitad (la prueba fuerza un error entre el borrado y el ascenso), no queda ningún cambio: ni borrado ni ascenso (todo o nada).
 110. Después del ascenso no se puede sumar otro suplente (el equipo no se edita) y `GET /mis-inscripciones` y la ficha pública muestran al ascendido con rol `titular`.
-111. El capitán sigue sin poder salir (403 `sin_permiso`) aunque haya suplente, y en torneos 1 contra 1 y 2 contra 2 un titular recibe `salida_no_permitida` aunque haya suplente.
+111. El capitán sigue sin poder salir (403 `sin_permiso`) aunque haya suplente. Un titular que sale de un equipo con suplente en un torneo 2 contra 2 (armado en la prueba) recibe 302 "Saliste del equipo." y el suplente pasa a titular; no hay 409 `salida_no_permitida` (cambio del 7/12, ver 113).
+112. (Cambio del 7/12, red-team.) 2 contra 2 **sin suplente**: un titular sale con `confirmar=1`: 302 con el aviso de baja ("Saliste del equipo. Como quedó incompleto, la inscripción del equipo se dio de baja y el lugar quedó libre."). La inscripción queda `baja` con `baja_en`, se borran todas las filas de `integrantes` del equipo y el cupo se libera: otro equipo del mismo torneo puede inscribirse (si hay cierre abierto). Verificar: el capitán ve su equipo en `GET /mis-inscripciones` con estado `baja`; la persona que salió y el titular que quedó sin fila en `integrantes` **no** lo ven en su lista y pueden inscribirse en otro equipo del mismo torneo.
+113. (Cambio del 7/12, red-team.) 2 contra 2 **con suplente** (armado en la prueba; el torneo `duelo-dupla-2v2` real no tiene suplente, criterio 106): sale el suplente con `confirmar=1`: 302 "Saliste del equipo."; se borra su fila; la inscripción sigue `activa` y el cupo no cambia.
+114. (Cambio del 7/12, red-team.) Quien salió de un equipo puede inscribirse en otro equipo del mismo torneo si hay cierre abierto y cupo (RN-AI-16); `GET /mis-inscripciones` muestra la nueva inscripción y no el equipo que dejó (su fila de `integrantes` se borró).
 
 ## 15. Ejemplos ficticios
 
@@ -776,7 +782,7 @@ Respuesta: `302 Location: /torneos/duelo-dupla-2v2/inscripcion`, aviso "Inscripc
 | Bloquear a quien me envió una solicitud pendiente (`/amigos/solicitudes/7/bloquear` por el destinatario) | 302 a `/amigos`, aviso "Usuario bloqueado. No se enterará." |
 | La persona bloqueada envía una solicitud (`apodo=Jugadora Ficticia`) | 302 a `/amigos`, aviso "Solicitud enviada." (igual que un envío normal; no se crea nada) |
 | Salir del equipo siendo suplente en un 3 contra 3 (`/inscripciones/12/salir`, `confirmar=1`) | 302 a `/mis-inscripciones`, aviso "Saliste del equipo." |
-| Salir siendo titular en un equipo sin suplente | 409, `data-error="equipo_incompleto"`: "Si salís, el equipo quedaría incompleto. Pedile al capitán que dé de baja el equipo." |
+| Salir siendo titular en un equipo sin suplente (cambio del 7/12) | 302 a `/mis-inscripciones`, aviso "Saliste del equipo. Como quedó incompleto, la inscripción del equipo se dio de baja y el lugar quedó libre."; la inscripción pasa a `baja` |
 | Salir siendo titular en un equipo con suplente | 302 a `/mis-inscripciones`, aviso "Saliste del equipo."; el suplente pasa a titular |
 
 ## 16. Qué hay que revisar si el contrato cambia
@@ -788,7 +794,7 @@ Respuesta: `302 Location: /torneos/duelo-dupla-2v2/inscripcion`, aviso "Inscripc
 | Q2 (valores y cuarto torneo) | Sección 11, 14 (criterios 60 y 65), migración de datos y `reglamentos-y-asistente.md` 2.2 |
 | Q3 (rechazo, reintento y bloqueos; D-097) | 4.1 (RN-AI-05 y 07), 4.3 (RN-AI-24 a 26, 29 y 30), 5.2, 5.6, 6.2, 7.2, 8.1, 9, 10, 12 y criterios 11, 12, 13, 16 y 80 a 94 y 104 a 105 |
 | Q4 (baja conserva o borra) | 5.3, 5.5, 8.2 y criterios 53, 54, 58 |
-| Q5 y Q11 (salida del integrante; D-097) | 1.2, 4.3 (RN-AI-27 y 28), 6.1, 7.4, 8.2 (R-AI-15), 10 y criterios 95 a 103 |
+| Q5 y Q11 (salida del integrante; D-097) y cambio del 7/12 (red-team) | 1.2, 4.3 (RN-AI-27 y 28), 6.1, 7.4, 8.2 (R-AI-15), 10 y criterios 95 a 114 |
 | Q6 (apodos públicos) | 8.3, 12.1 y criterio 59 |
 | Q7 y topes | 4.1 (RN-AI-08), 8.1, 10 y criterios 17, 24, 25, 46 |
 | Q8 (cierre y baja) | 4.2 (RN-AI-18, 22), 11 y criterios 41, 56 |
@@ -801,7 +807,7 @@ Respuesta: `302 Location: /torneos/duelo-dupla-2v2/inscripcion`, aviso "Inscripc
 | Rechazo (Q3) | El solicitante no podía insistir nunca | Puede reintentar tras 1 hora (RN-AI-05 y 07; criterios 12 y 80 a 83); quien rechazó puede enviar en cualquier momento |
 | Bloqueo (Q3, nuevo) | No entraba | Tabla `bloqueos` (5.6), rutas R-AI-12 a 14, RN-AI-24 a 26, 29 y 30, errores `bloqueaste_a_esa_persona` y `tope_bloqueos`, criterios 84 a 94 y 104 a 105 |
 | Baja (Q4) | Propuesta | Aceptada, sin cambios de texto |
-| Salida del equipo (Q5 y Q11) | Nadie salía | Integrante no capitán puede salir si el equipo queda completo (3 o más titulares): el suplente siempre, un titular solo si hay suplente, que asciende en la misma transacción: R-AI-15, RN-AI-27 y 28, criterios 95 a 103 y 107 a 111 |
+| Salida del equipo (Q5 y Q11; cambio del 7/12 por red-team) | Nadie salía | Cualquier integrante no capitán puede salir siempre antes del inicio. Si sale el suplente, solo se borra su fila. Si sale un titular con suplente, el suplente asciende. Si sale un titular sin suplente, la inscripción pasa a `baja` y se libera el cupo: R-AI-15, RN-AI-27 y 28, criterios 95 a 114 |
 | Visibilidad, topes, cierre (Q6 a Q8) | Propuestas | Aceptadas, sin cambios de reglas |
 | Límites | 60 acciones y 20 bajas por hora | 60 incluye bloquear y desbloquear; 20 incluye bajas y salidas |
 | Envío (6.2) | Bloquea solo la fila de quien envía | Bloquea las dos filas en orden ascendente |

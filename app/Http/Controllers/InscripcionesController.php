@@ -124,9 +124,9 @@ class InscripcionesController extends Controller
     public function salir(Request $request, string $inscripcion): Response|RedirectResponse
     {
         return $this->accion($request, 'salir', $inscripcion, function (int $id, int $yo) use ($request) {
-            $this->servicio->salir($id, $yo, $request->post('confirmar') === '1');
+            $conBaja = $this->servicio->salir($id, $yo, $request->post('confirmar') === '1');
 
-            return [Mensajes::SALIDA_OK, null];
+            return $conBaja ? [Mensajes::SALIDA_CON_BAJA, 'equipo_dado_de_baja'] : [Mensajes::SALIDA_OK, null];
         });
     }
 

@@ -67,7 +67,7 @@ final class MisInscripciones
                 'estado' => (string) $fila->estado,
                 'integrantes' => $porInscripcion[(int) $fila->id] ?? [],
                 'puede_dar_de_baja' => $activa && $fila->mi_rol === 'capitan' && ! $comenzado,
-                'puede_salir' => $activa && $fila->mi_rol !== 'capitan' && (int) $fila->titulares_por_equipo >= 3 && ! $comenzado,
+                'puede_salir' => $activa && $fila->mi_rol !== 'capitan' && ! $comenzado,
             ];
         }, $filas);
     }
