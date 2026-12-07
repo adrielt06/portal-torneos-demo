@@ -3,6 +3,7 @@
 namespace App\Cuentas;
 
 use Illuminate\Support\Carbon;
+use Illuminate\Support\Facades\DB;
 
 /**
  * Reglas de las cuentas, compartidas por el registro y por las cuentas de prueba.
@@ -12,7 +13,11 @@ final class ReglasCuenta
 {
     public const MENSAJE_APODO = 'El apodo debe tener entre 3 y 30 caracteres: letras, números, espacios, guion, guion bajo o punto.';
 
-    public const MENSAJE_CORREO = 'Usá un correo con formato nombre@ejemplo.test. En esta demo no se aceptan otros correos.';
+    public const MENSAJE_APODO_TOMADO = 'Ese apodo ya está en uso. Elegí otro.';
+
+    public const MENSAJE_CORREO_REGISTRADO = 'Ese correo ya está registrado. Probá ingresar.';
+
+    public const MENSAJE_CORREO ='Usá un correo con formato nombre@ejemplo.test. En esta demo no se aceptan otros correos.';
 
     public const MENSAJE_FECHA = 'Ingresá una fecha válida (la demo usa datos ficticios).';
 
@@ -39,7 +44,17 @@ final class ReglasCuenta
 
     public static function normalizarApodo(mixed $apodo): ?string
     {
-        return is_string($apodo) ? trim($apodo) : null;
+        // D-095: se recorta y los espacios internos repetidos pasan a uno solo (antes de validar el largo y de guardar).
+        return is_string($apodo) ? preg_replace('/ {2,}/', ' ', trim($apodo)) : null;
+    }
+
+    /**
+     * D-095: ¿ya hay un apodo igual sin distinguir mayúsculas? Recibe el apodo ya normalizado y válido.
+     * La defensa real contra el choque simultáneo es el índice único de la base.
+     */
+    public static function apodoEnUso(string $apodo): bool
+    {
+        return DB::table('users')->whereRaw('lower(apodo) = lower(?)', [$apodo])->exists();
     }
 
     /**
@@ -142,12 +157,23 @@ final class ReglasCuenta
     {
         $errores = [];
 
-        if (! self::apodoValido(self::normalizarApodo($datos['apodo'] ?? null))) {
+        $apodo = self::normalizarApodo($datos['apodo'] ?? null);
+        if (! self::apodoValido($apodo)) {
             $errores['apodo'] = self::MENSAJE_APODO;
         }
 
-        if (! self::correoValido(self::normalizarCorreo($datos['correo'] ?? null))) {
+        $correo = self::normalizarCorreo($datos['correo'] ?? null);
+        if (! self::correoValido($correo)) {
             $errores['correo'] = self::MENSAJE_CORREO;
+        }
+
+        // D-095: con el apodo tomado, si el correo también existe se informa solo el del correo.
+        if (! isset($errores['apodo']) && self::apodoEnUso($apodo)) {
+            if (! isset($errores['correo']) && DB::table('users')->where('correo', $correo)->exists()) {
+                $errores['correo'] = self::MENSAJE_CORREO_REGISTRADO;
+            } else {
+                $errores['apodo'] = self::MENSAJE_APODO_TOMADO;
+            }
         }
 
         $fecha = self::errorFecha($datos['fecha_nacimiento'] ?? null);

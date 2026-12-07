@@ -80,18 +80,27 @@ class RegistroController extends Controller
         $usuario->reglas_uso_version = config('demo.reglas_uso_version');
         $usuario->reglas_uso_aceptadas_en = Carbon::now();
 
-        // 5. El índice único del correo es la defensa contra duplicados, también con pedidos simultáneos.
+        // 5. Los índices únicos del correo y de lower(apodo) (D-095) son la defensa contra duplicados,
+        // también con pedidos simultáneos. Nunca se responde 500 por un duplicado.
         try {
             $usuario->save();
         } catch (UniqueConstraintViolationException $e) {
-            if (! str_contains((string) $e->getPrevious()?->getMessage(), 'users_correo_unique')) {
+            $detalle = (string) $e->getPrevious()?->getMessage();
+            if (! str_contains($detalle, 'users_correo_unique') && ! str_contains($detalle, 'users_apodo_lower_unique')) {
                 throw $e;
             }
 
-            Registro::sesion('registro', 'rechazado', 'duplicado');
+            // Se mira si el correo existe, sin depender de qué índice nombró la base primero.
+            if (User::where('correo', $usuario->correo)->exists()) {
+                Registro::sesion('registro', 'rechazado', 'duplicado');
+                $errores = ['correo' => ReglasCuenta::MENSAJE_CORREO_REGISTRADO];
+            } else {
+                Registro::sesion('registro', 'rechazado', 'apodo_duplicado');
+                $errores = ['apodo' => ReglasCuenta::MENSAJE_APODO_TOMADO];
+            }
 
             return redirect()->route('registro')
-                ->withErrors(['correo' => 'Ese correo ya está registrado. Probá ingresar.'])
+                ->withErrors($errores)
                 ->withInput($this->valoresAnteriores($datos));
         }
 
@@ -110,6 +119,14 @@ class RegistroController extends Controller
         if (count($errores) === 1) {
             if (($errores['fecha_nacimiento'] ?? null) === ReglasCuenta::MENSAJE_MENOR) {
                 return 'edad';
+            }
+
+            if (($errores['apodo'] ?? null) === ReglasCuenta::MENSAJE_APODO_TOMADO) {
+                return 'apodo_duplicado';
+            }
+
+            if (($errores['correo'] ?? null) === ReglasCuenta::MENSAJE_CORREO_REGISTRADO) {
+                return 'duplicado';
             }
 
             if (isset($errores['correo'])) {

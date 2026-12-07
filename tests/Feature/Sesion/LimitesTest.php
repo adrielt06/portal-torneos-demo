@@ -39,7 +39,7 @@ class LimitesTest extends TestCase
             $this->enviar('/registro', $this->datosRegistro(['apodo' => 'x']))->assertRedirect('/registro');
         }
         for ($i = 1; $i <= 15; $i++) {
-            $this->enviar('/registro', $this->datosRegistro(['correo' => "persona{$i}@ejemplo.test"]))->assertRedirect('/');
+            $this->enviar('/registro', $this->datosRegistro(['correo' => "persona{$i}@ejemplo.test", 'apodo' => "Persona {$i}"]))->assertRedirect('/');
         }
         $this->assertSame(15, User::count());
 

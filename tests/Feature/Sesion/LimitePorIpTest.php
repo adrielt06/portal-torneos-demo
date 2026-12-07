@@ -54,7 +54,10 @@ class LimitePorIpTest extends TestCase
             $cabeceras += ['CF-Connecting-IP' => $ip];
         }
 
-        return $this->enviar('/registro', $this->datosRegistro(['correo' => $correo] + $cambios), [], $cabeceras, $servidor);
+        // D-095: el apodo es único; cada registro usa uno propio derivado del correo (salvo que la prueba lo fije).
+        $apodo = 'Persona '.substr(md5($correo), 0, 10);
+
+        return $this->enviar('/registro', $this->datosRegistro(['correo' => $correo] + $cambios + ['apodo' => $apodo]), [], $cabeceras, $servidor);
     }
 
     /** El 429 por IP tiene su propio mensaje; $patron (el del tope global o de registros) se ignora a propósito. */

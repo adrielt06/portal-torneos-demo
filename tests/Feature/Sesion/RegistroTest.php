@@ -95,7 +95,7 @@ class RegistroTest extends TestCase
             'treinta caracteres' => [str_repeat('a', 30), str_repeat('a', 30)],
             'con los signos permitidos' => ['a_b-c.d e', 'a_b-c.d e'],
             'con espacios alrededor' => ['  Trim  ', 'Trim'],
-            'repetido en otra cuenta no importa' => ['Jugadora Ficticia', 'Jugadora Ficticia'],
+            // D-095: un apodo repetido ya no se acepta; ese caso está en ApodoUnicoTest (criterios 32 a 33a).
         ];
     }
 

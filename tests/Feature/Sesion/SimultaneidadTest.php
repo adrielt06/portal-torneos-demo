@@ -88,9 +88,10 @@ class SimultaneidadTest extends TestCase
         $trabajos = [];
         for ($p = 0; $p < 10; $p++) {
             $pedidos = [];
-            foreach ($correos as $correo) {
+            foreach ($correos as $indiceCorreo => $correo) {
                 // Distintas mayúsculas: el índice único sobre el correo en minúsculas decide.
-                $pedidos[] = $this->registro($p % 2 === 0 ? $correo : strtoupper($correo), ['apodo' => "Persona {$p}"], true);
+                // Apodo distinto por correo (D-095): el apodo no debe ser la causa del rechazo.
+                $pedidos[] = $this->registro($p % 2 === 0 ? $correo : strtoupper($correo), ['apodo' => "Persona {$p} {$indiceCorreo}"], true);
             }
             $trabajos[] = ['pedidos' => $pedidos];
         }

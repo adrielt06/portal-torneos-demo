@@ -130,8 +130,8 @@ class LogsTest extends TestCase
         $logs = $this->capturarLogs();
 
         $this->enviar('/registro', $this->datosRegistro())->assertRedirect('/');
-        $this->enviar('/registro', $this->datosRegistro(['correo' => 'menor@ejemplo.test', 'fecha_nacimiento' => '2015-01-01']));
-        $this->enviar('/registro', $this->datosRegistro(['correo' => 'otro@example.com']));
+        $this->enviar('/registro', $this->datosRegistro(['correo' => 'menor@ejemplo.test', 'apodo' => 'Persona Menor', 'fecha_nacimiento' => '2015-01-01']));
+        $this->enviar('/registro', $this->datosRegistro(['correo' => 'otro@example.com', 'apodo' => 'Persona Otro Dominio']));
         $this->enviar('/registro', $this->datosRegistro(['correo' => 'corto@ejemplo.test', 'apodo' => 'x']));
         $this->enviar('/registro', $this->datosRegistro(['apodo' => 'Repetida']));
 

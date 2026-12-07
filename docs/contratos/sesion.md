@@ -4,6 +4,8 @@ Estado: aprobado el 1 de diciembre de 2026
 
 **Nota de cambio, 3 de diciembre de 2026 (D-080, decisión de Adriel; aprobado por Adriel el 3 de diciembre de 2026):** se agrega un límite de **10 intentos por minuto por IP** a `POST /registro` y `POST /ingreso`. Cambian: sección 4 (tabla de respuestas y orden), sección 5 (tabla y orden), sección 7 (límite nuevo y cómo se obtiene la IP), sección 9 (fila de IP), sección 10 (motivos), criterios 17 y 18 (la IP puede ser clave de un contador, ver 7) y criterios nuevos 22 a 31. Los pendientes de IP del final quedan cubiertos por D-080, salvo el supuesto H-D080. **Hay que revisar** `backend` (reemplazar `LimitePorIp`, que hoy devuelve siempre nulo), `frontend` (mensaje 429 en los formularios), `qa` (17, 18 y 22 a 31), `estado-y-logs.md` (variables y sección 8) y `reglamentos-y-asistente.md` (límite de IP del asistente).
 
+**Nota de cambio, 7 de diciembre de 2026 (D-095, decisión de Adriel; propuesta, pendiente de aprobación de Adriel):** el apodo pasa a ser **único sin distinguir mayúsculas** (RN-05 y RN-20 del diseño). Cambian: sección 4 (regla del campo `apodo`, respuesta y mensaje nuevos, pasos 5, texto sobre el correo y simultaneidad), sección 8 (apodos de las cuentas de prueba), sección 9 (datos y tabla de usuarios), sección 10 (motivo nuevo `apodo_duplicado`), sección 11 (ejemplo) y criterios nuevos 32 a 38; sección 13 (dudas `[ADRIEL]` nuevas). **Hay que revisar** `base-de-datos` (migración **nueva**, la 0001 no se edita), `backend` (`RegistroController` traduce hoy solo el choque del correo; `PrepararDemo`), `frontend` (mensaje en el campo apodo), `qa` (32 a 38) y `estado-y-logs.md` (lista de motivos). El contrato de amistades envía solicitudes por apodo **o** por código de amigo (D-096, `amistades-e-inscripcion.md`); por D-096, `users` suma la columna `codigo_amigo` (sección 9).
+
 Proyecto: Portal de Torneos — demo académica. Todos los datos de este documento son ficticios.
 
 Las páginas con y sin sesión, el formato de los logs, el esquema https y las páginas de error están en `estado-y-logs.md`. Este documento no los repite.
@@ -48,7 +50,7 @@ Texto de `/reglas-de-uso` (la versión vigente sale de `REGLAS_USO_VERSION`). No
 
 | Campo | Obligatorio | Reglas |
 |---|---|---|
-| `apodo` | sí | 3 a 30 caracteres: letras, números, espacios, `_`, `-`, `.`. Se recorta. No es único |
+| `apodo` | sí | 3 a 30 caracteres: letras, números, espacios, `_`, `-`, `.`. Se recorta y los espacios internos repetidos se reducen a uno **antes de validar la longitud y de guardar** (D-095, decisión de Adriel del 7/12). **Es único sin distinguir mayúsculas:** "Ana" y "ANA" son el mismo apodo, y "Ana  Pérez" (dos espacios) choca con "Ana Pérez". Las tildes cuentan: "Ána" y "Ana" son distintos. Se compara `lower(apodo)` del valor ya normalizado (ver "Unicidad del apodo" abajo) |
 | `correo` | sí | Se recorta y pasa a minúsculas. Hasta 254 caracteres. Parte local de 1 a 64 caracteres con `a-z 0-9 . _ + -`. Dominio exactamente `ejemplo.test` (sin subdominios) |
 | `fecha_nacimiento` | sí | `AAAA-MM-DD`. Fecha real, no futura, no anterior a 1900-01-01, con 18 años cumplidos o más a la fecha UTC del servidor |
 | `contrasena` | sí | Texto UTF-8 válido, al menos 8 **caracteres** y como máximo 72 **bytes** (límite de bcrypt) |
@@ -66,6 +68,7 @@ Cualquier otro campo se ignora.
 | Correcto | 302 a `/`, con sesión iniciada | "Cuenta creada. Ya podés usar la demo." |
 | Error de validación | 302 a `/registro` con errores por campo y los valores anteriores, **salvo** contraseñas y fecha | Ver tabla siguiente |
 | Correo ya registrado | 302 a `/registro`, error en `correo` | "Ese correo ya está registrado. Probá ingresar." |
+| Apodo ya en uso (D-095), código `apodo_tomado` | 302 a `/registro`, error en `apodo` (el valor escrito se conserva) | "Ese apodo ya está en uso. Elegí otro." |
 | CSRF ausente o vencido | 419 | "La página caducó. Volvé a cargar el formulario e intentá de nuevo." |
 | Tope de registros | 429 con `Retry-After` | "Hay demasiados registros en este momento. Probá de nuevo en N minutos." |
 | Tope por IP (D-080) | 429 con `Retry-After`, mostrando la página `/registro` (sin redirigir) | "Hiciste demasiados intentos desde tu conexión. Probá de nuevo en N segundos." (si faltan más de 60 s, en minutos, redondeado hacia arriba) |
@@ -87,6 +90,16 @@ Mensajes de validación:
 
 Decir que un correo ya existe permite averiguar qué correos tienen cuenta. Se acepta porque no hay envío de mensajes para evitarlo y los correos son ficticios.
 
+### Unicidad del apodo (D-095)
+
+- **Defensa real en la base:** un **índice único sobre `lower(apodo)`** de `users`, creado en una **migración nueva** (la 0001 ya corrió en Neon y no se edita). Nombre propuesto: `users_apodo_lower_unique`. La migración no borra ni cambia filas; si hubiera apodos repetidos al crearlo, falla sin modificar nada. Adriel comprobó el 7/12 que en Neon no hay repetidos (comparando con `lower(apodo)`); esa comprobación es un dato aportado, no verificado por este contrato.
+- **Comparación:** sin distinguir mayúsculas; la aplicación no compara por su cuenta, usa la base. Qué cuenta como "misma letra" para mayúsculas y minúsculas depende de `lower()` de PostgreSQL con la configuración de la base (supuesto sin verificar para letras no ASCII; `base-de-datos` lo comprueba). No se ignoran las tildes y no se usa `unaccent` (resuelto, sección 13). El valor que se guarda es el **normalizado** (recortado y con espacios internos en uno), así el índice sobre `lower(apodo)` ya compara el valor normalizado. Apodos ya guardados antes de D-095 con espacios dobles no se modifican en este contrato (pendiente: comprobarlo en Neon; no verificado).
+- **Liberación (RN-20):** `users` no tiene borrado lógico: borrar la cuenta (`DELETE`) libera el apodo. Este contrato no agrega el borrado de cuentas.
+- **Choque simultáneo:** dos registros a la vez con el mismo apodo (o con apodos que solo difieren en mayúsculas) dejan **una** cuenta: la base rechaza el segundo `INSERT` con la violación de unicidad `23505`. El controlador traduce el `23505` de **cualquiera de los dos índices** (correo o `lower(apodo)`), igual que hoy con el correo, y **nunca** responde 500.
+- **Cuál mensaje se muestra:** ante un `23505` se consulta si el correo ya existe. Si existe, "Ese correo ya está registrado. Probá ingresar." (código `correo_duplicado`, motivo de log `duplicado`). Si no existe, el de apodo (`apodo_tomado`, motivo `apodo_duplicado`). Así el resultado no depende de qué índice nombre la base primero ni de la simultaneidad, y el repetido por doble clic (misma persona: mismo correo y mismo apodo) sigue dando el mensaje del correo, como dice "Idempotencia".
+- **No revela el correo:** el mensaje de apodo es fijo, no nombra ningún correo y se muestra **solo** cuando el correo escrito no está registrado. No agrega información que el mensaje de correo no diera ya (aceptado arriba). El mensaje de apodo aparece en el campo `apodo` y nunca en `correo`.
+- **Datos:** el apodo sigue sin ir a los logs. Un rechazo por apodo se registra solo con `motivo: apodo_duplicado` (sección 10), sin el valor del apodo.
+
 ### Orden de los pasos
 
 0. (D-080) Contar el intento en el tope por IP (sección 7). Si lo supera, 429 y **no** se cuenta en el tope de registros del sitio. Se ejecuta después de la revisión CSRF (un 419 no cuenta).
@@ -94,7 +107,7 @@ Decir que un correo ya existe permite averiguar qué correos tienen cuenta. Se a
 2. Validar los campos. Si hay errores, 302 de vuelta.
 3. Calcular la edad con `fecha_nacimiento` y **descartarla**: no se guarda ni se registra.
 4. Calcular el hash (sección 6).
-5. Insertar la cuenta. El índice único sobre el correo en minúsculas es la defensa real contra duplicados, también con pedidos simultáneos.
+5. Insertar la cuenta. El índice único sobre el correo en minúsculas y el índice único sobre `lower(apodo)` (D-095) son la defensa real contra duplicados, también con pedidos simultáneos. Si la base responde `23505`, se aplica la regla de "Unicidad del apodo" (302 con el mensaje de correo o de apodo; sin cuenta creada, sin sesión).
 6. Regenerar el identificador de sesión, iniciar sesión y redirigir.
 
 **Idempotencia:** repetir el pedido (doble clic) no crea dos cuentas: el segundo encuentra el correo ya usado, o la sesión iniciada y redirige a `/`. Si el segundo pedido sale con la cookie anterior al registro, esa sesión ya fue reemplazada y la respuesta es 419 (página vencida); la cuenta sigue siendo una sola.
@@ -178,7 +191,7 @@ Se cargan en Render antes de la primera publicación con la aplicación y pueden
 
 1. Si falta cualquiera de las seis variables o está vacía: no se crea nada (`sin_variables`).
 2. Se validan todas: cada correo con las reglas de la sección 4 y el dominio `ejemplo.test`; los tres correos distintos; cada contraseña con las reglas de la sección 4. Si una es inválida, no se crea ninguna (`invalidas`).
-3. En una sola transacción, con un bloqueo de la base para que dos arranques simultáneos no dupliquen: si la tabla de usuarios no está vacía, no se hace nada (`omitidas`); si está vacía, se insertan las tres cuentas (todo o nada) con apodos fijos ("Jugador de prueba 1", "Jugador de prueba 2", "Administrador de prueba"), la edad confirmada y las reglas de uso aceptadas en la versión vigente (`creadas`).
+3. En una sola transacción, con un bloqueo de la base para que dos arranques simultáneos no dupliquen: si la tabla de usuarios no está vacía, no se hace nada (`omitidas`); si está vacía, se insertan las tres cuentas (todo o nada) con apodos fijos ("Jugador de prueba 1", "Jugador de prueba 2", "Administrador de prueba", definidos en `config/demo.php`; son únicos entre sí sin distinguir mayúsculas, D-095), la edad confirmada y las reglas de uso aceptadas en la versión vigente (`creadas`).
 4. **Nunca modifica ni borra usuarios existentes.**
 5. Si falla **solo la creación de las cuentas**, el comando termina sin código de error, el sitio sigue arrancando y se registra `error` (ver `estado-y-logs.md`). Si falla **una migración**, el arranque se detiene antes de crear las cuentas y de iniciar el servidor web.
 6. El log del arranque dice solo el resultado: nunca correos, contraseñas ni cuál variable falló.
@@ -189,7 +202,7 @@ Rol `administrador`: puede usar el asistente sin topes por cuenta (sus llamadas 
 
 | Dato | Para qué | Se guarda | En logs |
 |---|---|---|---|
-| `apodo` | Mostrarlo en pantalla | Sí | No |
+| `apodo` | Mostrarlo en pantalla y, desde D-095, identificar a la persona al enviar una solicitud de amistad | Sí, **único sin distinguir mayúsculas** (índice sobre `lower(apodo)`) | No |
 | `correo` | Ingreso | Sí, en minúsculas, único | **Nunca** |
 | Contraseña | Ingreso | Solo su hash | **Nunca** |
 | `fecha_nacimiento` | Comprobar 18 años | **No.** Se pide, se valida y se descarta. Se guarda solo "confirmó 18 años o más" y el momento | **Nunca** |
@@ -197,14 +210,14 @@ Rol `administrador`: puede usar el asistente sin topes por cuenta (sus llamadas 
 | Reglas de uso | Constancia | Versión y momento de aceptación | Solo la versión |
 | Número de usuario | Seguimiento | Sí | Solo en eventos de sesión con éxito |
 
-Tabla de usuarios: id, apodo, correo único, hash, rol (`jugador` o `administrador`), `mayor_de_18_confirmado_en`, `reglas_uso_version`, `reglas_uso_aceptadas_en`, fechas de creación y actualización.
+Tabla de usuarios: id, apodo (índice único sobre `lower(apodo)`, D-095), `codigo_amigo` (D-096: nulo permitido, único; se completa al primer uso de `/amigos`, no en el registro; definido en `amistades-e-inscripcion.md`, 5.1), correo único, hash, rol (`jugador` o `administrador`), `mayor_de_18_confirmado_en`, `reglas_uso_version`, `reglas_uso_aceptadas_en`, fechas de creación y actualización.
 
 ## 10. Logs de este contrato
 
 Eventos `sesion.registro`, `sesion.ingreso` y `sesion.salida` (formato general en `estado-y-logs.md`), con:
 
 - `resultado`: `ok`, `rechazado`, `fallido` o `bloqueado`.
-- `motivo`: `edad`, `dominio`, `duplicado`, `validacion`, `credenciales`, `limite_registro`, `limite_ingreso_global`, `limite_ingreso_correo`, y (D-080) `limite_ip_registro` o `limite_ip_ingreso`, con `resultado: bloqueado`. Sin la IP.
+- `motivo`: `edad`, `dominio`, `duplicado` (correo), `apodo_duplicado` (D-095, con `resultado: rechazado`, sin el apodo), `validacion`, `credenciales`, `limite_registro`, `limite_ingreso_global`, `limite_ingreso_correo`, y (D-080) `limite_ip_registro` o `limite_ip_ingreso`, con `resultado: bloqueado`. Sin la IP.
 - `usuario`: número, solo si hubo éxito.
 
 ## 11. Ejemplos ficticios
@@ -226,6 +239,7 @@ Respuesta: `302 Location: /`.
 | Entrada | Resultado |
 |---|---|
 | `correo=alguien@example.com` | 302 a `/registro` con el mensaje del correo |
+| `apodo=jugadora ficticia` cuando ya existe "Jugadora Ficticia" y el correo es nuevo | 302 a `/registro`, error en `apodo`: "Ese apodo ya está en uso. Elegí otro." |
 | `fecha_nacimiento=2015-01-01` | 302 a `/registro`: "Esta demo es solo para personas de 18 años o más." |
 | `contrasena` de 7 caracteres | 302 a `/registro`: "...al menos 8 caracteres." |
 | POST sin `_token` | 419 |
@@ -273,6 +287,17 @@ Se usan PostgreSQL real y la IA simulada.
 30. (D-080) Ningún log, fila de sesión, fila de usuario ni respuesta contiene la IP usada en la prueba. El evento `sesion.ingreso` o `sesion.registro` del bloqueo lleva `motivo` `limite_ip_ingreso` o `limite_ip_registro`, `resultado: bloqueado`, y ningún campo con la IP.
 31. (D-080) Con `SESION_TOPE_IP_MINUTO=3`, el cuarto pedido del minuto devuelve 429; con `SESION_TOPE_IP_MINUTO=50` el tope sigue en 10; con `-1` o `abc`, el primer pedido ya devuelve 429. Un pedido sin `_token` devuelve 419 y no suma en el contador de IP.
 
+**Apodo único (D-095).** Los criterios 2, 3 y 11 siguen valiendo con apodos distintos entre sí. Cuentas ficticias.
+
+32. (D-095) Con "Jugadora Ficticia" ya registrada, un registro válido con el apodo "Jugadora Ficticia" y otro correo devuelve 302 a `/registro` con el error en `apodo` ("Ese apodo ya está en uso. Elegí otro."), conserva lo escrito (salvo contraseñas y fecha), no crea cuenta, no inicia sesión y no devuelve 500.
+33. (D-095) La misma palabra con otras mayúsculas ("jugadora ficticia", "JUGADORA FICTICIA") se rechaza igual que en 32. El apodo ya guardado conserva sus mayúsculas originales. Un apodo distinto ("Jugadora Ficticia 2") se acepta.
+33a. (D-095) Espacios y tildes: con "Ana Pérez" registrada, "Ana  Pérez" (dos espacios) y " Ana Pérez " se rechazan con el mensaje de apodo en uso; un registro nuevo con "Beto   Díaz" se guarda como "Beto Díaz"; "Ana Perez" (sin tilde) se **acepta** por ser distinto; la longitud de 3 a 30 se cuenta después de normalizar.
+34. (D-095) Dos registros **simultáneos** (conexiones reales) con el mismo apodo, correos distintos y mayúsculas distintas crean **una sola** cuenta; el otro recibe el mensaje de apodo en uso, sin 500 y sin sesión iniciada. Se repite con 10 pedidos simultáneos: exactamente una cuenta.
+35. (D-095) El correo no se revela por el apodo: (a) apodo tomado y correo **nuevo** da el mensaje de apodo, que no contiene el correo escrito ni la palabra "correo"; (b) apodo tomado y correo **ya registrado** da el mensaje de correo ("Ese correo ya está registrado. Probá ingresar."), y se obtiene el mismo resultado si el índice que salta primero en la base es el del apodo; (c) el mensaje de apodo nunca aparece en el campo `correo`.
+36. (D-095) La base tiene un índice único sobre `lower(apodo)` creado por una migración **nueva** (la 0001 no cambia): un `INSERT` directo con un apodo que solo difiere en mayúsculas falla con `23505`. Correr las migraciones en una base que ya tiene la 0001 aplicada agrega el índice sin borrar ni modificar filas.
+37. (D-095) El log del rechazo lleva `evento: sesion.registro`, `resultado: rechazado`, `motivo: apodo_duplicado`, y ningún campo con el apodo ni con el correo. El rechazo por correo sigue con `motivo: duplicado`. Un rechazo por apodo cuenta en el tope de registros (el pedido ya llegó al paso 1).
+38. (D-095) `demo:preparar` con la tabla vacía crea las tres cuentas de prueba (apodos distintos entre sí sin distinguir mayúsculas); con la tabla no vacía no cambia nada. Después de crearlas, registrar "jugador de prueba 1" da el mensaje de apodo en uso.
+
 ### En el sitio publicado
 
 1. La cookie de sesión lleva `Secure`, `HttpOnly` y `SameSite=Lax`.
@@ -287,3 +312,17 @@ Se usan PostgreSQL real y la IA simulada.
 1. Se definen y aprueban los límites por IP para registro e ingreso, con la IP real comprobada (ver `estado-y-logs.md`, sección 8).
 2. El tope general queda como complemento, no como reemplazo permanente; si no se agrega el límite por IP, la persona responsable acepta por escrito el riesgo de la sección 7.
 3. Si se guarda una IP o su hash, se actualizan la sección de datos y los criterios de logs.
+
+## 13. Dudas para Adriel (D-095)
+
+**Las tres fueron resueltas por Adriel el 7 de diciembre de 2026 (D-095)** y el contrato ya las aplica:
+
+1. RESUELTA: sí, se juntan los espacios internos (recortar y reducir a uno al guardar; la unicidad usa ese valor). Criterio 33a.
+2. RESUELTA: las tildes cuentan; "Ána" y "Ana" son distintos; sin `unaccent`. Criterio 33a.
+3. RESUELTA: sí, sin reservar apodos aparte; basta el índice único.
+
+Texto original de las dudas, solo como registro:
+
+1. **`[ADRIEL]` ¿Se colapsan los espacios internos del apodo?** Hoy solo se recorta. Con "Ana  López" (dos espacios) y "Ana López", el navegador muestra lo mismo pero el índice sobre `lower(apodo)` los trata como distintos, y alguien podría hacerse pasar por otra persona; además, la solicitud de amistad por apodo exacto no encontraría al otro. **Recomendación: sí**, reducir toda secuencia de espacios a uno al registrar (y al buscar por apodo). Cambia: regla del campo `apodo` (sección 4), criterios 32 y 33 (agregar un caso) y la búsqueda del contrato de amistades. Los apodos ya guardados con espacios dobles seguirían como están; habría que comprobarlo en Neon antes (no verificado).
+2. **`[ADRIEL]` ¿Se ignoran las tildes al comparar?** ("José" y "Jose" serían el mismo apodo.) **Recomendación: no.** Con `lower()` alcanza, es simple y coincide con el índice; ignorar tildes exige la extensión `unaccent` o un campo calculado, y una migración más. Riesgo aceptado: apodos que se parecen ("José"/"Jose") pueden convivir. Si se elige que sí, cambian la migración, 4 (comparación), 33 y la búsqueda de amistades.
+3. **`[ADRIEL]` ¿Se reservan los apodos de las cuentas de prueba?** Hoy `demo:preparar` solo crea las cuentas con la tabla vacía y, una vez creadas, el índice ya impide que otra persona use esos apodos. **Recomendación: no agregar una reserva aparte.** El riesgo que queda es una base que se vacía y alguien se registra con uno de esos apodos antes de que corra `demo:preparar` (en el arranque eso no ocurre: el comando corre antes de aceptar visitas). Si se elige reservarlos, el registro rechazaría esos tres apodos con el mensaje de apodo en uso, y cambian la sección 4, el criterio 38 y `config/demo.php` como fuente de la lista.
