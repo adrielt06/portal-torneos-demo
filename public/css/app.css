@@ -1461,3 +1461,51 @@ input[type="checkbox"] {
         border: 2px solid ButtonText;
     }
 }
+
+/* ---- Mostrar u ocultar contraseña (lo crea public/js/mostrar-contrasena.js) ---- */
+
+.contrasena-envoltorio {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.5rem;
+    align-items: stretch;
+}
+
+.contrasena-envoltorio input {
+    flex: 1 1 12rem;
+    width: auto;
+    min-width: 0;
+}
+
+.boton-ver {
+    flex: 0 0 auto;
+    min-width: 44px;
+    min-height: 44px;
+    padding: 0.5rem 0.85rem;
+    font: inherit;
+    font-weight: 600;
+    color: var(--texto);
+    background: var(--elevada);
+    border: 2px solid var(--borde-campo);
+    border-radius: var(--r-s);
+    cursor: pointer;
+}
+
+.boton-ver:hover {
+    border-color: var(--foco);
+}
+
+.boton-ver:focus-visible {
+    outline: 3px solid var(--foco);
+    outline-offset: 2px;
+}
+
+.boton-ver[aria-pressed="true"] {
+    background: var(--resaltado);
+}
+
+@media (forced-colors: active) {
+    .boton-ver {
+        border: 2px solid ButtonText;
+    }
+}

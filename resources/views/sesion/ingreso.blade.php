@@ -38,4 +38,5 @@
             <p>¿Todavía no tenés cuenta? <a href="{{ route('registro') }}">Crear cuenta</a></p>
         </div>
     </div>
+    <script src="{{ asset('js/mostrar-contrasena.js') }}?v={{ @filemtime(public_path('js/mostrar-contrasena.js')) }}" defer></script>
 @endsection

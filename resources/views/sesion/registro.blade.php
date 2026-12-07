@@ -93,4 +93,5 @@
 
     <p>¿Ya tenés una cuenta? <a href="{{ route('ingreso') }}">Ingresar</a></p>
   </div>
+  <script src="{{ asset('js/mostrar-contrasena.js') }}?v={{ @filemtime(public_path('js/mostrar-contrasena.js')) }}" defer></script>
 @endsection
