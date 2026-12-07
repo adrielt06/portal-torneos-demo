@@ -36,7 +36,32 @@ class Torneo extends Model
         return [
             'fecha_inicio' => 'date:Y-m-d',
             'creado_en' => 'datetime',
+            // Reglas de inscripción (contrato amistades-e-inscripcion, 5.1). No son asignables en bloque.
+            'titulares_por_equipo' => 'integer',
+            'permite_suplente' => 'boolean',
+            'cupo_equipos' => 'integer',
+            'cierre_inscripcion' => 'datetime',
         ];
+    }
+
+    /**
+     * Todas las inscripciones (activas y en baja).
+     *
+     * @return HasMany<Inscripcion, $this>
+     */
+    public function inscripciones(): HasMany
+    {
+        return $this->hasMany(Inscripcion::class);
+    }
+
+    /**
+     * Solo las inscripciones activas (las que cuentan para el cupo).
+     *
+     * @return HasMany<Inscripcion, $this>
+     */
+    public function inscripcionesActivas(): HasMany
+    {
+        return $this->hasMany(Inscripcion::class)->where('estado', Inscripcion::ESTADO_ACTIVA);
     }
 
     /**

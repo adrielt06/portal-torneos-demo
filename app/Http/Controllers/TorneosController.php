@@ -8,6 +8,7 @@ use App\Asistente\Servicio\Claves;
 use App\Asistente\Servicio\Puntos\EstadoAsistente;
 use App\Asistente\Servicio\RespuestaAsistente;
 use App\Asistente\Servicio\Ventanas;
+use App\Inscripciones\FichaPublica;
 use App\Models\ConsentimientoAsistente;
 use App\Models\Reglamento;
 use App\Models\Torneo;
@@ -36,7 +37,13 @@ class TorneosController extends Controller
         $torneo = $this->torneo($slug);
         $reglamento = $torneo->reglamentos()->where('vigente', true)->with('articulos')->first();
 
-        return $this->vista($torneo, $reglamento);
+        // R-AI-11 (contrato amistades-e-inscripcion.md, 8.3): bloque público de inscripciones, con o sin sesión.
+        $usuario = Auth::user();
+
+        return $this->vista($torneo, $reglamento)->with(
+            'inscripcionPublica',
+            FichaPublica::para($torneo, $usuario instanceof User ? (int) $usuario->getKey() : null)
+        );
     }
 
     /** GET /torneos/{slug}/reglamento/{version}: una versión publicada (vigente o anterior). */

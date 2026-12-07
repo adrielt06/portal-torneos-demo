@@ -708,7 +708,7 @@ Para `qa`. Se usa PostgreSQL real; la IA no interviene. Los torneos con cupo, ci
 91. Permisos: el solicitante intenta bloquear desde R-AI-12 su propia solicitud enviada: 403 `sin_permiso`; una tercera persona en R-AI-12 o R-AI-13: 404 igual que un número inexistente; R-AI-12 sobre una solicitud ya rechazada: 409 `solicitud_no_pendiente`; R-AI-13 sobre una amistad no aceptada: 409 `solicitud_no_pendiente`.
 92. Tope: con 100 bloqueados, el 101 responde 409 `tope_bloqueos` y no cambia nada. Con 99 y dos bloqueos simultáneos de personas distintas, termina con **exactamente 100** y un 409.
 93. Privacidad: la persona bloqueada no tiene ninguna página, mensaje ni dato que le muestre el bloqueo (ni A ni su HTML contienen "bloque" salvo en su propio formulario de bloqueos, si bloqueó a alguien). La lista de bloqueados de B muestra solo apodos, nunca correo, código ni número. Ningún log contiene a quién se bloqueó.
-94. Concurrencia: A→B (envío) y B bloquea a A al mismo tiempo, repetido 20 veces: **nunca** queda una fila de amistad entre ellos al terminar si el bloqueo existe, y ninguna respuesta es 500. Dos bloqueos mutuos simultáneos (A→B y B→A) dejan las dos filas de `bloqueos` y ninguna amistad.
+94. Concurrencia: A→B (envío) y B bloquea a A al mismo tiempo, repetido 20 veces: **nunca** queda una fila de amistad entre ellos al terminar si el bloqueo existe, y ninguna respuesta es 500. Dos bloqueos mutuos simultáneos entre amigos (A→B y B→A, repetido 20 veces): nunca hay un 500 ni queda una fila de amistad entre ellos; queda **al menos una** fila de `bloqueos`; y cada respuesta es 302 "Usuario bloqueado." **con** su fila de `bloqueos` guardada, o 404 (la amistad ya no existía cuando su pedido la leyó, como en 7.2) **sin** fila de `bloqueos`. Si los dos esperaron el bloqueo de filas, pueden quedar las dos filas.
 
 ### Salida del equipo (D-097, Q5)
 
@@ -805,4 +805,5 @@ Respuesta: `302 Location: /torneos/duelo-dupla-2v2/inscripcion`, aviso "Inscripc
 | Visibilidad, topes, cierre (Q6 a Q8) | Propuestas | Aceptadas, sin cambios de reglas |
 | Límites | 60 acciones y 20 bajas por hora | 60 incluye bloquear y desbloquear; 20 incluye bajas y salidas |
 | Envío (6.2) | Bloquea solo la fila de quien envía | Bloquea las dos filas en orden ascendente |
+| Bloqueos mutuos simultáneos (6.2 y criterio 94) | Decía que quedaban las dos filas de `bloqueos`, lo que chocaba con el 404 de 7.2 | Decisión de Adriel (D-097): el primero guarda su fila y borra la amistad; el segundo recibe 404 sin fila si ya no ve la amistad; si ambos esperaron el bloqueo de filas, pueden quedar las dos. Criterio 94: nunca 500 ni amistad restante, al menos una fila, y cada respuesta es 302 con su fila o 404 sin fila |
 | Q11, tope de 100 bloqueados y límite de "Enviadas" | | Resueltos por Adriel el 7/12 (D-097); el límite conocido está en la sección 10 |

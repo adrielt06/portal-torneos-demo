@@ -1509,3 +1509,115 @@ input[type="checkbox"] {
         border: 2px solid ButtonText;
     }
 }
+
+/* ---- Amistades e inscripción de equipos ---- */
+
+.bloque {
+    margin: 1.5rem 0;
+    padding: 1rem;
+    background: var(--superficie);
+    border: 1px solid var(--borde);
+    border-radius: var(--r-m);
+}
+
+.bloque > h2 {
+    margin-top: 0;
+}
+
+.mensaje-ok {
+    border-color: var(--ok);
+    border-left-width: 6px;
+    background: var(--ok-fondo);
+}
+
+.etiqueta-ok {
+    font-weight: 700;
+    color: var(--ok);
+}
+
+.solo-lectores {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    margin: -1px;
+    padding: 0;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+    border: 0;
+}
+
+.codigo-amigo {
+    display: inline-block;
+    padding: 0.4rem 0.8rem;
+    font-size: 1.4rem;
+    font-weight: 700;
+    letter-spacing: 0.15em;
+    background: var(--elevada);
+    border: 2px solid var(--borde-campo);
+    border-radius: var(--r-s);
+    user-select: all;
+    overflow-wrap: anywhere;
+}
+
+.fila-persona {
+    display: flex;
+    flex-direction: column;
+    gap: 0.5rem;
+    padding: 0.75rem 0;
+    border-top: 1px solid var(--borde);
+}
+
+.fila-persona form {
+    margin: 0;
+}
+
+.fila-persona .apodo {
+    font-weight: 600;
+}
+
+.lista-integrantes,
+.lista-inscriptos {
+    padding-left: 1.25rem;
+}
+
+.lista-integrantes li,
+.lista-inscriptos li {
+    margin: 0.3rem 0;
+}
+
+.lista-inscriptos ul {
+    padding-left: 1.25rem;
+}
+
+.confirmar {
+    margin: 1rem 0 0;
+    padding: 0.5rem 0.9rem;
+    border: 1px solid var(--borde-campo);
+    border-radius: var(--r-s);
+}
+
+.confirmar summary {
+    min-height: 44px;
+    display: flex;
+    align-items: center;
+    cursor: pointer;
+    font-weight: 600;
+}
+
+.confirmar summary:focus-visible,
+.codigo-amigo:focus-visible,
+.bloque a:focus-visible,
+.bloque .boton:focus-visible,
+.fila-persona .boton:focus-visible {
+    outline: 3px solid var(--foco);
+    outline-offset: 2px;
+}
+
+@media (min-width: 40rem) {
+    .fila-persona {
+        flex-direction: row;
+        align-items: center;
+        justify-content: space-between;
+    }
+}

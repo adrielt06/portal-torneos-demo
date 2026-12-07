@@ -52,6 +52,62 @@
         </div>
     </dl>
 
+    @isset($inscripcionPublica)
+        @php
+            $ip = $inscripcionPublica;
+            $unidad = ! empty($ip['individual']) ? 'participantes' : 'equipos';
+            $roles = ['capitan' => 'Capitán', 'titular' => 'Titular', 'suplente' => 'Suplente'];
+        @endphp
+        <section class="bloque" aria-labelledby="inscripcion-titulo" data-inscripcion-estado="{{ $ip['estado'] }}">
+            <h2 id="inscripcion-titulo">Inscripción</h2>
+            <p>
+                @if ($ip['estado'] === 'abiertas')
+                    Inscripciones abiertas hasta {{ $ip['cierre_texto'] }}
+                @elseif ($ip['estado'] === 'cerradas')
+                    Inscripciones cerradas
+                @else
+                    Inscripciones no habilitadas
+                @endif
+            </p>
+            <p>
+                @if ($ip['cupo'] !== null)
+                    {{ $ip['inscriptos'] }} de {{ $ip['cupo'] }} {{ $unidad }} inscriptos
+                @else
+                    {{ $ip['inscriptos'] }} {{ $unidad }} inscriptos (sin cupo máximo)
+                @endif
+            </p>
+
+            @if (! empty($ip['lista']))
+                <h3>Quiénes están inscriptos</h3>
+                <ul class="lista-inscriptos">
+                    @foreach ($ip['lista'] as $item)
+                        <li>
+                            @if (is_array($item))
+                                @if (! empty($item['nombre']))<strong class="apodo">{{ $item['nombre'] }}</strong>@endif
+                                @if (! empty($item['integrantes']))
+                                    <ul>
+                                        @foreach ($item['integrantes'] as $integrante)
+                                            <li><span class="apodo">{{ $integrante['apodo'] ?? '' }}</span>@if (! empty($integrante['rol'])) <span class="chip">{{ $roles[$integrante['rol']] ?? $integrante['rol'] }}</span>@endif</li>
+                                        @endforeach
+                                    </ul>
+                                @endif
+                            @else
+                                <span class="apodo">{{ $item }}</span>
+                            @endif
+                        </li>
+                    @endforeach
+                </ul>
+                @if (! empty($ip['lista_truncada']))
+                    <p class="ayuda">Se muestra solo una parte de la lista.</p>
+                @endif
+            @endif
+
+            <p class="acciones">
+                <a class="boton @if (empty($ip['yo_inscripto'])) @else boton-secundario @endif" href="{{ $ip['url_inscripcion'] }}">{{ ! empty($ip['yo_inscripto']) ? 'Ver mi inscripción' : 'Inscribirme' }}</a>
+            </p>
+        </section>
+    @endisset
+
     @if ($reglamento === null)
         <p class="mensaje">Este torneo todavía no tiene un reglamento publicado.</p>
     @else

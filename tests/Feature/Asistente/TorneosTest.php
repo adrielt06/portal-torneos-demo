@@ -522,6 +522,11 @@ class TorneosTest extends CasoDeAsistente
             if (! preg_match('#^torneos|reglamento|articulo#i', $uri)) {
                 continue;
             }
+            // Excepción aprobada: docs/contratos/amistades-e-inscripcion.md (D-097, R-AI-08) agrega
+            // POST /torneos/{slug}/inscripcion. No modifica torneos, reglamentos ni artículos: crea inscripciones.
+            if ($uri === 'torneos/{slug}/inscripcion') {
+                continue;
+            }
             $revisadas++;
             $this->assertSame([], array_values(array_diff($ruta->methods(), ['GET', 'HEAD'])), "La ruta /{$uri} solo puede ser de lectura");
         }

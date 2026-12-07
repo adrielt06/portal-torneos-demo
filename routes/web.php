@@ -2,9 +2,12 @@
 
 use App\Http\Controllers\Admin\AsistenteController;
 use App\Http\Controllers\Admin\PruebaIaController;
+use App\Http\Controllers\AmistadesController;
+use App\Http\Controllers\BloqueosController;
 use App\Http\Controllers\ConsentimientoController;
 use App\Http\Controllers\ConsultaAsistenteController;
 use App\Http\Controllers\IngresoController;
+use App\Http\Controllers\InscripcionesController;
 use App\Http\Controllers\PaginasController;
 use App\Http\Controllers\RegistroController;
 use App\Http\Controllers\TorneosController;
@@ -36,6 +39,28 @@ Route::get('/torneos/{slug}/reglamento/{version}', [TorneosController::class, 'r
 Route::middleware('auth')->group(function () {
     Route::get('/asistente/consentimiento', [ConsentimientoController::class, 'formulario'])->name('asistente.consentimiento');
     Route::post('/asistente/consentimiento', [ConsentimientoController::class, 'guardar'])->name('asistente.consentimiento.guardar');
+});
+
+// Amistades, bloqueos e inscripción de equipos (contrato amistades-e-inscripcion.md). Páginas Blade, no una API.
+// Sin sesión: GET responde 302 a /ingreso y POST pasa antes por el token CSRF (419) y después responde 302 a /ingreso.
+// Los números de fila ({amistad}, {bloqueo}, {inscripcion}) se validan en el controlador, después de contar el límite.
+Route::middleware('auth')->group(function () {
+    Route::get('/amigos', [AmistadesController::class, 'index'])->name('amigos');
+    Route::post('/amigos/solicitudes', [AmistadesController::class, 'enviar'])->name('amigos.enviar');
+    Route::post('/amigos/solicitudes/{amistad}/aceptar', [AmistadesController::class, 'aceptar'])->name('amigos.aceptar');
+    Route::post('/amigos/solicitudes/{amistad}/rechazar', [AmistadesController::class, 'rechazar'])->name('amigos.rechazar');
+    Route::post('/amigos/solicitudes/{amistad}/cancelar', [AmistadesController::class, 'cancelar'])->name('amigos.cancelar');
+    Route::post('/amigos/{amistad}/eliminar', [AmistadesController::class, 'eliminar'])->name('amigos.eliminar');
+
+    Route::post('/amigos/solicitudes/{amistad}/bloquear', [BloqueosController::class, 'desdeSolicitud'])->name('amigos.bloquear.solicitud');
+    Route::post('/amigos/{amistad}/bloquear', [BloqueosController::class, 'desdeAmistad'])->name('amigos.bloquear.amistad');
+    Route::post('/amigos/bloqueos/{bloqueo}/desbloquear', [BloqueosController::class, 'desbloquear'])->name('amigos.desbloquear');
+
+    Route::get('/torneos/{slug}/inscripcion', [InscripcionesController::class, 'formulario'])->name('inscripcion');
+    Route::post('/torneos/{slug}/inscripcion', [InscripcionesController::class, 'crear'])->name('inscripcion.crear');
+    Route::get('/mis-inscripciones', [InscripcionesController::class, 'mis'])->name('inscripciones.mis');
+    Route::post('/inscripciones/{inscripcion}/baja', [InscripcionesController::class, 'baja'])->name('inscripcion.baja');
+    Route::post('/inscripciones/{inscripcion}/salir', [InscripcionesController::class, 'salir'])->name('inscripcion.salir');
 });
 
 // Consulta al asistente (JSON). Sin middleware "auth": la falta de sesión es un 401 JSON, no una
