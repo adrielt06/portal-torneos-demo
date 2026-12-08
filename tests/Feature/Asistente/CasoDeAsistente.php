@@ -82,9 +82,9 @@ abstract class CasoDeAsistente extends TestCase
 
     protected const MSG_INTERRUMPIDA = 'La consulta anterior quedó interrumpida y se contó como un intento. Probá de nuevo.';
 
-    protected const MSG_LIMITE_DIA = 'Ya recibiste tus 10 respuestas de hoy. Se renuevan a las 21:00 (hora de Argentina).';
+    protected const MSG_LIMITE_DIA = 'Ya recibiste tus 5 respuestas de hoy. Se renuevan a las 21:00 (hora de Argentina).';
 
-    /** Texto de limite_cuenta_dia con el tope efectivo N de la cuenta (D-079): 10 jugador, 60 administrador por defecto. */
+    /** Texto de limite_cuenta_dia con el tope efectivo N de la cuenta (D-079): 5 jugador, 30 administrador por defecto (cambio del 8/12/2026). */
     protected static function mensajeLimiteDia(int $n): string
     {
         return "Ya recibiste tus {$n} respuestas de hoy. Se renuevan a las 21:00 (hora de Argentina).";
@@ -112,11 +112,11 @@ abstract class CasoDeAsistente extends TestCase
         'ASISTENTE_HABILITADO' => 'true',
         'ASISTENTE_CONSENTIMIENTO_VERSION' => 'v1',
         'ASISTENTE_MODO_MODELO' => null,
-        'ASISTENTE_TOPE_CUENTA_HORA' => '20',
-        'ASISTENTE_TOPE_CUENTA_DIA' => '10',
-        'ASISTENTE_TOPE_ADMIN_HORA' => '60',
-        'ASISTENTE_TOPE_ADMIN_DIA' => '60',
-        // D-094: los valores por defecto del código son 500 y 15.000; la base de las pruebas los baja a 100 y 1.000
+        'ASISTENTE_TOPE_CUENTA_HORA' => '10',
+        'ASISTENTE_TOPE_CUENTA_DIA' => '5',
+        'ASISTENTE_TOPE_ADMIN_HORA' => '30',
+        'ASISTENTE_TOPE_ADMIN_DIA' => '30',
+        // D-094 y cambio del 8/12/2026: los valores por defecto del código son 250 y 7.500; la base de las pruebas los baja a 100 y 1.000
         // (las variables solo pueden bajar). Los valores por defecto se prueban en TopesTest (test_d094_*).
         'ASISTENTE_TOPE_SITIO_DIA' => '100',
         'ASISTENTE_TOPE_SITIO_MES' => '1000',

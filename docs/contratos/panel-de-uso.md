@@ -25,11 +25,11 @@ Todas salen de `consultas_asistente` y `estado_asistente`, con los **topes efect
 
 | Cifra | Cómo se calcula | Se compara con |
 |---|---|---|
-| Llamadas del sitio hoy | Suma de `llamadas_enviadas` con `creada_en` en el día UTC actual (cuenta reintentos y fallas, como el tope) | Tope diario del sitio (500 por defecto; D-094, 2026-12-05) |
-| Llamadas del sitio este mes | Igual, con el mes calendario UTC | Tope mensual del sitio (15.000) (D-094, 2026-12-05) |
+| Llamadas del sitio hoy | Suma de `llamadas_enviadas` con `creada_en` en el día UTC actual (cuenta reintentos y fallas, como el tope) | Tope diario del sitio (250 por defecto; cambio del 8/12/2026, antes 500) |
+| Llamadas del sitio este mes | Igual, con el mes calendario UTC | Tope mensual del sitio (7.500) (cambio del 8/12/2026, antes 15.000) |
 | Consultas hoy | Cantidad de filas de hoy (informativa: una consulta con reintento son 2 llamadas) | Sin tope |
-| Mi cuenta: intentos esta hora | Filas de la cuenta de **quien mira** (`usuario_id`) en la hora UTC actual | Tope de administrador por hora (60) |
-| Mi cuenta: respondidas hoy | Filas de esa cuenta hoy con estado `respuesta_con_cita`, `no_se` o `no_verificada` | Tope de administrador por día (60) |
+| Mi cuenta: intentos esta hora | Filas de la cuenta de **quien mira** (`usuario_id`) en la hora UTC actual | Tope de administrador por hora (30) |
+| Mi cuenta: respondidas hoy | Filas de esa cuenta hoy con estado `respuesta_con_cita`, `no_se` o `no_verificada` | Tope de administrador por día (30) |
 | Neuronas hoy | Suma de `neuronas` de hoy, con 2 decimales. Las nulas no se suman | Límite documentado de Cloudflare: 10.000 por día y por cuenta. La suma del sitio es un cálculo propio; el dato oficial está en el panel de Cloudflare |
 | Tokens hoy | Suma de `tokens_entrada` y de `tokens_salida` de hoy (las nulas no se suman) | Sin tope |
 | Filas sin dato | Cantidad de filas de hoy con `neuronas` o tokens nulos | Se muestra al lado: "N consultas sin dato" |
@@ -94,7 +94,7 @@ Si cualquiera de las consultas falla, la página responde 503 con el mensaje de 
 
 Hoy, 15:40 UTC, con topes por defecto: 82 llamadas del sitio hoy (4 son reintentos), 61 consultas, 410 llamadas este mes, 3.912,50 neuronas (2 consultas sin dato), 187.400 tokens de entrada y 21.300 de salida, mediana de 6.840 ms, fallas: 3 `timeout`, 1 `http_5xx`, el resto en 0. Estado: `cerrado`, 1 falla seguida.
 
-Alertas: "Sin alertas de cupo: el sitio usó 82 de 500 llamadas hoy (16 %)". Sin alertas críticas. (D-094, 2026-12-05)
+Alertas: "Sin alertas de cupo: el sitio usó 82 de 250 llamadas hoy (33 %)". Sin alertas críticas. (cambio del 8/12/2026)
 
 ## 8. Criterios de aceptación
 
@@ -108,7 +108,7 @@ Con PostgreSQL real, la IA simulada y el reloj controlado.
 6. Neuronas y tokens suman solo valores informados; con una fila de 1,2500 y otra de 2,5000 neuronas el total es 3,75; con filas nulas muestra "N consultas sin dato" y no cambia la suma.
 7. Latencia mediana: con `ms` 100, 200 y 900 muestra 200; con un valor nulo en medio, lo ignora; sin ninguna muestra "Sin datos".
 8. Fallas por categoría: con 2 `timeout` y 1 `clave` hoy, muestra 2 y 1 y las otras seis categorías en 0; filas de ayer no cuentan.
-9. Con 399 llamadas de 500 no hay alerta de cupo; con 400 hay aviso; con 500 hay alerta crítica. Lo mismo con el mes (12.000 y 15.000) y con los topes de la cuenta administrador (48 y 60). (D-094, 2026-12-05)
+9. Con 199 llamadas de 250 no hay alerta de cupo; con 200 hay aviso; con 250 hay alerta crítica. Lo mismo con el mes (6.000 y 7.500) y con los topes de la cuenta administrador (24 y 30). (cambio del 8/12/2026; antes 500 y 15.000, D-094)
 10. Con tope efectivo 0 (variable negativa) aparece la alerta crítica de 100 % y la página no falla.
 11. Con el disyuntor `abierto` o `prueba`, hay alerta crítica; con `apagado_por_clave`, alerta crítica con el texto de la causa real; con `apagado_manual`, aviso; con `ASISTENTE_HABILITADO=false`, aviso. No hay forma de ocultarlas.
 12. Con 4.000 neuronas hoy aparece el aviso de neuronas altas; con 3.999,99, no. (D-094)

@@ -393,8 +393,8 @@ class PanelDeUsoTest extends CasoDeProteccion
 
         $this->afirmarCifra('6', $html, 'Mi cuenta: intentos esta hora');
         $this->afirmarCifra('5', $html, 'Mi cuenta: respondidas hoy');
-        $this->assertMatchesRegularExpression('/Mi cuenta: intentos esta hora\D{0,40}?6\s+de\s+60\b/iu', $this->textoVisible($html));
-        $this->assertMatchesRegularExpression('/Mi cuenta: respondidas hoy\D{0,40}?5\s+de\s+60\b/iu', $this->textoVisible($html));
+        $this->assertMatchesRegularExpression('/Mi cuenta: intentos esta hora\D{0,40}?6\s+de\s+30\b/iu', $this->textoVisible($html));
+        $this->assertMatchesRegularExpression('/Mi cuenta: respondidas hoy\D{0,40}?5\s+de\s+30\b/iu', $this->textoVisible($html));
     }
 
     public function test_criterio_5_las_filas_de_otra_cuenta_no_cambian_las_cifras_de_quien_mira(): void
@@ -667,7 +667,7 @@ class PanelDeUsoTest extends CasoDeProteccion
     /** @return array<string, array{0: int, 1: string}> */
     public static function umbralesDeLaCuenta(): array
     {
-        return ['47 de 60: sin alerta' => [47, 'ninguna'], '48 de 60: aviso' => [48, 'aviso'], '60 de 60: critica' => [60, 'critica']];
+        return ['23 de 30: sin alerta' => [23, 'ninguna'], '24 de 30: aviso' => [24, 'aviso'], '30 de 30: critica' => [30, 'critica']];
     }
 
     #[DataProvider('umbralesDeLaCuenta')]
@@ -679,7 +679,7 @@ class PanelDeUsoTest extends CasoDeProteccion
         $html = $this->abrir($admin);
 
         $this->afirmarCifra((string) $intentos, $html, 'Mi cuenta: intentos esta hora');
-        $this->afirmarNivel($html, $esperado, "{$intentos} de 60", ($intentos * 100 / 60 >= 100 ? '100' : '80').'\s*%');
+        $this->afirmarNivel($html, $esperado, "{$intentos} de 30", ($intentos * 100 / 30 >= 100 ? '100' : '80').'\s*%');
     }
 
     #[DataProvider('umbralesDeLaCuenta')]
@@ -693,7 +693,7 @@ class PanelDeUsoTest extends CasoDeProteccion
 
         $this->afirmarCifra('0', $html, 'Mi cuenta: intentos esta hora');
         $this->afirmarCifra((string) $respondidas, $html, 'Mi cuenta: respondidas hoy');
-        $this->afirmarNivel($html, $esperado, "{$respondidas} de 60", ($respondidas * 100 / 60 >= 100 ? '100' : '80').'\s*%');
+        $this->afirmarNivel($html, $esperado, "{$respondidas} de 30", ($respondidas * 100 / 30 >= 100 ? '100' : '80').'\s*%');
     }
 
     /**
@@ -982,8 +982,8 @@ class PanelDeUsoTest extends CasoDeProteccion
 
         $this->assertMatchesRegularExpression('/Llamadas del sitio hoy\D{0,40}?85\s+de\s+100\D{0,15}?85\s*%/iu', $texto);
         $this->assertMatchesRegularExpression('/Llamadas del sitio este mes\D{0,40}?85\s+de\s+1\.?000\D{0,15}?8(?:[,.]5)?\s*%/iu', $texto);
-        $this->assertMatchesRegularExpression('/Mi cuenta: intentos esta hora\D{0,40}?3\s+de\s+60\D{0,15}?5\s*%/iu', $texto);
-        $this->assertMatchesRegularExpression('/Mi cuenta: respondidas hoy\D{0,40}?3\s+de\s+60\D{0,15}?5\s*%/iu', $texto);
+        $this->assertMatchesRegularExpression('/Mi cuenta: intentos esta hora\D{0,40}?3\s+de\s+30\D{0,15}?10\s*%/iu', $texto);
+        $this->assertMatchesRegularExpression('/Mi cuenta: respondidas hoy\D{0,40}?3\s+de\s+30\D{0,15}?10\s*%/iu', $texto);
     }
 
     public function test_criterio_15_el_nivel_de_cada_tope_se_dice_con_palabras_no_solo_con_color(): void

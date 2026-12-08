@@ -123,11 +123,11 @@ class ConcurrenciaTest extends CasoDeAsistente
 
     // ---- Criterio 37 (variante con procesos) ----
 
-    public function test_criterio_37_con_6_pedidos_simultaneos_de_la_misma_cuenta_y_9_respondidas_solo_una_llega_al_simulado(): void
+    public function test_criterio_37_con_6_pedidos_simultaneos_de_la_misma_cuenta_y_4_respondidas_solo_una_llega_al_simulado(): void
     {
         $contador = $this->rutaTemporal();
         $usuario = $this->jugadorConsentido();
-        $this->sembrar(9, ['usuario_id' => $usuario->id, 'creada_en' => fn (int $i) => now()->subMinutes(5 + $i)]);
+        $this->sembrar(4,['usuario_id' => $usuario->id, 'creada_en' => fn (int $i) => now()->subMinutes(5 + $i)]);
         $trabajos = [];
         for ($i = 0; $i < 6; $i++) {
             $trabajos[] = $this->trabajo($usuario, $this->uuid(), $contador);
@@ -142,8 +142,8 @@ class ConcurrenciaTest extends CasoDeAsistente
         $this->assertSame([], array_diff(array_keys($estados), [200, 409, 429]), json_encode($estados));
         $this->assertSame(1, $this->lineas($contador), 'Solo quedaba un uso: una sola llamada. '.json_encode($estados));
         $this->assertSame(1, $estados[200] ?? 0);
-        $this->assertSame(10, DB::table('consultas_asistente')->where('usuario_id', $usuario->id)->where('estado', 'respuesta_con_cita')->count(), 'Nunca más de 10 respondidas');
-        $this->assertSame(10, DB::table('consultas_asistente')->where('usuario_id', $usuario->id)->count());
+        $this->assertSame(5, DB::table('consultas_asistente')->where('usuario_id', $usuario->id)->where('estado', 'respuesta_con_cita')->count(), 'Nunca más de 5 respondidas');
+        $this->assertSame(5, DB::table('consultas_asistente')->where('usuario_id', $usuario->id)->count());
     }
 
     // ---- Criterio 34 ----

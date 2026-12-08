@@ -11,19 +11,19 @@ use App\Asistente\Consulta\Modo;
  */
 final class ConfigAsistente
 {
-    public const TOPE_CUENTA_HORA = 20;
+    public const TOPE_CUENTA_HORA = 10;
 
-    public const TOPE_CUENTA_DIA = 10;
+    public const TOPE_CUENTA_DIA = 5;
 
-    public const TOPE_ADMIN_HORA = 60;
+    public const TOPE_ADMIN_HORA = 30;
 
-    public const TOPE_ADMIN_DIA = 60;
+    public const TOPE_ADMIN_DIA = 30;
 
-    /** D-094: antes 100. Las variables ASISTENTE_TOPE_* solo pueden bajarlo. */
-    public const TOPE_SITIO_DIA = 500;
+    /** Decisión de Adriel del 8/12/2026: 250 (antes 500, D-094). Las variables ASISTENTE_TOPE_* solo pueden bajarlo. */
+    public const TOPE_SITIO_DIA = 250;
 
-    /** D-094: antes 1000. Las variables ASISTENTE_TOPE_* solo pueden bajarlo. */
-    public const TOPE_SITIO_MES = 15000;
+    /** Decisión de Adriel del 8/12/2026: 7.500 (antes 15.000, D-094). Las variables ASISTENTE_TOPE_* solo pueden bajarlo. */
+    public const TOPE_SITIO_MES = 7500;
 
     /** Una reserva sin terminar de menos de estos segundos cuenta como "en curso". */
     public const SEGUNDOS_EN_CURSO = 60;
@@ -69,7 +69,7 @@ final class ConfigAsistente
         return Modo::desde($crudo);
     }
 
-    /** Tope de intentos por hora de la cuenta: del administrador (60) o de un jugador (20). */
+    /** Tope de intentos por hora de la cuenta: del administrador (30) o de un jugador (10). */
     public static function topeCuentaHora(bool $esAdministrador = false): int
     {
         return $esAdministrador
@@ -77,7 +77,7 @@ final class ConfigAsistente
             : self::tope('cuenta_hora', self::TOPE_CUENTA_HORA);
     }
 
-    /** Tope de respuestas por día de la cuenta: del administrador (60) o de un jugador (10). */
+    /** Tope de respuestas por día de la cuenta: del administrador (30) o de un jugador (5). */
     public static function topeCuentaDia(bool $esAdministrador = false): int
     {
         return $esAdministrador

@@ -75,9 +75,9 @@ paths:
         la transacción y recién después llama a Cloudflare (20 s de espera total en el servidor; el
         navegador espera hasta 30 s). Una consulta en curso por vez en todo el sitio.
 
-        Topes (ventanas UTC): por cuenta jugador, 20 intentos por hora (cuentan también los fallidos) y
-        10 consultas respondidas por día. La cuenta con rol `administrador` tiene 60 intentos por hora y
-        60 respuestas por día (D-079). Para todo el sitio, 500 llamadas por día y 15.000 por mes (D-094, 2026-12-05) (cada
+        Topes (ventanas UTC): por cuenta jugador, 10 intentos por hora (cuentan también los fallidos) y
+        5 consultas respondidas por día. La cuenta con rol `administrador` tiene 30 intentos por hora y
+        30 respuestas por día (D-079; cambio del 8/12/2026). Para todo el sitio, 250 llamadas por día y 7.500 por mes (cambio del 8/12/2026; antes 500 y 15.000, D-094) (cada
         llamada enviada cuenta aunque falle, reintentos incluidos), también las del administrador. Principio: nunca debe
         haber riesgo de superar el cupo diario del modelo.
 
@@ -129,7 +129,7 @@ paths:
                         titulo: Lista del equipo
                         texto_literal: Cada equipo puede anotar hasta 8 personas en su lista, entre titulares y suplentes. Una vez iniciada la copa no se pueden agregar personas a la lista.
                         enlace: /torneos/copa-shooter-tactico-5v5/reglamento/1#articulo-2
-                    restantes_hoy: 9
+                    restantes_hoy: 4
                     clave_siguiente: 00000000-0000-4000-8000-000000000003
                     repetida: false
                 noSe:
@@ -137,7 +137,7 @@ paths:
                   value:
                     tipo: no_se
                     texto: No encontré la respuesta en el reglamento de este torneo. Leé el reglamento completo o consultá a la organización.
-                    restantes_hoy: 8
+                    restantes_hoy: 3
                     clave_siguiente: 00000000-0000-4000-8000-000000000004
                     repetida: false
         '401':
@@ -212,7 +212,7 @@ paths:
                 $ref: '#/components/schemas/Error'
               example:
                 codigo: limite_cuenta_dia
-                mensaje: Ya recibiste tus 10 respuestas de hoy. Se renuevan a las 21:00 (hora de Argentina). # ejemplo de jugador; N es el tope de la cuenta (10 jugador, 60 administrador, D-079)
+                mensaje: Ya recibiste tus 5 respuestas de hoy. Se renuevan a las 21:00 (hora de Argentina). # ejemplo de jugador; N es el tope de la cuenta (5 jugador, 30 administrador, D-079 y cambio del 8/12/2026)
         '502':
           description: |
             `proveedor_error` (conexión, clave, 4xx o 5xx de Cloudflare) o `respuesta_invalida` (formato
@@ -847,7 +847,7 @@ components:
         restantes_hoy:
           type: integer
           minimum: 0
-          description: Respuestas que le quedan hoy a la cuenta, nunca menos de 0. Para el administrador, de sus 60 diarias (D-079); nunca es `null`.
+          description: Respuestas que le quedan hoy a la cuenta, nunca menos de 0. Para el administrador, de sus 30 diarias (D-079; cambio del 8/12/2026); nunca es `null`.
         clave_siguiente:
           type: string
           format: uuid
@@ -866,7 +866,7 @@ components:
         restantes_hoy:
           type: integer
           minimum: 0
-          description: Respuestas que le quedan hoy a la cuenta, nunca menos de 0. Para el administrador, de sus 60 diarias (D-079); nunca es `null`.
+          description: Respuestas que le quedan hoy a la cuenta, nunca menos de 0. Para el administrador, de sus 30 diarias (D-079; cambio del 8/12/2026); nunca es `null`.
         clave_siguiente:
           type: string
           format: uuid
@@ -885,7 +885,7 @@ components:
         restantes_hoy:
           type: integer
           minimum: 0
-          description: Respuestas que le quedan hoy a la cuenta, nunca menos de 0. Para el administrador, de sus 60 diarias (D-079); nunca es `null`.
+          description: Respuestas que le quedan hoy a la cuenta, nunca menos de 0. Para el administrador, de sus 30 diarias (D-079; cambio del 8/12/2026); nunca es `null`.
         clave_siguiente:
           type: string
           format: uuid

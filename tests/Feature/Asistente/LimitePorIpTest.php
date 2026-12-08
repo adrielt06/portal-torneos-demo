@@ -158,8 +158,8 @@ class LimitePorIpTest extends CasoDeAsistente
     {
         $this->consumir(self::IP_A, 30);
         $usuario = $this->jugadorConsentido();
-        // La cuenta ya está sobre su tope por hora (20 intentos en la última hora).
-        $this->sembrar(20, ['usuario_id' => $usuario->id, 'creada_en' => fn (int $i) => now()->subMinutes(5 + $i)]);
+        // La cuenta ya está sobre su tope por hora (10 intentos en la última hora).
+        $this->sembrar(10,['usuario_id' => $usuario->id, 'creada_en' => fn (int $i) => now()->subMinutes(5 + $i)]);
         $antes = $this->contadores();
 
         // Con la IP en el tope, gana limite_ip.
@@ -180,33 +180,33 @@ class LimitePorIpTest extends CasoDeAsistente
         $this->conVariables(['ASISTENTE_TOPE_IP_HORA' => '6']);
         $this->ipDeLaConsulta = '';
         $this->ipRemota = '198.51.100.40';
-        $usuario = $this->jugadorConsentido();
+        // Una cuenta nueva por consulta: el tope diario de la cuenta (5) no entra en esta prueba, solo el de la IP.
         for ($i = 1; $i <= 6; $i++) {
-            $this->consultar($usuario)->assertOk();
+            $this->consultar($this->jugadorConsentido())->assertOk();
         }
 
-        $this->afirmarLimiteIp($this->consultar($usuario));
+        $this->afirmarLimiteIp($this->consultar($this->jugadorConsentido()));
         // Otra dirección de conexión no comparte contador.
         $this->ipRemota = '198.51.100.41';
-        $this->consultar($usuario)->assertOk();
+        $this->consultar($this->jugadorConsentido())->assertOk();
     }
 
     public function test_criterio_75_con_un_encabezado_no_valido_se_usa_la_direccion_de_la_conexion_y_el_contador_es_consistente(): void
     {
         $this->conVariables(['ASISTENTE_TOPE_IP_HORA' => '6']);
         $this->ipRemota = '198.51.100.42';
-        $usuario = $this->jugadorConsentido();
 
         // Tres pedidos con basura distinta, tres sin encabezado: todos cuentan en la misma dirección de conexión.
+        // Una cuenta nueva por pedido: el tope diario de la cuenta (5) no entra en esta prueba, solo el de la IP.
         foreach (['xxx', 'no-es-una-ip', '999.999.999.999', '', '', ''] as $encabezado) {
             $this->ipDeLaConsulta = $encabezado;
-            $this->consultar($usuario)->assertOk();
+            $this->consultar($this->jugadorConsentido())->assertOk();
         }
 
         $this->ipDeLaConsulta = 'yyy';
-        $this->afirmarLimiteIp($this->consultar($usuario));
+        $this->afirmarLimiteIp($this->consultar($this->jugadorConsentido()));
         $this->ipDeLaConsulta = '';
-        $this->afirmarLimiteIp($this->consultar($usuario));
+        $this->afirmarLimiteIp($this->consultar($this->jugadorConsentido()));
     }
 
     public function test_criterio_75_con_un_cf_connecting_ip_valido_manda_ese_valor_y_no_la_direccion_de_la_conexion(): void
@@ -237,7 +237,8 @@ class LimitePorIpTest extends CasoDeAsistente
 
         $this->travelTo(now()->addMinutes(61));
 
-        $this->consultar($usuario)->assertOk();
+        // Cuenta nueva: la primera ya respondió sus 5 del día y la hora siguiente es del mismo día UTC.
+        $this->consultar($this->jugadorConsentido())->assertOk();
     }
 
     public function test_criterio_76_con_tope_100_el_tope_sigue_en_30(): void

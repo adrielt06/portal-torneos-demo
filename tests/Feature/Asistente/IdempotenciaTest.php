@@ -76,11 +76,11 @@ class IdempotenciaTest extends CasoDeAsistente
     public function test_criterio_38_la_repeticion_devuelve_el_resultado_aunque_con_esa_consulta_se_haya_alcanzado_un_tope(): void
     {
         $usuario = $this->jugadorConsentido();
-        $this->sembrar(9, ['usuario_id' => $usuario->id, 'creada_en' => fn (int $i) => now()->subHours($i + 1)]);
+        $this->sembrar(4, ['usuario_id' => $usuario->id, 'creada_en' => fn (int $i) => now()->subHours($i + 1)]);
         $clave = $this->uuid();
         $primera = $this->pregunta($usuario, 'cita', ['clave_idempotencia' => $clave]);
         $primera->assertOk();
-        $this->assertSame(0, $primera->json('restantes_hoy'), 'La décima respondida');
+        $this->assertSame(0, $primera->json('restantes_hoy'), 'La quinta respondida');
         $antes = $this->conteo();
         $this->simular();
 
@@ -135,7 +135,7 @@ class IdempotenciaTest extends CasoDeAsistente
         $this->assertFalse($otraClave->json('repetida'));
         $this->assertCount(1, $this->llamadas);
         $this->assertFalse($otraPregunta->json('repetida'));
-        $this->assertSame(7, $otraPregunta->json('restantes_hoy'), '3 respondidas');
+        $this->assertSame(2, $otraPregunta->json('restantes_hoy'), '3 respondidas de 5');
         $this->assertSame(3, $this->conteo()['filas']);
     }
 
@@ -318,7 +318,7 @@ class IdempotenciaTest extends CasoDeAsistente
         $this->assertGreaterThan(0, $this->opciones[0]['connect_timeout']);
 
         $siguiente = $this->pregunta($usuario);
-        $this->assertSame(9, $siguiente->json('restantes_hoy'), 'No cuenta como respondida en el tope diario');
+        $this->assertSame(4, $siguiente->json('restantes_hoy'), 'No cuenta como respondida en el tope diario');
     }
 
     public function test_criterio_42_el_tiempo_agotado_cuenta_en_el_tope_de_la_hora_de_la_cuenta(): void
@@ -363,7 +363,7 @@ class IdempotenciaTest extends CasoDeAsistente
 
         $respuesta->assertOk();
         $this->assertSame('respuesta_con_cita', $respuesta->json('tipo'), 'La respuesta del segundo intento es la correcta');
-        $this->assertSame(9, $respuesta->json('restantes_hoy'));
+        $this->assertSame(4, $respuesta->json('restantes_hoy'));
         $this->assertCount(2, $this->llamadas, 'Exactamente un reintento: 2 llamadas simuladas');
         $this->assertSame(2, (int) $this->ultimaFila()->llamadas_enviadas);
         $this->assertSame(['filas' => 1, 'llamadas' => 2], $this->conteo());

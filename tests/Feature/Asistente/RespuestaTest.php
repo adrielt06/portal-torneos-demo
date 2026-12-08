@@ -33,7 +33,7 @@ class RespuestaTest extends CasoDeAsistente
     /**
      * @param  list<int>  $numeros
      */
-    private function afirmarConCita(TestResponse $respuesta, array $numeros, string $slug = self::COPA, ?int $restantes = 9): array
+    private function afirmarConCita(TestResponse $respuesta, array $numeros, string $slug = self::COPA, ?int $restantes = 4): array
     {
         $respuesta->assertOk();
         $json = $respuesta->json();
@@ -59,7 +59,7 @@ class RespuestaTest extends CasoDeAsistente
         $this->assertSame('no_verificada', $json['tipo'] ?? null);
         $this->assertSame(self::TEXTO_NO_VERIFICADA, $json['texto'] ?? null);
         $this->assertArrayNotHasKey('citas', $json, 'No se muestra ninguna cita');
-        $this->assertSame(9, $json['restantes_hoy'] ?? null, 'Cuenta como respondida en el tope diario');
+        $this->assertSame(4, $json['restantes_hoy'] ?? null, 'Cuenta como respondida en el tope diario');
         $this->assertArrayHasKey('clave_siguiente', $json);
         $fila = $this->ultimaFila();
         $this->assertSame('no_verificada', $fila->estado);
@@ -172,7 +172,7 @@ class RespuestaTest extends CasoDeAsistente
         $this->assertSame('no_se', $json['tipo']);
         $this->assertSame(self::TEXTO_NO_SE, $json['texto']);
         $this->assertArrayNotHasKey('citas', $json);
-        $this->assertSame(9, $json['restantes_hoy'], 'no_se cuenta como respondida');
+        $this->assertSame(4, $json['restantes_hoy'], 'no_se cuenta como respondida');
         $this->assertFalse($json['repetida']);
         $this->assertArrayHasKey('clave_siguiente', $json);
         $this->assertStringNotContainsString('Marcador-NOSE-5521', (string) $respuesta->getContent());
@@ -419,14 +419,14 @@ class RespuestaTest extends CasoDeAsistente
         $this->assertSame($modelo, $this->ultimaFila()->respuesta_texto, 'Se guarda entera (hasta 400 caracteres)');
     }
 
-    public function test_criterio_24_un_contenido_invalido_no_cuenta_como_respondida_y_el_siguiente_correcto_deja_9_restantes(): void
+    public function test_criterio_24_un_contenido_invalido_no_cuenta_como_respondida_y_el_siguiente_correcto_deja_4_restantes(): void
     {
         $usuario = $this->jugadorConsentido();
         $this->preguntar($usuario, self::cloudflare('no es json'))->assertStatus(502);
 
         $respuesta = $this->preguntar($usuario, self::cloudflare(self::contenido()));
 
-        $this->assertSame(9, $respuesta->json('restantes_hoy'), 'Solo las respondidas bajan restantes_hoy');
+        $this->assertSame(4, $respuesta->json('restantes_hoy'), 'Solo las respondidas bajan restantes_hoy');
     }
 
     // ---- Criterio 25 ----
@@ -624,8 +624,8 @@ class RespuestaTest extends CasoDeAsistente
         $primera = $this->preguntar($usuario, self::cloudflare(self::contenido('Marcador-CI sin cifras', [])));
         $segunda = $this->preguntar($usuario, self::cloudflare(self::contenido('Marcador-CI sin cifras', [2, 2])));
 
-        $this->assertSame(9, $primera->json('restantes_hoy'));
-        $this->assertSame(8, $segunda->json('restantes_hoy'));
+        $this->assertSame(4, $primera->json('restantes_hoy'));
+        $this->assertSame(3, $segunda->json('restantes_hoy'));
     }
 
     /**
@@ -651,6 +651,6 @@ class RespuestaTest extends CasoDeAsistente
 
         $this->afirmarInvalida($invalida, $clave, 'esquema');
         $valida = $this->preguntar($usuario, self::cloudflare(self::contenido()));
-        $this->afirmarConCita($valida, [2], self::COPA, 9);
+        $this->afirmarConCita($valida, [2], self::COPA, 4);
     }
 }

@@ -49,7 +49,8 @@ return [
     | Valores crudos: se interpretan en App\Asistente\Servicio\ConfigAsistente.
     | habilitado: solo la palabra "true" lo enciende; por omisión está apagado.
     | modo_modelo: C, B o A (ausente equivale a C; otro valor es configuración inválida).
-    | topes: solo pueden BAJAR los topes fijos del código (20, 10, 100 y 1.000).
+    | topes: solo pueden BAJAR los topes fijos del código (jugador: 10 por hora y 5 por día;
+    | administrador: 30 por hora y 30 por día; sitio: 250 por día y 7.500 por mes).
     | Las claves de Cloudflare están en config/services.php (workers_ai).
     |
     */

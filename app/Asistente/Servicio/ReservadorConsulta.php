@@ -21,7 +21,7 @@ final class ReservadorConsulta
     /**
      * Reserva una consulta nueva (o encuentra la existente con esa clave).
      * Orden: clave repetida, consulta en curso en el sitio, cuenta por hora, cuenta por día
-     * (con el tope del rol: administrador 60 y 60, jugador 20 y 10), sitio por día, sitio por mes.
+     * (con el tope del rol: administrador 30 por hora y 30 por día, jugador 10 por hora y 5 por día), sitio por día, sitio por mes.
      */
     public function reservar(
         string $clave,
