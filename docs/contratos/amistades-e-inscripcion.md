@@ -10,6 +10,8 @@ Estado: **propuesta, pendiente de aprobación de Adriel** (7 de diciembre de 202
 
 **Nota de cambio, 7 de diciembre de 2026 (tope de solicitudes pendientes recibidas, RN-AI-31; hallazgo del red-team):** Agregado el 7/12 por hallazgo del red-team; aprobado por Adriel. Hasta ahora no había tope de solicitudes pendientes recibidas por persona, y varias cuentas podían llenar la bandeja de alguien. Cambian: RN-AI-08, RN-AI-31 (nueva), 6.2 (Enviar), 7.2, 8.1 (orden del envío y tabla de errores), 10 (Abuso), 13 (Q7 y puntos resueltos) y 14 (criterios 115 a 118). **Hay que revisar** `backend` (orden de validaciones y recuento dentro de la transacción), `frontend` (mensaje y `data-error` en el formulario de envío) y `qa` (criterios 115 a 118).
 
+**Nota de cambio, 8 de diciembre de 2026 (cupo completo en la ficha y en la inscripción; pedido por Adriel el 8/12 como "cambio aprobado"; el contrato completo sigue como propuesta hasta su aprobación):** con plazo abierto y cupo lleno (N ≥ M, solo en torneos con `cupo_equipos`), la ficha pública muestra "Cupo completo" en lugar de "Inscripciones abiertas hasta ...", no aparece "Inscribirme" para quien no está inscripto y `GET /torneos/{slug}/inscripcion` se titula "Cupo completo". Si se libera un lugar por baja, vuelve a "Inscripciones abiertas hasta ...". Cambian: 8.2 (vista `cupo_completo` y títulos), 8.3 (Estado y Botón), criterios 119 a 125 y Q12 (sección 13). Sin cambio en `POST /torneos/{slug}/inscripcion`, que sigue respondiendo 409 `cupo_completo`. **Hay que revisar** `backend` (estado calculado con el conteo de inscripciones activas), `frontend` (ficha, botones y título) y `qa` (criterios 119 a 125).
+
 Proyecto: Portal de Torneos — demo académica. Todos los datos de este documento son ficticios (correos `@ejemplo.test`, apodos y códigos inventados).
 
 Origen del alcance: `D-090` (primera de las cuatro funciones). El diseño de la Entrega 1 (`RF-09`, `RF-11`, `RF-15`, `RN-03`, `RN-04`, `RN-06`, `RN-09`, `RN-10`, `RN-13`, `RN-17`, `RN-18`, `CU-04`, `CU-06`, `FL-02`) es solo referencia: si algo difiere, vale este documento una vez aprobado. Los IDs `RN-AI-nn` y `CA-AI-nn` son **locales de este contrato** y no son los `RN` del diseño de la Entrega 1.
@@ -368,12 +370,14 @@ Sin campos más allá de `_token`. Orden: CSRF; sesión; límite (el de 60 por h
 | Ya tengo inscripción **activa** en este torneo | El equipo: nombre, integrantes con su rol (solo apodos), versión de reglamento aceptada, el botón de baja (si es capitán y el torneo no comenzó) y, desde D-097, el botón "Salir del equipo" (si soy integrante que no es capitán, `titulares_por_equipo` ≥ 3 y el torneo no comenzó; es informativo, lo decisivo se revalida en el POST) | `inscripto` |
 | No habilitada (`cierre_inscripcion` vacío) | "Este torneo todavía no tiene inscripciones abiertas." Sin formulario | `no_habilitada` |
 | Cerrada | "Las inscripciones de este torneo están cerradas." Sin formulario | `cerrada` |
-| Cupo completo | "El cupo de este torneo se completó." Sin formulario | `cupo_completo` |
+| Cupo completo | "El cupo de este torneo se completó." Sin formulario. Subtítulo del estado (h2): "Cupo completo" (cambio del 8/12; el título principal h1 sigue "Inscripción: <nombre del torneo>") | `cupo_completo` |
 | Sin reglamento vigente | "Este torneo todavía no tiene reglamento publicado." Sin formulario | `sin_reglamento` |
 | Abierta | El formulario, con el cierre en formato `dd/mm/aaaa HH:mm (UTC)`, el cupo libre si hay cupo, la lista de **mis amigos** (cuando el torneo es de equipo), el enlace al reglamento vigente y el aviso "Usá nombres inventados". Si el torneo pide amigos y no tengo suficientes, lo dice y enlaza a `/amigos` | `abierta` |
 | `slug` inexistente | 404, "La página que buscás no existe." | |
 
 Si hay varias condiciones, el orden de prioridad es: inscripto, no habilitada, cerrada, sin reglamento, cupo completo, abierta. Esta pantalla es **informativa**: lo decisivo se revalida en el POST.
+
+Subtítulos del estado (cambio del 8/12, h2): la vista `cupo_completo` muestra "Cupo completo" y la vista `abierta` "Inscripciones abiertas". El título principal (h1) sigue siendo "Inscripción: <nombre del torneo>" en todas las vistas. La vista `cupo_completo` solo aparece con plazo abierto (RN-AI-18) y N ≥ M; con plazo cerrado la vista es `cerrada`. El contrato no definía títulos antes; ver Q12.
 
 **`POST /torneos/{slug}/inscripcion`**
 
@@ -479,10 +483,14 @@ Log `inscripcion.salir` (sección 12.2): `resultado` = `ok` en ambos casos corre
 
 Debajo de la ficha y antes del reglamento:
 
-- **Estado:** "Inscripciones abiertas hasta dd/mm/aaaa HH:mm (UTC)", "Inscripciones cerradas" o "Inscripciones no habilitadas".
+- **Estado:** "Inscripciones abiertas hasta dd/mm/aaaa HH:mm (UTC)", "Cupo completo", "Inscripciones cerradas" o "Inscripciones no habilitadas".
+  - "Cupo completo" (cambio del 8/12) se muestra solo si el torneo tiene `cupo_equipos` (no vacío), el plazo está abierto (RN-AI-18) y N (inscripciones activas) es ≥ M (`cupo_equipos`). Es igual para todas las personas, con o sin sesión. En ese caso no se muestra la fecha de cierre.
+  - Con plazo cerrado o no habilitado, gana ese estado aunque el cupo esté lleno. Los torneos sin cupo nunca muestran "Cupo completo".
+  - Si se da de baja una inscripción y N queda menor que M, vuelve a mostrarse "Inscripciones abiertas hasta ...". El estado se calcula al pedir la página (supuesto: si hubiera caché, debe invalidarse en el alta y en la baja).
 - **Cupo:** "N de M equipos inscriptos" con cupo, o "N equipos inscriptos (sin cupo máximo)". En torneos individuales dice "participantes" en lugar de "equipos".
 - **Lista de inscripciones activas** (orden de creación): nombre del equipo y apodos de sus integrantes con el rol; en los individuales, solo el apodo. Es información pública (RN-14 del diseño; Q6).
-- **Botón:** con sesión, enlace a `/torneos/{slug}/inscripcion` ("Inscribirme", "Ver mi inscripción"); sin sesión, enlace a `/ingreso`.
+- **Botón:** con sesión, enlace a `/torneos/{slug}/inscripcion` ("Inscribirme", "Ver mi inscripción"); sin sesión y con cupo libre, enlace a `/ingreso` con el texto "Ingresar para inscribirme" (propuesto por frontend y aprobado por Adriel el 8/12).
+  - Con "Cupo completo" (cambio del 8/12): "Inscribirme" no aparece para quien no está inscripto; "Ver mi inscripción" sigue para quien ya está inscripto, para que pueda darse de baja. Sin sesión y con cupo completo no hay ningún botón de inscripción: se oculta también el enlace a `/ingreso` (decidido por Adriel el 8/12; Q12).
 - No expone correo, código de amigo, número de usuario ni rol de cuenta. Todo texto, incluidos apodos y nombres de equipo, se escapa (nunca se interpreta como HTML).
 - Sigue funcionando sin sesión y los tres torneos existentes siguen mostrando su reglamento sin cambios.
 
@@ -579,6 +587,8 @@ La tercera duda (reservar apodos de las cuentas de prueba) quedó resuelta como 
 **Q7 Topes numéricos. RESUELTA por Adriel el 7/12 (D-097): aceptados** los de la sección 10, 50 amigos y 20 pendientes. El tope de 100 bloqueados (RN-AI-30) es nuevo y lo agregó este contrato como propuesta provisoria.
 
 **Q8 Cierre de inscripción y baja. RESUELTA por Adriel el 7/12 (D-097): aceptado.** Inscripción hasta las 00:00 UTC del día anterior al inicio; baja hasta las 00:00 UTC del día de inicio (RN-AI-22). La salida del equipo usa el mismo límite que la baja.
+
+**Q12 Cupo completo: tres puntos del cambio del 8/12. RESUELTA por Adriel el 8/12.** (a) Sin sesión y con cupo completo no hay ningún botón de inscripción: se oculta también el enlace a `/ingreso`. Respuesta de Adriel: "Ocultarlo" (8/12). (b) Los títulos "Cupo completo" e "Inscripciones abiertas" quedan como están en 8.2; lo confirmó la conversación principal por estar dentro de lo aprobado por Adriel el 8/12, no es respuesta directa de Adriel. (c) El POST con cupo lleno queda sin cambios (409 `cupo_completo`); misma fuente que (b).
 
 **Q11 ¿Puede salir un titular si hay suplente? RESUELTA por Adriel el 7/12 (D-097): sí.** El suplente pasa automáticamente a titular en la misma transacción. Sin suplente, si la salida deja al equipo sin los titulares mínimos, no puede salir (solo el capitán da de baja). El capitán no puede salir (RN-AI-27 y 28; criterios 96 y 101 ajustados y 107 a 111). **Superada por el cambio del 7/12 (red-team, aprobado por Adriel):** un titular sin suplente sí puede salir, y la inscripción pasa a `baja` (RN-AI-27, c; criterios 96, 108 y 112).
 
@@ -762,6 +772,16 @@ Para `qa`. Se usa PostgreSQL real; la IA no interviene. Los torneos con cupo, ci
 116. Con B en 50 pendientes recibidas, B acepta o rechaza una de ellas: 302 de éxito; después, el envío de C a B responde 302 "Solicitud enviada." y crea la pendiente.
 117. Con B en 50 pendientes recibidas y B bloqueó a A (RN-AI-26): A envía a B y recibe 302 "Solicitud enviada.", igual que en un envío normal; no se crea fila. Con B en 50 pendientes recibidas y sin bloqueo entre ambas, el envío de A responde 409 `tope_recibidas_otra_persona` (criterio 115). Si A es la que bloqueó a B, responde 409 `bloqueaste_a_esa_persona` y no el tope.
 118. Concurrencia del tope: con B en 49 pendientes recibidas y dos envíos simultáneos de personas distintas (C y D), termina con **exactamente 50** pendientes recibidas y una de las dos respuestas es 409 `tope_recibidas_otra_persona`. El log `amistad.enviar` del fallido tiene `resultado: rechazado` y `motivo: tope_recibidas_otra_persona`, y no contiene el número de B.
+
+### Cupo completo en la ficha y en la inscripción (cambio del 8/12)
+
+119. Torneo de prueba con `cupo_equipos` = 2, plazo abierto y dos inscripciones activas: `GET /torneos/{slug}` sin sesión muestra "Cupo completo", no muestra "Inscripciones abiertas hasta" y la línea de cupo dice "2 de 2 equipos inscriptos" (en individual, "participantes").
+120. Mismo torneo, con sesión: una cuenta no inscripta no ve "Inscribirme" ni "Ver mi inscripción"; una de las dos inscriptas ve "Ver mi inscripción" y no ve "Inscribirme". Sin sesión, la ficha no muestra ningún botón de inscripción ni el enlace a `/ingreso`.
+121. Mismo torneo: se da de baja una inscripción (302 "Inscripción dada de baja. El lugar quedó libre."). La ficha vuelve a mostrar "Inscripciones abiertas hasta dd/mm/aaaa HH:mm (UTC)" y una cuenta no inscripta vuelve a ver "Inscribirme".
+122. Mismo torneo con cupo lleno: `GET /torneos/{slug}/inscripcion` de una cuenta no inscripta responde 200 con el subtítulo "Cupo completo" (h2) y el título principal "Inscripción: <nombre del torneo>" (h1), `data-estado="cupo_completo"` y sin formulario. Con un lugar libre, el mismo GET muestra el subtítulo "Inscripciones abiertas" y el formulario (`data-estado="abierta"`).
+123. Mismo torneo con cupo lleno: una cuenta inscripta ve `data-estado="inscripto"` y no el subtítulo "Cupo completo" (el orden de prioridad de 8.2 no cambia).
+124. Con cupo lleno, un POST válido de una cuenta no inscripta responde 409 `cupo_completo` con el mensaje de 8.2 y no cambia nada (sin cambio respecto de antes).
+125. Plazo cerrado con cupo lleno: la ficha muestra "Inscripciones cerradas", no "Cupo completo". Torneo sin `cupo_equipos` con más de 256 inscripciones de prueba: la ficha nunca muestra "Cupo completo".
 
 ## 15. Ejemplos ficticios
 

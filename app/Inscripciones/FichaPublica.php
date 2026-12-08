@@ -12,8 +12,9 @@ use Illuminate\Support\Facades\DB;
  * Solo nombre del equipo y apodos con su rol de las inscripciones activas. Nunca correo, código,
  * número de usuario ni rol de cuenta. Todo texto se escapa en la vista.
  *
- * Variable de la vista torneos.mostrar: inscripcionPublica con estado (abiertas, cerradas o
- * no_habilitadas), cierre_texto (dd/mm/aaaa HH:mm (UTC) o null), inscriptos (int), cupo (int o null),
+ * Variable de la vista torneos.mostrar: inscripcionPublica con estado (abiertas, cupo_completo,
+ * cerradas o no_habilitadas; se calcula en cada pedido, sin caché), con_sesion, mostrar_inscribirme,
+ * mostrar_ver_inscripcion, mostrar_ingreso (bool), cierre_texto (dd/mm/aaaa HH:mm (UTC) o null), inscriptos (int), cupo (int o null),
  * individual (bool; en la vista "participantes" en vez de "equipos"), lista (por inscripción activa, en orden
  * de creación: nombre, null si es individual, e integrantes con apodo y rol), lista_truncada (bool),
  * yo_inscripto (bool, solo con sesión) y url_inscripcion (/torneos/{slug}/inscripcion).
@@ -60,11 +61,25 @@ final class FichaPublica
         $yoInscripto = $usuario !== null
             && DB::table('integrantes')->where('torneo_id', $torneo->getKey())->where('cuenta_id', $usuario)->exists();
 
+        // Cambio del 8/12: con plazo abierto, cupo máximo definido y N >= M, el estado es cupo_completo.
+        // Con plazo cerrado o no habilitado gana ese estado; sin cupo máximo nunca hay cupo completo.
+        $cupo = $torneo->cupo_equipos === null ? null : (int) $torneo->cupo_equipos;
+        if ($estado === 'abiertas' && $cupo !== null && $total >= $cupo) {
+            $estado = 'cupo_completo';
+        }
+        $conSesion = $usuario !== null;
+
         return [
             'estado' => $estado,
+            'con_sesion' => $conSesion,
+            // Botones: sin "Inscribirme" con cupo completo; "Ver mi inscripción" para inscriptos;
+            // sin sesión y con cupo completo, ni botón ni enlace a /ingreso.
+            'mostrar_inscribirme' => $conSesion && ! $yoInscripto && $estado === 'abiertas',
+            'mostrar_ver_inscripcion' => $conSesion && $yoInscripto,
+            'mostrar_ingreso' => ! $conSesion && $estado !== 'cupo_completo',
             'cierre_texto' => $cierre === null ? null : Ayudas::formatoCierre($cierre),
             'inscriptos' => $total,
-            'cupo' => $torneo->cupo_equipos === null ? null : (int) $torneo->cupo_equipos,
+            'cupo' => $cupo,
             'individual' => (int) $torneo->titulares_por_equipo === 1,
             'lista' => array_map(fn ($f) => [
                 'nombre' => $f->nombre_equipo,

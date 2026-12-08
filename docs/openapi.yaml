@@ -9,8 +9,11 @@ info:
     - `POST /asistente/consultas`: aprobada el 2 de diciembre de 2026 por la persona responsable
       (D-065 a D-070). Cambio D-080 (código `limite_ip`, 429 por IP): aprobado por Adriel el 3 de diciembre de 2026.
 
-    Esta descripción contiene solo las rutas JSON. Las páginas y los formularios del sitio son HTML
-    (Blade) y no forman parte de esta API: `/`, `/registro`, `/ingreso`, `/salida`, `/reglas-de-uso`,
+    Esta descripción contiene las rutas JSON. Las páginas y los formularios del sitio son HTML
+    (Blade) y no forman parte de esta API, salvo las de amistad e inscripción que están marcadas con
+    `x-formato` (son formularios y páginas HTML, no JSON; se listan solo para ubicar sus pedidos y
+    respuestas): `/amigos`, `/torneos/{slug}/inscripcion`, `/mis-inscripciones` y las rutas POST de
+    amistad, bloqueo y baja o salida de equipo. Resto de páginas: `/`, `/registro`, `/ingreso`, `/salida`, `/reglas-de-uso`,
     `/estado`, `/admin/prueba-ia`, `/torneos`, `/torneos/{slug}`,
     `/torneos/{slug}/reglamento/{version}` y `/asistente/consentimiento` (GET y POST).
     Sus reglas están en los contratos:
@@ -19,6 +22,8 @@ info:
     - Salud, estado, errores, https y logs: `docs/contratos/estado-y-logs.md`
     - Prueba temporal de IA: `docs/contratos/prueba-ia.md`
     - Torneos, reglamentos, consentimiento y asistente: `docs/contratos/reglamentos-y-asistente.md`
+    - Amistades, bloqueos e inscripción por equipos: `docs/contratos/amistades-e-inscripcion.md`
+      (propuesta del 7 y 8 de diciembre de 2026, pendiente de aprobación de Adriel)
 
     Proyecto académico con datos ficticios.
 servers:
@@ -28,12 +33,17 @@ tags:
     description: Comprobación automática de Render
   - name: Asistente
     description: Consultas al asistente de reglamentos
+  - name: Amistades
+    description: Amigos, solicitudes y bloqueos (formularios HTML)
+  - name: Inscripciones
+    description: Inscripción de equipos con cupo y salida o baja (formularios HTML)
 paths:
   /salud:
     get:
       tags: [Salud]
       operationId: obtenerSalud
       summary: Comprobación de salud
+      security: []
       description: |
         No usa la base de datos, la sesión ni la caché, y no envía cookies.
         Contrato: `docs/contratos/estado-y-logs.md`.
@@ -240,6 +250,514 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/Error'
+  /amigos:
+    get:
+      tags: [Amistades]
+      operationId: verAmigos
+      x-formato: pagina-html
+      summary: Ver mis amigos, solicitudes y bloqueados
+      description: |
+        Página HTML (no JSON). Contrato: `docs/contratos/amistades-e-inscripcion.md`, R-AI-01 y 8.1.
+        Muestra mi código de amigo, mis amigos, solicitudes recibidas y enviadas, y mis bloqueados con "Desbloquear".
+        Ve solo lo propio. Estado: propuesta.
+      security:
+        - sesion: []
+      responses:
+        '200':
+          description: Página con los datos propios.
+        '302':
+          description: Sin sesión, a `/ingreso`.
+        '503':
+          description: Base no disponible (mensaje de `estado-y-logs.md`).
+  /amigos/solicitudes:
+    post:
+      tags: [Amistades]
+      operationId: enviarSolicitudAmistad
+      x-formato: formulario-html
+      summary: Enviar una solicitud de amistad por apodo o por código
+      description: |
+        Formulario `application/x-www-form-urlencoded` (no JSON). Contrato: sección 8.1 (R-AI-02).
+        Debe venir exactamente uno de `apodo` (3 a 30 caracteres) o `codigo` (8 caracteres). Límite: 10 envíos
+        por hora y por cuenta, cuenta todo pedido válido o no. Un caso neutro (repetida, rechazada, o enviada a quien
+        me bloqueó) responde igual: "Solicitud enviada.". El valor escrito no se guarda ni se registra.
+        Estado: propuesta.
+      security:
+        - sesion: []
+          csrf: []
+      requestBody:
+        required: true
+        content:
+          application/x-www-form-urlencoded:
+            schema:
+              type: object
+              required: [_token]
+              properties:
+                _token:
+                  type: string
+                apodo:
+                  type: string
+                  maxLength: 30
+                codigo:
+                  type: string
+                  maxLength: 12
+      responses:
+        '302':
+          description: |
+            A `/amigos`. Éxito con aviso "Solicitud enviada.". Errores con `data-error`: `destino_invalido`,
+            `codigo_invalido`, `codigo_inexistente`, `codigo_propio`, `apodo_invalido`, `apodo_inexistente`,
+            `apodo_propio`. Sin sesión, a `/ingreso`.
+        '409':
+          description: |
+            `bloqueaste_a_esa_persona`, `ya_son_amigos`, `solicitud_recibida`, `tope_solicitudes` (20 pendientes
+            enviadas), `tope_amigos` (50), `tope_recibidas_otra_persona` (50 pendientes recibidas por la otra persona).
+        '419':
+          description: Token CSRF ausente o vencido.
+        '429':
+          description: Límite por hora (`limite_usuario`), con `Retry-After`.
+        '503':
+          description: Base no disponible.
+  /amigos/solicitudes/{amistad}/aceptar:
+    post:
+      tags: [Amistades]
+      operationId: aceptarSolicitudAmistad
+      x-formato: formulario-html
+      summary: Aceptar una solicitud recibida
+      description: |
+        Solo el destinatario. Solo `_token` como campo. Contrato: sección 8.1 y R-AI-03. Estado: propuesta.
+      security:
+        - sesion: []
+          csrf: []
+      parameters:
+        - name: amistad
+          in: path
+          required: true
+          schema:
+            type: integer
+            minimum: 1
+          description: Número de fila de la base. Un valor que no sea entero positivo se trata como inexistente (404).
+      responses:
+        '302':
+          description: A `/amigos` con "Solicitud aceptada.". Error con `data-error` `solicitud_no_pendiente` o `tope_amigos` / `tope_amigos_otra_persona` según el caso.
+        '403':
+          description: Participa pero no es el destinatario (`sin_permiso`).
+        '404':
+          description: Inexistente o ajena (idéntico en ambos casos).
+        '409':
+          description: '`solicitud_no_pendiente`, `tope_amigos` o `tope_amigos_otra_persona`.'
+        '419':
+          description: Token CSRF ausente o vencido.
+        '429':
+          description: Límite de 60 acciones por hora (`limite_usuario`), con `Retry-After`.
+        '503':
+          description: Base no disponible.
+  /amigos/solicitudes/{amistad}/rechazar:
+    post:
+      tags: [Amistades]
+      operationId: rechazarSolicitudAmistad
+      x-formato: formulario-html
+      summary: Rechazar una solicitud recibida
+      description: |
+        Solo el destinatario. Contrato: sección 8.1 y R-AI-04. La solicitud queda `rechazada` y el solicitante
+        no recibe aviso. Estado: propuesta.
+      security:
+        - sesion: []
+          csrf: []
+      parameters:
+        - name: amistad
+          in: path
+          required: true
+          schema:
+            type: integer
+            minimum: 1
+      responses:
+        '302':
+          description: A `/amigos` con "Solicitud rechazada.". Error con `data-error` `solicitud_no_pendiente` (aviso "Esa solicitud ya no está pendiente.").
+        '403':
+          description: Participa pero no es el destinatario (`sin_permiso`).
+        '404':
+          description: Inexistente o ajena (idéntico en ambos casos).
+        '419':
+          description: Token CSRF ausente o vencido.
+        '429':
+          description: Límite de 60 acciones por hora (`limite_usuario`), con `Retry-After`.
+        '503':
+          description: Base no disponible.
+  /amigos/solicitudes/{amistad}/cancelar:
+    post:
+      tags: [Amistades]
+      operationId: cancelarSolicitudAmistad
+      x-formato: formulario-html
+      summary: Cancelar una solicitud pendiente que envié
+      description: |
+        Solo el solicitante. Contrato: sección 8.1 y R-AI-05. Estado: propuesta.
+      security:
+        - sesion: []
+          csrf: []
+      parameters:
+        - name: amistad
+          in: path
+          required: true
+          schema:
+            type: integer
+            minimum: 1
+      responses:
+        '302':
+          description: A `/amigos` con "Solicitud cancelada.". Error con `data-error` `solicitud_no_pendiente`.
+        '403':
+          description: Participa pero no es el solicitante (`sin_permiso`).
+        '404':
+          description: Inexistente o ajena (idéntico en ambos casos).
+        '419':
+          description: Token CSRF ausente o vencido.
+        '429':
+          description: Límite de 60 acciones por hora (`limite_usuario`), con `Retry-After`.
+        '503':
+          description: Base no disponible.
+  /amigos/{amistad}/eliminar:
+    post:
+      tags: [Amistades]
+      operationId: eliminarAmistad
+      x-formato: formulario-html
+      summary: Eliminar una amistad aceptada
+      description: |
+        Cualquiera de las dos personas. Contrato: sección 8.1 y R-AI-06. Estado: propuesta.
+      security:
+        - sesion: []
+          csrf: []
+      parameters:
+        - name: amistad
+          in: path
+          required: true
+          schema:
+            type: integer
+            minimum: 1
+      responses:
+        '302':
+          description: A `/amigos` con "Amistad eliminada.". Error con `data-error` `solicitud_no_pendiente` (aviso "Esa amistad no está activa.") si no está aceptada.
+        '404':
+          description: Inexistente o ajena (idéntico en ambos casos).
+        '419':
+          description: Token CSRF ausente o vencido.
+        '429':
+          description: Límite de 60 acciones por hora (`limite_usuario`), con `Retry-After`.
+        '503':
+          description: Base no disponible.
+  /amigos/solicitudes/{amistad}/bloquear:
+    post:
+      tags: [Amistades]
+      operationId: bloquearDesdeSolicitud
+      x-formato: formulario-html
+      summary: Bloquear a quien me envió una solicitud pendiente
+      description: |
+        Solo el destinatario (D-097; R-AI-12). Éxito: 302 a `/amigos` con "Usuario bloqueado. No se enterará.".
+        Contrato: sección 8.1 (bloqueos). Estado: propuesta.
+      security:
+        - sesion: []
+          csrf: []
+      parameters:
+        - name: amistad
+          in: path
+          required: true
+          schema:
+            type: integer
+            minimum: 1
+      responses:
+        '302':
+          description: A `/amigos` con "Usuario bloqueado. No se enterará.". Error con `data-error` `solicitud_no_pendiente`.
+        '403':
+          description: Participa pero es el solicitante (`sin_permiso`).
+        '404':
+          description: Inexistente o ajena (idéntico en ambos casos).
+        '409':
+          description: '`solicitud_no_pendiente` o `tope_bloqueos` (100 personas bloqueadas, RN-AI-30).'
+        '419':
+          description: Token CSRF ausente o vencido.
+        '429':
+          description: Límite de 60 acciones por hora (`limite_usuario`), con `Retry-After`.
+        '503':
+          description: Base no disponible.
+  /amigos/{amistad}/bloquear:
+    post:
+      tags: [Amistades]
+      operationId: bloquearAmigo
+      x-formato: formulario-html
+      summary: Bloquear a un amigo
+      description: |
+        Cualquiera de las dos personas de una amistad aceptada (D-097; R-AI-13). Éxito: 302 a `/amigos` con
+        "Usuario bloqueado. No se enterará.". Estado: propuesta.
+      security:
+        - sesion: []
+          csrf: []
+      parameters:
+        - name: amistad
+          in: path
+          required: true
+          schema:
+            type: integer
+            minimum: 1
+      responses:
+        '302':
+          description: A `/amigos` con "Usuario bloqueado. No se enterará.".
+        '404':
+          description: Inexistente o ajena (idéntico en ambos casos).
+        '409':
+          description: '`solicitud_no_pendiente` (aviso "Esa amistad no está activa.") o `tope_bloqueos`.'
+        '419':
+          description: Token CSRF ausente o vencido.
+        '429':
+          description: Límite de 60 acciones por hora (`limite_usuario`), con `Retry-After`.
+        '503':
+          description: Base no disponible.
+  /amigos/bloqueos/{bloqueo}/desbloquear:
+    post:
+      tags: [Amistades]
+      operationId: desbloquear
+      x-formato: formulario-html
+      summary: Desbloquear a una persona bloqueada
+      description: |
+        Solo quien bloqueó (D-097; R-AI-14). Éxito: 302 a `/amigos` con "Usuario desbloqueado.". Estado: propuesta.
+      security:
+        - sesion: []
+          csrf: []
+      parameters:
+        - name: bloqueo
+          in: path
+          required: true
+          schema:
+            type: integer
+            minimum: 1
+      responses:
+        '302':
+          description: A `/amigos` con "Usuario desbloqueado.".
+        '404':
+          description: Inexistente o de otra persona (idéntico en ambos casos).
+        '419':
+          description: Token CSRF ausente o vencido.
+        '429':
+          description: Límite de 60 acciones por hora (`limite_usuario`), con `Retry-After`.
+        '503':
+          description: Base no disponible.
+  /torneos/{slug}/inscripcion:
+    get:
+      tags: [Inscripciones]
+      operationId: verInscripcion
+      x-formato: pagina-html
+      summary: Formulario de inscripción o mi inscripción
+      description: |
+        Página HTML (no JSON). Contrato: sección 8.2 (R-AI-07). Muestra una vista según el estado, en este orden:
+        `inscripto`, `no_habilitada`, `cerrada`, `sin_reglamento`, `cupo_completo`, `abierta`.
+        Vista `cupo_completo` (cambio del 8/12): con plazo abierto y N ≥ M, subtítulo (h2) "Cupo completo", sin formulario.
+        Vista `abierta`: subtítulo (h2) "Inscripciones abiertas" y formulario. Estado: propuesta.
+      security:
+        - sesion: []
+      parameters:
+        - name: slug
+          in: path
+          required: true
+          schema:
+            type: string
+            maxLength: 60
+            pattern: '^[a-z0-9-]+$'
+      responses:
+        '200':
+          description: Una de las vistas de la sección 8.2 (`data-estado`).
+        '302':
+          description: Sin sesión, a `/ingreso`.
+        '404':
+          description: Torneo inexistente ("La página que buscás no existe.").
+        '503':
+          description: Base no disponible.
+    post:
+      tags: [Inscripciones]
+      operationId: crearInscripcion
+      x-formato: formulario-html
+      summary: Inscribir un equipo con cupo
+      description: |
+        Formulario `application/x-www-form-urlencoded` (no JSON). Contrato: sección 8.2 (R-AI-08) y 6.1.
+        Campos: `_token`, `clave_envio` (UUID v4), `reglamento_version` (entero, debe ser la vigente),
+        `acepta_reglamento=1`; `nombre_equipo` y `integrantes[]` solo si el torneo es de equipo; `suplente` si
+        el torneo lo admite. Límite: 10 inscripciones por hora y por cuenta. Sin cambios en el POST por el
+        cupo completo (cambio del 8/12): sigue 409 `cupo_completo`. Estado: propuesta.
+      security:
+        - sesion: []
+          csrf: []
+      parameters:
+        - name: slug
+          in: path
+          required: true
+          schema:
+            type: string
+            maxLength: 60
+            pattern: '^[a-z0-9-]+$'
+      requestBody:
+        required: true
+        content:
+          application/x-www-form-urlencoded:
+            schema:
+              type: object
+              required: [_token, clave_envio, reglamento_version, acepta_reglamento]
+              properties:
+                _token:
+                  type: string
+                clave_envio:
+                  type: string
+                  format: uuid
+                reglamento_version:
+                  type: integer
+                  minimum: 1
+                acepta_reglamento:
+                  type: string
+                  enum: ['1']
+                nombre_equipo:
+                  type: string
+                  minLength: 3
+                  maxLength: 40
+                integrantes:
+                  type: array
+                  maxItems: 10
+                  items:
+                    type: integer
+                    minimum: 1
+                suplente:
+                  type: integer
+                  minimum: 1
+      responses:
+        '302':
+          description: |
+            A `/torneos/{slug}/inscripcion`. Éxito con "Inscripción confirmada. Tu equipo ya tiene lugar en el torneo."
+            o, si la clave ya se usó, "Tu inscripción ya estaba registrada.". Errores de forma con `data-error`:
+            `nombre_invalido`, `integrantes_cantidad`, `integrante_repetido`, `integrante_propio`,
+            `suplente_no_permitido`, `reglamento_sin_aceptar`, `clave_invalida`.
+        '404':
+          description: Torneo inexistente.
+        '409':
+          description: |
+            `inscripcion_no_habilitada`, `inscripciones_cerradas`, `cupo_completo`, `sin_reglamento`,
+            `reglamento_cambiado`, `capitan_ya_inscripto`, `no_es_amigo`, `integrante_ocupado`, `nombre_repetido`.
+        '419':
+          description: Token CSRF ausente o vencido.
+        '429':
+          description: Límite por hora (`limite_usuario`), con `Retry-After`.
+        '503':
+          description: |
+            `ocupado` (con `Retry-After: 5`, bloqueo del torneo vencido o reintentos agotados) o base no disponible.
+  /mis-inscripciones:
+    get:
+      tags: [Inscripciones]
+      operationId: verMisInscripciones
+      x-formato: pagina-html
+      summary: Mis inscripciones activas y dadas de baja
+      description: |
+        Página HTML (no JSON). Contrato: sección 8.2 y R-AI-09. Solo las propias. Estado: propuesta.
+      security:
+        - sesion: []
+      responses:
+        '200':
+          description: Lista propia, incluidas las dadas de baja.
+        '302':
+          description: Sin sesión, a `/ingreso`.
+        '503':
+          description: Base no disponible.
+  /inscripciones/{inscripcion}/baja:
+    post:
+      tags: [Inscripciones]
+      operationId: darBajaInscripcion
+      x-formato: formulario-html
+      summary: Dar de baja el equipo (solo el capitán)
+      description: |
+        Formulario HTML (no JSON). Campos: `_token` y `confirmar=1`. Límite de 20 bajas por hora y por cuenta,
+        compartido con la salida del equipo. Contrato: sección 8.2 (baja) y R-AI-10. Estado: propuesta.
+      security:
+        - sesion: []
+          csrf: []
+      parameters:
+        - name: inscripcion
+          in: path
+          required: true
+          schema:
+            type: integer
+            minimum: 1
+      requestBody:
+        required: true
+        content:
+          application/x-www-form-urlencoded:
+            schema:
+              type: object
+              required: [_token, confirmar]
+              properties:
+                _token:
+                  type: string
+                confirmar:
+                  type: string
+                  enum: ['1']
+      responses:
+        '302':
+          description: |
+            A `/mis-inscripciones` con "Inscripción dada de baja. El lugar quedó libre.". Sin cambios: "La inscripción
+            ya estaba dada de baja." (302 a la misma página). Falta `confirmar`: `confirmacion_requerida`.
+        '403':
+          description: Participa como titular o suplente, no como capitán (`sin_permiso`).
+        '404':
+          description: Inexistente, o la persona no participa en esa inscripción (idéntico).
+        '409':
+          description: '`torneo_comenzado` (desde las 00:00 UTC de `fecha_inicio`).'
+        '419':
+          description: Token CSRF ausente o vencido.
+        '429':
+          description: Límite de 20 bajas o salidas por hora (`limite_usuario`), con `Retry-After`.
+        '503':
+          description: Base no disponible.
+  /inscripciones/{inscripcion}/salir:
+    post:
+      tags: [Inscripciones]
+      operationId: salirDelEquipo
+      x-formato: formulario-html
+      summary: Salir de un equipo (integrante que no es capitán)
+      description: |
+        Formulario HTML (no JSON). Campos: `_token` y `confirmar=1`. Contrato: sección 8.2 (salida), R-AI-15 y
+        RN-AI-27. Cambio del 7/12 por hallazgo del red-team. Comparte el tope de 20 por hora con las bajas.
+        Estado: propuesta.
+      security:
+        - sesion: []
+          csrf: []
+      parameters:
+        - name: inscripcion
+          in: path
+          required: true
+          schema:
+            type: integer
+            minimum: 1
+      requestBody:
+        required: true
+        content:
+          application/x-www-form-urlencoded:
+            schema:
+              type: object
+              required: [_token, confirmar]
+              properties:
+                _token:
+                  type: string
+                confirmar:
+                  type: string
+                  enum: ['1']
+      responses:
+        '302':
+          description: |
+            A `/mis-inscripciones` con "Saliste del equipo." o, si quedó incompleto con un titular sin suplente,
+            "Saliste del equipo. Como quedó incompleto, la inscripción del equipo se dio de baja y el lugar quedó libre.".
+            Falta `confirmar`: `confirmacion_requerida`.
+        '403':
+          description: Participa como capitán (`sin_permiso`).
+        '404':
+          description: Inexistente, dada de baja, o la persona no participa (idéntico en todos los casos).
+        '409':
+          description: '`torneo_comenzado`.'
+        '419':
+          description: Token CSRF ausente o vencido.
+        '429':
+          description: Límite de 20 bajas o salidas por hora (`limite_usuario`), con `Retry-After`.
+        '503':
+          description: Base no disponible.
 components:
   securitySchemes:
     sesion:

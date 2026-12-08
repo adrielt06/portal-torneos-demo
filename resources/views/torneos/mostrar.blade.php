@@ -63,6 +63,8 @@
             <p>
                 @if ($ip['estado'] === 'abiertas')
                     Inscripciones abiertas hasta {{ $ip['cierre_texto'] }}
+                @elseif ($ip['estado'] === 'cupo_completo')
+                    Cupo completo
                 @elseif ($ip['estado'] === 'cerradas')
                     Inscripciones cerradas
                 @else
@@ -102,9 +104,19 @@
                 @endif
             @endif
 
-            <p class="acciones">
-                <a class="boton @if (empty($ip['yo_inscripto'])) @else boton-secundario @endif" href="{{ $ip['url_inscripcion'] }}">{{ ! empty($ip['yo_inscripto']) ? 'Ver mi inscripción' : 'Inscribirme' }}</a>
-            </p>
+            @if (! empty($ip['mostrar_inscribirme']) || ! empty($ip['mostrar_ver_inscripcion']) || ! empty($ip['mostrar_ingreso']))
+                <p class="acciones">
+                    @if (! empty($ip['mostrar_inscribirme']))
+                        <a class="boton" href="{{ $ip['url_inscripcion'] }}">Inscribirme</a>
+                    @endif
+                    @if (! empty($ip['mostrar_ver_inscripcion']))
+                        <a class="boton boton-secundario" href="{{ $ip['url_inscripcion'] }}">Ver mi inscripción</a>
+                    @endif
+                    @if (! empty($ip['mostrar_ingreso']))
+                        <a class="boton" href="{{ url('/ingreso') }}">Ingresar para inscribirme</a>
+                    @endif
+                </p>
+            @endif
         </section>
     @endisset
 

@@ -70,7 +70,10 @@
     @elseif ($estado === 'cerrada')
         <p class="mensaje" role="status">Las inscripciones de este torneo están cerradas.</p>
     @elseif ($estado === 'cupo_completo')
-        <p class="mensaje" role="status">El cupo de este torneo se completó.</p>
+        <section class="bloque" aria-labelledby="cupo-completo-titulo">
+            <h2 id="cupo-completo-titulo">Cupo completo</h2>
+            <p class="mensaje" role="status">El cupo de este torneo se completó.</p>
+        </section>
     @elseif ($estado === 'sin_reglamento')
         <p class="mensaje" role="status">Este torneo todavía no tiene reglamento publicado.</p>
     @elseif ($estado === 'abierta')
