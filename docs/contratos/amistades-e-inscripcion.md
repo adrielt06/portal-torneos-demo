@@ -12,6 +12,8 @@ Estado: **propuesta, pendiente de aprobación de Adriel** (7 de diciembre de 202
 
 **Nota de cambio, 8 de diciembre de 2026 (cupo completo en la ficha y en la inscripción; pedido por Adriel el 8/12 como "cambio aprobado"; el contrato completo sigue como propuesta hasta su aprobación):** con plazo abierto y cupo lleno (N ≥ M, solo en torneos con `cupo_equipos`), la ficha pública muestra "Cupo completo" en lugar de "Inscripciones abiertas hasta ...", no aparece "Inscribirme" para quien no está inscripto y `GET /torneos/{slug}/inscripcion` se titula "Cupo completo". Si se libera un lugar por baja, vuelve a "Inscripciones abiertas hasta ...". Cambian: 8.2 (vista `cupo_completo` y títulos), 8.3 (Estado y Botón), criterios 119 a 125 y Q12 (sección 13). Sin cambio en `POST /torneos/{slug}/inscripcion`, que sigue respondiendo 409 `cupo_completo`. **Hay que revisar** `backend` (estado calculado con el conteo de inscripciones activas), `frontend` (ficha, botones y título) y `qa` (criterios 119 a 125).
 
+**Nota de cambio, 8 de diciembre de 2026 (mejoras de interfaz; pedidas por Adriel el 8/12 como "aprobadas"; el contrato completo sigue como propuesta hasta su aprobación):** cuatro cambios solo de pantalla: (1) íconos con explicación para "mostrar contraseña", "eliminar amigo" y "bloquear amigo"; (2) cartel de confirmación antes de eliminar o bloquear a un amigo; (3) lista de amigos en un desplegable en `/amigos`; (4) apodo y "Cerrar sesión" (o "Ingresar") arriba a la derecha. **No cambian rutas, permisos, respuestas ni mensajes del servidor.** Agrega la sección 18 (reglas `RI-01` a `RI-30` y dudas `D8-1` a `D8-8`) y los criterios 126 a 162 (los 158 a 162 recogen las respuestas de Adriel del 8/12: el "Bloquear" de solicitudes recibidas y el botón de enviar solicitud también pasan a ícono, la confirmación es un panel deslizable con X "Cancelar", y el bloque de sesión no va en `/estado`, `/reglas-de-uso` ni páginas de error). **Hay que revisar** `frontend` (vistas `amistades/index`, `sesion/*`, `inicio`, `layouts/base`, `mostrar-contrasena.js`, estilos), `qa` (criterios 126 a 162; los criterios 3, 9, 19 y 29 siguen valiendo porque la lista sigue en el HTML) y `sesion.md` (nota breve en la sección 1). Las dudas `D8-*` no están resueltas.
+
 Proyecto: Portal de Torneos — demo académica. Todos los datos de este documento son ficticios (correos `@ejemplo.test`, apodos y códigos inventados).
 
 Origen del alcance: `D-090` (primera de las cuatro funciones). El diseño de la Entrega 1 (`RF-09`, `RF-11`, `RF-15`, `RN-03`, `RN-04`, `RN-06`, `RN-09`, `RN-10`, `RN-13`, `RN-17`, `RN-18`, `CU-04`, `CU-06`, `FL-02`) es solo referencia: si algo difiere, vale este documento una vez aprobado. Los IDs `RN-AI-nn` y `CA-AI-nn` son **locales de este contrato** y no son los `RN` del diseño de la Entrega 1.
@@ -783,6 +785,60 @@ Para `qa`. Se usa PostgreSQL real; la IA no interviene. Los torneos con cupo, ci
 124. Con cupo lleno, un POST válido de una cuenta no inscripta responde 409 `cupo_completo` con el mensaje de 8.2 y no cambia nada (sin cambio respecto de antes).
 125. Plazo cerrado con cupo lleno: la ficha muestra "Inscripciones cerradas", no "Cupo completo". Torneo sin `cupo_equipos` con más de 256 inscripciones de prueba: la ficha nunca muestra "Cupo completo".
 
+### Mejoras de interfaz del 8/12 (sección 18)
+
+Íconos con explicación (mejora 1)
+
+126. Con JavaScript, `/ingreso` muestra junto a la contraseña un botón con ícono y nombre accesible "Mostrar contraseña"; al pulsarlo el campo pasa a texto y el nombre a "Ocultar contraseña". `/registro` tiene dos botones: "Mostrar contraseña" y "Mostrar la repetición de la contraseña". Al enviar el formulario o volver con "atrás", los campos quedan ocultos.
+127. Sin JavaScript, `/registro` e `/ingreso` no muestran el botón, los campos son contraseñas comunes y el envío funciona como antes.
+128. En `/amigos` con al menos un amigo (abriendo el desplegable), cada fila tiene dos controles con ícono y nombres "Eliminar a <apodo> de tus amigos" y "Bloquear a <apodo>". No hay en esa lista botones de solo texto "Eliminar amistad" ni "Bloquear".
+129. Al pasar el ratón por cada uno de los tres tipos de ícono (contraseña, eliminar, bloquear) se ve el texto de RI-08. Llegando con Tab, **sin usar el ratón**, se ve el mismo texto. En el teléfono (o con emulación táctil), tocar el ícono lo muestra.
+130. El texto desaparece al salir puntero y foco; con Escape se oculta sin perder el foco; en 320 px de ancho no se corta ni tapa el control.
+131. Cada ícono se alcanza con Tab en orden lógico y se activa con Enter y con Espacio. El área táctil mide al menos 44 × 44 px (D8-8).
+132. Revisión del HTML y prueba con un lector de pantalla: los SVG llevan `aria-hidden="true"`; el nombre es texto real (no solo `title`); el lector anuncia el nombre una sola vez (el tooltip no se repite).
+133. Sin dependencias nuevas: no cambian `composer.json` ni `package.json`, no hay fuentes ni imágenes de íconos externas y el navegador no hace pedidos a otro dominio al cargar esas páginas.
+
+Confirmación (mejora 2)
+
+134. Con un amigo ficticio "Jugador Ficticio", pulsar su ícono de eliminar muestra el cartel "¿Eliminar a Jugador Ficticio de tus amigos?" con el texto de RI-14. **No se envía ningún pedido** y la amistad sigue en la base.
+135. En ese cartel, "Sí, eliminar a Jugador Ficticio" hace el POST y responde 302 a `/amigos` con "Amistad eliminada.". Igual con bloquear: cartel "¿Bloquear a Jugador Ficticio?" con el texto de RI-15, y "Sí, bloquear a Jugador Ficticio" responde "Usuario bloqueado. No se enterará."; el apodo aparece en "Personas bloqueadas".
+136. Cancelar (la X con nombre accesible "Cancelar", o volver a pulsar el ícono) cierra el panel, no hace ningún pedido y deja la amistad intacta. Vale con y sin JavaScript.
+137. **Sin JavaScript:** el cartel se abre, se confirma y la acción se ejecuta; la acción **nunca** se ejecuta sin pulsar la confirmación. El HTML no contiene `onclick`, `confirm(` ni formularios de eliminar o bloquear fuera de un cartel.
+138. Escapado: con un usuario cuyo apodo es `<script>alert(1)</script>` (criterio 29) y otro con `"`, `'` y `&`, el título, el texto, el nombre accesible y el botón del cartel muestran el apodo escapado: no se ejecuta nada y ningún atributo se rompe.
+139. Con dos amigos A y B, el cartel de A nombra solo a A y su formulario apunta a la amistad de A (idem B). Confirmar en A no cambia la amistad con B.
+140. Doble clic en "Sí, eliminar" no duplica la operación y no da 500 (7.2). Un POST de un tercero sigue dando 404 (criterio 20) y sin `_token`, 419.
+141. Las respuestas del servidor y los logs de eliminar y bloquear son idénticos a los de antes (criterios 9 a 20 y 85 no cambian).
+
+Lista desplegable (mejora 3)
+
+142. `GET /amigos` con sesión: el formulario de envío (campos `apodo` y `codigo`) está visible sin abrir nada, y "Mis amigos (N)" es un `details` **cerrado**, con N igual a la cantidad de amigos.
+143. Se abre al hacer clic o tocar el ícono o el título, y con Enter o Espacio; se cierra igual; sin JavaScript funciona igual. Abierto, muestra las filas con sus controles.
+144. Las filas de amigos están en el HTML de la respuesta (sin pedidos posteriores): los criterios 3, 9, 19 y 29 pasan leyendo ese HTML.
+145. Con 0 amigos, el desplegable "Mis amigos (0)" existe y, abierto, dice "Todavía no tenés amigos agregados.".
+146. "Solicitudes recibidas", "Solicitudes enviadas" y "Personas bloqueadas" están visibles sin abrir ningún desplegable, con sus contadores. Los botones no cambian, salvo "Bloquear" en recibidas (ver 158).
+147. Tras enviar una solicitud, eliminar o bloquear (302) y tras un 409, la página carga con el desplegable **cerrado** y el mensaje de éxito o error visible arriba, fuera del desplegable.
+148. El `summary` tiene nombre accesible "Mis amigos (N)", el ícono es decorativo, el área táctil mide al menos 44 px de alto y en 320 px no hay desplazamiento horizontal.
+
+Sesión visible (mejora 4)
+
+149. Con sesión, en `/`, `/torneos`, `/torneos/{slug}`, `/amigos`, `/mis-inscripciones`, `/asistente/consentimiento` y las páginas de inscripción, la cabecera muestra arriba a la derecha el apodo de la persona y "Cerrar sesión".
+150. Sin sesión, en `/`, `/torneos`, `/torneos/{slug}`, `/registro` e `/ingreso`, muestra "Ingresar" (enlace a `/ingreso`) y no muestra apodo ni "Cerrar sesión".
+151. "Cerrar sesión" hace `POST /salida` con `_token`: 302 a `/` con "Cerraste la sesión."; después la cabecera muestra "Ingresar" y la cookie anterior no da acceso (criterio 13 de `sesion.md`). Sin `_token`, 419.
+152. Un usuario con apodo `<script>alert(1)</script>` aparece escapado en la cabecera de todas las páginas con sesión.
+153. El HTML de la cabecera de A no contiene su correo, su código de amigo ni su número de usuario (ni en texto, ni en `data-`, ni en `value`, ni en `aria-*`). Con dos sesiones distintas, cada una ve solo su apodo.
+154. En teléfono (320 y 375 px de ancho): sin desplazamiento horizontal; un apodo de 30 caracteres se recorta con puntos suspensivos y no rompe la cabecera; el bloque sigue arriba a la derecha; "Cerrar sesión" e "Ingresar" miden al menos 44 px de alto y se pueden tocar; los enlaces del menú siguen usables.
+155. Con Tab, el bloque de sesión es alcanzable en un orden lógico y "Cerrar sesión" se activa con Enter y Espacio. El apodo se lee como "Sesión iniciada como <apodo>".
+156. (Resuelto por Adriel, D8-1) En `/estado`, `/reglas-de-uso` y las páginas de error 403, 404, 419, 429, 500 y 503, no aparece el bloque de sesión, la respuesta conserva su código y sus cabeceras, y siguen sin `Set-Cookie` ni consulta a la base.
+157. Los enlaces "Amigos" y "Mis inscripciones" siguen apareciendo solo con sesión, y "Administración" solo para el rol `administrador`.
+
+Ampliación del 8/12 (respuestas de Adriel a D8-3 y D8-4)
+
+158. En "Solicitudes recibidas", "Bloquear" es un ícono con nombre accesible "Bloquear a <apodo>" y explicación visible al pasar el ratón y al recibir el foco. Al abrirlo aparece el panel "¿Bloquear a <apodo>?" (RI-31) sin enviar nada; "Sí, bloquear a <apodo>" hace `POST /amigos/solicitudes/{id}/bloquear` y responde 302 "Usuario bloqueado. No se enterará."; cerrar con la X no cambia nada. Con JavaScript desactivado funciona igual. Aceptar y Rechazar no cambian.
+159. En el formulario "Enviar una solicitud", el botón es un ícono con nombre accesible "Enviar solicitud" y explicación al pasar el ratón y al recibir el foco; sigue enviando el formulario con Enter en un campo y con clic (criterios 3 y 70 a 79 no cambian), sin panel de confirmación.
+160. Cada panel (eliminar y bloquear, en amigos y en recibidas) se superpone a su fila, tiene una X con nombre accesible "Cancelar" y entra con animación. Con `prefers-reduced-motion: reduce` (emulado en el navegador) no hay animación.
+161. Con el panel abierto, Tab recorre la X y el botón de confirmar; la X no es un `submit` (inspección del HTML: es `button type="button"`, enlace o el `summary`); al cerrar, el foco vuelve al ícono. En 320 px el panel no se sale de la pantalla ni tapa los mensajes.
+162. En `/estado`, `/reglas-de-uso` y las páginas de error no aparece el bloque de sesión (criterio 156, resuelto por Adriel). Todo botón que antes decía "Salir" y hace `POST /salida` dice ahora "Cerrar sesión" (revisar `/`).
+
 ## 15. Ejemplos ficticios
 
 Solicitud correcta (campos del formulario de `POST /amigos/solicitudes`):
@@ -839,6 +895,7 @@ Respuesta: `302 Location: /torneos/duelo-dupla-2v2/inscripcion`, aviso "Inscripc
 | Q6 (apodos públicos) | 8.3, 12.1 y criterio 59 |
 | Q7 y topes | 4.1 (RN-AI-08), 8.1, 10 y criterios 17, 24, 25, 46 |
 | Q8 (cierre y baja) | 4.2 (RN-AI-18, 22), 11 y criterios 41, 56 |
+| Mejoras de interfaz del 8/12 (sección 18) | Vistas y estilos de `/amigos`, `/registro`, `/ingreso` y la cabecera común; `mostrar-contrasena.js`; criterios 126 a 162; nota en `sesion.md` sección 1 |
 
 ## 17. Cambios respecto de la versión anterior (D-097, 7 de diciembre de 2026)
 
@@ -854,3 +911,77 @@ Respuesta: `302 Location: /torneos/duelo-dupla-2v2/inscripcion`, aviso "Inscripc
 | Envío (6.2) | Bloquea solo la fila de quien envía | Bloquea las dos filas en orden ascendente |
 | Bloqueos mutuos simultáneos (6.2 y criterio 94) | Decía que quedaban las dos filas de `bloqueos`, lo que chocaba con el 404 de 7.2 | Decisión de Adriel (D-097): el primero guarda su fila y borra la amistad; el segundo recibe 404 sin fila si ya no ve la amistad; si ambos esperaron el bloqueo de filas, pueden quedar las dos. Criterio 94: nunca 500 ni amistad restante, al menos una fila, y cada respuesta es 302 con su fila o 404 sin fila |
 | Q11, tope de 100 bloqueados y límite de "Enviadas" | | Resueltos por Adriel el 7/12 (D-097); el límite conocido está en la sección 10 |
+
+## 18. Mejoras de interfaz del 8 de diciembre de 2026
+
+Pedidas por Adriel el 8/12 como aprobadas; este contrato sigue como propuesta. Son cambios de pantalla: **no cambian rutas, métodos, permisos, campos, respuestas, mensajes del servidor ni logs** (R-AI-06, R-AI-13 y `POST /salida` quedan como están). Los criterios 126 a 162 están en la sección 14 (final). Las dudas y sus respuestas, en 18.6.
+
+### 18.1 Reglas comunes
+
+| ID | Regla |
+|---|---|
+| RI-01 | Los íconos son **SVG dentro de la página** (en el parcial de íconos existente o en línea). Sin bibliotecas, fuentes de íconos, imágenes externas ni pedidos a otro dominio. No se agregan dependencias. |
+| RI-02 | Todo ícono es decorativo para los lectores de pantalla (`aria-hidden="true"`, no enfocable). El **nombre** del control es texto real, no solo `title` ni texto generado por CSS. |
+| RI-03 | Todo control con ícono se alcanza con Tab y se activa con Enter y Espacio. Área táctil de al menos 44 × 44 px (supuesto propuesto; la pauta AA exige 24). |
+| RI-04 | Todo texto que viene de otra persona (el apodo) sale **escapado** en texto y en atributos (`aria-label`, texto oculto, etc.). Nunca se arma con `{!! !!}`, con `onclick`, con `window.confirm()` ni con un texto concatenado en JavaScript. |
+| RI-05 | Sin JavaScript, 2 y 3 funcionan completos; 1 funciona igual que hoy (el botón de contraseña lo crea JavaScript, y sin él el campo es una contraseña común). |
+
+### 18.2 Mejora 1: íconos con explicación
+
+| ID | Regla |
+|---|---|
+| RI-06 | (Actualizado por D8-3, Adriel, 8/12) Aplica a: "mostrar contraseña" (`/registro`, dos campos, y `/ingreso`, un campo), "eliminar amigo" y "bloquear amigo" (filas de "Mis amigos"), **"bloquear" de las solicitudes recibidas** (R-AI-12) y **"enviar solicitud"** (botón del formulario, R-AI-02). Los demás botones (Aceptar, Rechazar, Cancelar de solicitudes enviadas, Desbloquear) **no cambian**. |
+| RI-07 | Nombres accesibles. Contraseña: "Mostrar contraseña" y, ya visible, "Ocultar contraseña"; en el registro el segundo campo dice "Mostrar la repetición de la contraseña" / "Ocultar la repetición de la contraseña". Amigos: "Eliminar a <apodo> de tus amigos" y "Bloquear a <apodo>" (con el apodo para distinguir filas); en solicitudes recibidas, "Bloquear a <apodo>". Formulario: "Enviar solicitud" (sigue siendo el botón `submit` del formulario). |
+| RI-08 | **Explicación visible** (tooltip) con texto corto: "Mostrar contraseña" / "Ocultar contraseña", "Eliminar amigo", "Bloquear amigo" (en solicitudes recibidas, "Bloquear"), "Enviar solicitud". Aparece **al pasar el ratón y al recibir el foco por teclado**; en el teléfono, al tocar (el toque da foco). No depende de `title`. |
+| RI-09 | El tooltip: se oculta al salir el puntero y el foco; sigue visible mientras el puntero está sobre él; se puede cerrar con Escape sin perder el foco (esto puede usar un script mínimo; sin él, igual se oculta al salir); no tapa el propio control ni se corta con la pantalla de 320 px; contraste de texto de al menos 4,5:1. |
+| RI-10 | El tooltip es `aria-hidden` para que el lector no repita el nombre (que ya dice lo mismo). |
+| RI-11 | El estado de la contraseña se informa **solo** con el cambio de nombre ("Mostrar" a "Ocultar"). No se usa además `aria-pressed` (hoy el script usa los dos; ver D8-5). Al enviar el formulario o volver con "atrás", el campo vuelve a quedar oculto (sin cambio). |
+
+### 18.3 Mejora 2: confirmación antes de eliminar o bloquear
+
+| ID | Regla |
+|---|---|
+| RI-12 | (Actualizado por D8-4, Adriel, 8/12) **Mecanismo:** cada ícono de eliminar y de bloquear (de amigos y de solicitudes recibidas) es el `summary` de su propio `details`; al abrirlo aparece un **panel deslizable que se superpone visualmente a la fila** (del amigo o de la solicitud), con una animación de entrada solo en CSS. No es una ventana modal ni usa `window.confirm`. Con `prefers-reduced-motion: reduce` no hay animación. El `<form>` POST con `_token` está **solo dentro del panel**, en el botón de confirmar. |
+| RI-13 | **Sin JavaScript, la acción funciona igual** (se abre el cartel y se confirma). Justificación: la acción nunca se envía sin confirmación y no hay camino en que falle sin avisar; es el mismo patrón de "Salir del equipo" (8.2). |
+| RI-14 | Cartel de eliminar. Título: "¿Eliminar a <apodo> de tus amigos?". Texto: "Dejarán de ser amigos. Podrán volver a enviarse una solicitud. Si están en un equipo inscripto, siguen en él." (RN-AI-09). Botón: "Sí, eliminar a <apodo>". |
+| RI-15 | Cartel de bloquear. Título: "¿Bloquear a <apodo>?". Texto: "Dejarán de ser amigos y no podrá enviarte solicitudes. No se entera. Lo vas a ver en «Personas bloqueadas» y podés desbloquearlo. Si están en un equipo inscripto, siguen en él." (RN-AI-24 y criterio 85). Botón: "Sí, bloquear a <apodo>". |
+| RI-16 | (Actualizado por D8-4) **Cancelar:** el panel tiene una **X** con nombre accesible "Cancelar" (y explicación visible con ratón y foco, como RI-08). Cerrar el panel (la X o volver a pulsar el ícono) no envía nada; la X nunca es un `submit` (sin JavaScript cierra el `details`, p. ej. con un enlace o el propio `summary`). Escape puede cerrarlo con JavaScript. Cerrar por cualquier medio deja los datos como estaban, sin pedido al servidor, y el foco vuelve al ícono. |
+| RI-31 | (D8-3) Panel de bloquear una solicitud recibida (R-AI-12). Título: "¿Bloquear a <apodo>?". Texto: "No podrá enviarte solicitudes y no se entera. La solicitud se borra. Lo vas a ver en «Personas bloqueadas» y podés desbloquearlo." Botón: "Sí, bloquear a <apodo>". Respuesta del servidor sin cambios ("Usuario bloqueado. No se enterará."). |
+| RI-32 | (D8-3) "Enviar solicitud" es un ícono con nombre y explicación y **sin confirmación**; el servidor no cambia (8.1). |
+| RI-17 | El cartel de una fila nombra **solo** el apodo de esa fila, y su formulario apunta a la amistad de esa fila. |
+| RI-18 | El servidor no cambia: mismas respuestas de 8.1 (302 "Amistad eliminada." y "Usuario bloqueado. No se enterará."), mismos 404, 429 y 419, y la misma idempotencia (7.2) ante doble clic en confirmar. |
+
+### 18.4 Mejora 3: lista de amigos desplegable
+
+| ID | Regla |
+|---|---|
+| RI-19 | Orden de `/amigos`: mensajes de éxito y error (arriba, siempre visibles), "Tu código de amigo", formulario "Enviar una solicitud" (visible, sin abrir nada), "Solicitudes recibidas", "Solicitudes enviadas", **desplegable "Mis amigos (N)"**, "Personas bloqueadas". Solo cambia la sección de amigos. |
+| RI-20 | El desplegable es un `details`/`summary` nativo: **cerrado por defecto** en toda carga (también tras un 302 o un 409), se abre al hacer clic o tocar el ícono o el título, y con Enter o Espacio. Funciona sin JavaScript. |
+| RI-21 | El `summary` tiene un ícono SVG (decorativo, con un indicador de abierto/cerrado), el texto visible "Mis amigos (N)" y ese texto como nombre accesible. Con 0 amigos el desplegable existe y, al abrirlo, dice "Todavía no tenés amigos agregados." |
+| RI-22 | La lista **viaja en el HTML de la respuesta** (no se pide después). Por eso los criterios 3, 9, 19 y 29 se siguen probando sobre ese HTML aunque el desplegable esté cerrado. |
+| RI-23 | "Solicitudes recibidas" y "Solicitudes enviadas" **siguen visibles** fuera del desplegable, con sus contadores. En recibidas, Aceptar y Rechazar no cambian y "Bloquear" pasa a ícono con confirmación (RI-06, RI-31); en enviadas, "Cancelar" no cambia. "Personas bloqueadas" también sigue visible. |
+| RI-24 | Los mensajes de éxito y error (los de 8.1, por ejemplo "Amistad eliminada.") se muestran **fuera** del desplegable, para verse con la lista cerrada. Los errores 409 siguen mostrando la misma página con su mensaje. |
+
+### 18.5 Mejora 4: sesión visible
+
+| ID | Regla |
+|---|---|
+| RI-25 | En la cabecera común, al extremo derecho, de todas las páginas **excepto `/estado`, `/reglas-de-uso` y las páginas de error** (D8-1: ahí no se muestra el bloque, ni siquiera "Ingresar"). El texto del botón es "Cerrar sesión" (D8-2); todo botón "Salir" que haga `POST /salida` (por ejemplo en `/`) pasa a decir "Cerrar sesión". Con sesión: el **apodo** y el botón "Cerrar sesión" (formulario `POST /salida` con `_token`, no un enlace GET). Sin sesión: enlace "Ingresar" a `/ingreso`. |
+| RI-26 | El apodo es texto escapado, sin enlace. El bloque **no muestra ni envía** el correo, el código de amigo ni el número de usuario (ni siquiera en atributos `data-` o `value`). Para lectores: texto oculto "Sesión iniciada como" antes del apodo. |
+| RI-27 | "Cerrar sesión" conserva el comportamiento de la sección 5 de `sesion.md`: exige CSRF, invalida la sesión y responde 302 a `/` con "Cerraste la sesión." |
+| RI-28 | Teléfono: desde 320 px de ancho no hay desplazamiento horizontal; un apodo de 30 caracteres se recorta con puntos suspensivos (el texto completo queda para los lectores); el bloque se mantiene arriba a la derecha aunque el menú pase a otra línea; "Cerrar sesión" e "Ingresar" tienen al menos 44 px de alto. |
+| RI-29 | No se agrega ninguna lectura de sesión ni de base en las páginas que hoy no la tienen (`estado-y-logs.md`, sección 1). |
+| RI-30 | Los enlaces "Amigos" y "Mis inscripciones" del menú siguen como hoy (solo con sesión). |
+
+### 18.6 Dudas: respuestas del 8/12 y pendientes
+
+| ID | Duda | Respuesta |
+|---|---|---|
+| D8-1 | `/estado`, `/reglas-de-uso` y las páginas de error no tienen sesión (`estado-y-logs.md`, sección 1). | **Adriel:** el bloque no se muestra ahí; en las demás páginas sí (RI-25, RI-29, criterio 156). |
+| D8-2 | "Cerrar sesión" frente a "Salir" (`sesion.md`, `/`). | **Conversación principal**, según el pedido de Adriel ("Cerrar sesión"): el texto es "Cerrar sesión" y los "Salir" equivalentes se unifican (RI-25). El texto de `sesion.md` sección 1 queda por actualizar si Adriel aprueba. |
+| D8-3 | Alcance de los íconos. | **Adriel:** "Bloquear" de solicitudes recibidas con el mismo ícono y confirmación (RI-06, RI-31); y el botón de enviar solicitud también pasa a ícono (RI-06, RI-32). |
+| D8-4 | Forma del "cartel". | **Adriel:** panel deslizable superpuesto a la fila, con animación de entrada, texto, botón de confirmar y X "Cancelar"; sin animación con `prefers-reduced-motion` (RI-12, RI-16). Sin JavaScript sigue funcionando y nunca envía sin confirmar (RI-13). |
+| D8-5 | `aria-pressed` y cambio de nombre en el botón de contraseña. | **Conversación principal:** queda solo el cambio de nombre (RI-11). Revisar pruebas existentes. |
+| D8-6 | Pruebas que busquen "Eliminar amistad" o "Bloquear" en `/amigos`. | **Pendiente**: `qa` debe revisar las pruebas ya escritas. |
+| D8-7 | Escape en el tooltip pide un script mínimo. | **Conversación principal:** se acepta como mejora opcional (RI-09). |
+| D8-8 | Área táctil de 44 px. | **Conversación principal:** se mantiene (RI-03, RI-28). |

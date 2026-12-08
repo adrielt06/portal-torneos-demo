@@ -102,17 +102,18 @@ class PaginasTest extends TestCase
         }
     }
 
-    public function test_sesion_01_sin_sesion_el_inicio_no_muestra_apodo_ni_boton_salir(): void
+    public function test_sesion_01_sin_sesion_el_inicio_no_muestra_apodo_ni_boton_cerrar_sesion(): void
     {
         $this->usuario(['apodo' => 'Persona Ajena']);
 
         $texto = $this->textoVisible((string) $this->get('/')->getContent());
 
         $this->assertStringNotContainsString('Persona Ajena', $texto);
+        $this->assertStringNotContainsString('Cerrar sesión', $texto);
         $this->assertStringNotContainsString('Salir', $texto);
     }
 
-    public function test_sesion_01_con_sesion_el_inicio_muestra_el_apodo_y_el_boton_salir(): void
+    public function test_sesion_01_con_sesion_el_inicio_muestra_el_apodo_y_el_boton_cerrar_sesion(): void
     {
         $this->sesionEnBase();
         $usuario = $this->usuario(['apodo' => 'Persona Propia']);
@@ -123,7 +124,8 @@ class PaginasTest extends TestCase
         $texto = $this->textoVisible((string) $inicio->getContent());
 
         $this->assertStringContainsString('Persona Propia', $texto);
-        $this->assertStringContainsString('Salir', $texto);
+        $this->assertStringContainsString('Cerrar sesión', $texto);
+        $this->assertStringNotContainsString('Salir', $texto);
         $this->assertMatchesRegularExpression('#<form[^>]*action="[^"]*/salida"#', (string) $inicio->getContent());
         $this->assertStringNotContainsString($usuario->correo, (string) $inicio->getContent());
     }

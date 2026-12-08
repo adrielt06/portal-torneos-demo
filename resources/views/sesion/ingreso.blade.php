@@ -5,7 +5,7 @@
 @section('contenido')
     <div class="ingreso">
         <div class="ingreso-arte">
-            <svg width="224" height="200" viewBox="0 0 360 320" role="img" aria-label="Ilustración: control de juego con el escudo del portal"><use href="#arte-ingreso"/></svg>
+            <svg width="224" height="200" viewBox="0 0 360 320" aria-hidden="true" focusable="false"><use href="#arte-ingreso"/></svg>
         </div>
 
         <div class="ingreso-form">

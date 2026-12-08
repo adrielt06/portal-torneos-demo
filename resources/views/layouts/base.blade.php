@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-{{-- Plantilla común. No usa sesión, auth, @csrf, old(), session(), $errors ni la base: sirve también para estado, reglas y errores. --}}
+{{-- Plantilla común. Sirve también para estado, reglas y errores: ahí no lee la sesión. Solo el bloque de sesión usa Auth y @csrf, y no se dibuja en esas páginas. --}}
 <html lang="es-AR">
 <head>
     <meta charset="utf-8">
@@ -42,6 +42,28 @@
                     @endif
                 </ul>
             </nav>
+            @php
+                // Bloque de sesión (RI-25): no aparece en /estado, /reglas-de-uso ni en las páginas de error
+                // (las de error reciben $codigo y $exception). Solo se consulta la sesión en las demás páginas.
+                $mostrarBloqueSesion = ! request()->routeIs('estado', 'reglas') && ! isset($exception) && ! isset($codigo);
+                $apodoSesion = null;
+                if ($mostrarBloqueSesion && $verSesion) {
+                    try { $apodoSesion = (string) \Illuminate\Support\Facades\Auth::user()?->apodo; } catch (\Throwable $e) { $apodoSesion = null; }
+                }
+            @endphp
+            @if ($mostrarBloqueSesion)
+                <div class="sesion-cab">
+                    @if ($apodoSesion !== null && $apodoSesion !== '')
+                        <p class="sesion-cab-apodo"><span class="solo-lectores">Sesión iniciada como </span><span class="sesion-cab-nombre">{{ $apodoSesion }}</span></p>
+                        <form method="POST" action="{{ route('salida') }}">
+                            @csrf
+                            <button type="submit" class="boton boton-secundario">Cerrar sesión</button>
+                        </form>
+                    @else
+                        <a class="boton boton-secundario" href="{{ route('ingreso') }}">Ingresar</a>
+                    @endif
+                </div>
+            @endif
         </div>
     </header>
 
@@ -54,5 +76,6 @@
             <p>Proyecto académico. Todos los datos son ficticios. No escribas datos reales.</p>
         </div>
     </footer>
+    <script src="{{ asset('js/interfaz.js') }}?v={{ @filemtime(public_path('js/interfaz.js')) }}" defer></script>
 </body>
 </html>

@@ -16,7 +16,7 @@
 
                 <form method="POST" action="{{ route('salida') }}">
                     @csrf
-                    <button type="submit" class="boton boton-secundario">Salir</button>
+                    <button type="submit" class="boton boton-secundario">Cerrar sesión</button>
                 </form>
             @else
                 <p>No iniciaste sesión. Creá una cuenta de prueba o ingresá con una que ya tengas.</p>
@@ -28,7 +28,7 @@
             @endif
         </div>
 
-        <svg class="heroe-arte" width="360" height="297" viewBox="0 0 460 380" role="img" aria-label="Ilustración: trofeo y portadas de tres torneos"><use href="#arte-heroe"/></svg>
+        <svg class="heroe-arte" width="360" height="297" viewBox="0 0 460 380" aria-hidden="true" focusable="false"><use href="#arte-heroe"/></svg>
     </div>
 
     @if (isset($torneos) && $torneos->isNotEmpty())

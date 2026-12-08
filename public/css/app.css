@@ -1477,37 +1477,10 @@ input[type="checkbox"] {
     min-width: 0;
 }
 
-.boton-ver {
+/* El botón es un ícono con nombre en texto real y explicación (.con-tip + .tip, ver más abajo). */
+.contrasena-envoltorio > .con-tip {
     flex: 0 0 auto;
-    min-width: 44px;
-    min-height: 44px;
-    padding: 0.5rem 0.85rem;
-    font: inherit;
-    font-weight: 600;
-    color: var(--texto);
-    background: var(--elevada);
-    border: 2px solid var(--borde-campo);
-    border-radius: var(--r-s);
-    cursor: pointer;
-}
-
-.boton-ver:hover {
-    border-color: var(--foco);
-}
-
-.boton-ver:focus-visible {
-    outline: 3px solid var(--foco);
-    outline-offset: 2px;
-}
-
-.boton-ver[aria-pressed="true"] {
-    background: var(--resaltado);
-}
-
-@media (forced-colors: active) {
-    .boton-ver {
-        border: 2px solid ButtonText;
-    }
+    align-self: flex-start;
 }
 
 /* ---- Amistades e inscripción de equipos ---- */
@@ -1619,5 +1592,335 @@ input[type="checkbox"] {
         flex-direction: row;
         align-items: center;
         justify-content: space-between;
+    }
+}
+
+/* ---- Íconos con explicación (mejora 1 del 8/12) ---- */
+
+.con-tip {
+    position: relative;
+    display: inline-block;
+}
+
+.btn-icono {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 44px;
+    height: 44px;
+    min-width: 44px;
+    min-height: 44px;
+    padding: 0;
+    font: inherit;
+    list-style: none;
+    cursor: pointer;
+    color: var(--texto);
+    background: var(--elevada);
+    border: 0;
+    border-radius: 999px;
+    box-shadow: inset 0 0 0 2px var(--borde-campo);
+}
+
+.btn-icono::-webkit-details-marker {
+    display: none;
+}
+
+.btn-icono:hover {
+    background: var(--superficie);
+    box-shadow: inset 0 0 0 2px var(--foco);
+}
+
+.btn-icono-principal,
+.btn-icono-principal:hover {
+    color: var(--sobre-acento);
+    background: var(--degrade);
+    box-shadow: 0 10px 24px -12px rgba(255, 61, 127, 0.8);
+}
+
+.btn-icono-principal:hover {
+    filter: brightness(1.08);
+}
+
+.btn-icono-peligro,
+.btn-icono-peligro:hover {
+    color: var(--critica);
+    background: var(--critica-fondo);
+    box-shadow: inset 0 0 0 2px var(--critica);
+}
+
+.btn-icono:focus-visible {
+    outline: 3px solid var(--foco);
+    outline-offset: 2px;
+}
+
+.btn-icono .icono {
+    width: 22px;
+    height: 22px;
+    vertical-align: middle;
+}
+
+.tip {
+    position: absolute;
+    top: calc(100% + 0.4rem);
+    left: 0;
+    z-index: 20;
+    width: max-content;
+    max-width: min(14rem, calc(100vw - 2rem));
+    padding: 0.35rem 0.65rem;
+    font-size: 0.875rem;
+    font-weight: 600;
+    line-height: 1.3;
+    text-align: left;
+    color: var(--fondo);
+    background: var(--texto);
+    border-radius: var(--r-s);
+    box-shadow: var(--sombra);
+    visibility: hidden;
+    opacity: 0;
+}
+
+/* El tooltip es hijo de .con-tip: si el puntero está sobre él, sigue visible. */
+.con-tip:hover > .tip,
+.con-tip:focus-within > .tip {
+    visibility: visible;
+    opacity: 1;
+}
+
+.con-tip.tip-off > .tip {
+    visibility: hidden;
+    opacity: 0;
+}
+
+.tip-der > .tip {
+    left: auto;
+    right: 0;
+}
+
+@media (min-width: 40rem) {
+    .fila-persona .tip {
+        left: auto;
+        right: 0;
+    }
+}
+
+/* ---- Confirmación en panel deslizable (mejora 2) ---- */
+
+.fila-persona {
+    position: relative;
+}
+
+.accion-panel > summary .ic-cerrar,
+.accion-panel > summary .tip-cerrar {
+    display: none;
+}
+
+.accion-panel[open] > summary .ic-abrir,
+.accion-panel[open] > summary .tip-abrir {
+    display: none;
+}
+
+.accion-panel[open] > summary .ic-cerrar {
+    display: inline;
+}
+
+/* El botón de texto "Cancelar" del panel solo se ve con JavaScript (lo cierra el script); sin él cierra la X (el summary). */
+.panel-cancelar {
+    display: none;
+}
+
+.js .panel-cancelar {
+    display: inline-flex;
+    margin-top: 0.5rem;
+}
+
+.accion-panel[open] > summary .tip-cerrar {
+    display: block;
+}
+
+/* Abierto, el mismo summary pasa a ser la X "Cancelar", arriba a la derecha del panel. */
+.accion-panel[open] > summary {
+    position: absolute;
+    top: 0.5rem;
+    right: 0.5rem;
+    z-index: 6;
+    color: var(--texto);
+    background: var(--superficie);
+    box-shadow: inset 0 0 0 2px var(--borde-campo);
+}
+
+.accion-panel[open] > summary .tip {
+    top: 50%;
+    left: auto;
+    right: calc(100% + 0.4rem);
+    transform: translateY(-50%);
+    white-space: nowrap;
+}
+
+.panel {
+    position: absolute;
+    top: 0;
+    left: 0;
+    right: 0;
+    z-index: 5;
+    padding: 0.85rem 4rem 1rem 1rem;
+    color: var(--texto);
+    background: var(--elevada);
+    border: 2px solid var(--borde-campo);
+    border-radius: var(--r-m);
+    box-shadow: var(--sombra);
+}
+
+.panel-titulo {
+    margin: 0 0 0.4rem;
+    font-weight: 700;
+    overflow-wrap: anywhere;
+}
+
+.panel-texto {
+    margin: 0 0 0.85rem;
+    font-size: 0.95rem;
+    overflow-wrap: anywhere;
+}
+
+.panel form {
+    margin: 0;
+}
+
+.panel .boton {
+    max-width: 100%;
+    white-space: normal;
+    overflow-wrap: anywhere;
+}
+
+/* ---- Lista de amigos desplegable (mejora 3) ---- */
+
+.desplegable > summary {
+    display: flex;
+    align-items: center;
+    gap: 0.6rem;
+    min-height: 44px;
+    list-style: none;
+    cursor: pointer;
+}
+
+.desplegable > summary::-webkit-details-marker {
+    display: none;
+}
+
+.desplegable > summary h2 {
+    flex: 1 1 auto;
+    min-width: 0;
+    margin: 0;
+    font-size: 1.3rem;
+}
+
+.desplegable > summary:focus-visible {
+    outline: 3px solid var(--foco);
+    outline-offset: 2px;
+}
+
+.desplegable[open] > summary .chevron {
+    transform: rotate(180deg);
+}
+
+.desplegable-cuerpo {
+    margin-top: 0.5rem;
+}
+
+/* ---- Bloque de sesión en la cabecera (mejora 4) ---- */
+
+.marca {
+    order: 1;
+    flex: 1 1 10rem;
+    min-width: 0;
+}
+
+.sesion-cab {
+    order: 2;
+    display: flex;
+    flex-direction: column;
+    align-items: flex-end;
+    gap: 0.25rem;
+    margin-left: auto;
+    max-width: 9rem;
+}
+
+.sesion-cab form {
+    margin: 0;
+}
+
+.sesion-cab .boton {
+    min-height: 44px;
+    padding: 0.4rem 0.9rem;
+    font-size: 0.9rem;
+    white-space: nowrap;
+}
+
+.sesion-cab-apodo {
+    margin: 0;
+    max-width: 100%;
+    font-size: 0.9rem;
+    font-weight: 600;
+}
+
+.sesion-cab-nombre {
+    display: block;
+    max-width: 100%;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.cabecera-int > nav {
+    order: 3;
+    flex: 1 1 100%;
+}
+
+@media (min-width: 40rem) {
+    .sesion-cab {
+        flex-direction: row;
+        align-items: center;
+        gap: 0.75rem;
+        max-width: 24rem;
+    }
+
+    .sesion-cab-apodo {
+        max-width: 14rem;
+    }
+}
+
+/* ---- Movimiento de los paneles: solo si la persona no pidió menos ---- */
+
+@media (prefers-reduced-motion: no-preference) {
+    .panel {
+        animation: panel-entra 0.22s ease-out;
+    }
+
+    .tip {
+        transition: opacity 0.12s;
+    }
+
+    .chevron {
+        transition: transform 0.2s;
+    }
+}
+
+@keyframes panel-entra {
+    from {
+        opacity: 0;
+        transform: translateY(-10px);
+    }
+
+    to {
+        opacity: 1;
+        transform: translateY(0);
+    }
+}
+
+@media (forced-colors: active) {
+    .btn-icono,
+    .panel,
+    .tip {
+        border: 2px solid ButtonText;
     }
 }

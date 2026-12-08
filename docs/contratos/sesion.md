@@ -6,6 +6,8 @@ Estado: aprobado el 1 de diciembre de 2026
 
 **Nota de cambio, 7 de diciembre de 2026 (D-095, decisión de Adriel; propuesta, pendiente de aprobación de Adriel):** el apodo pasa a ser **único sin distinguir mayúsculas** (RN-05 y RN-20 del diseño). Cambian: sección 4 (regla del campo `apodo`, respuesta y mensaje nuevos, pasos 5, texto sobre el correo y simultaneidad), sección 8 (apodos de las cuentas de prueba), sección 9 (datos y tabla de usuarios), sección 10 (motivo nuevo `apodo_duplicado`), sección 11 (ejemplo) y criterios nuevos 32 a 38; sección 13 (dudas `[ADRIEL]` nuevas). **Hay que revisar** `base-de-datos` (migración **nueva**, la 0001 no se edita), `backend` (`RegistroController` traduce hoy solo el choque del correo; `PrepararDemo`), `frontend` (mensaje en el campo apodo), `qa` (32 a 38) y `estado-y-logs.md` (lista de motivos). El contrato de amistades envía solicitudes por apodo **o** por código de amigo (D-096, `amistades-e-inscripcion.md`); por D-096, `users` suma la columna `codigo_amigo` (sección 9).
 
+**Nota de cambio, 8 de diciembre de 2026 (mejoras de interfaz pedidas por Adriel; propuesta, sin aprobar):** la cabecera común mostrará el apodo y "Cerrar sesión" (o "Ingresar") arriba a la derecha, y el botón de mostrar contraseña pasa a ser un ícono con explicación. No cambian rutas ni respuestas de este contrato. Reglas y criterios en `amistades-e-inscripcion.md`, sección 18 (RI-06 a RI-11 y RI-25 a RI-30) y criterios 126 a 133, 149 a 157 y 162. Respuestas del 8/12: el bloque no se muestra en `/estado`, `/reglas-de-uso` ni páginas de error (Adriel, D8-1); el botón pasa a decir "Cerrar sesión" (D8-2, conversación principal según el pedido de Adriel). La fila de `GET /` de la sección 1 ya dice "Cerrar sesión".
+
 Proyecto: Portal de Torneos — demo académica. Todos los datos de este documento son ficticios.
 
 Las páginas con y sin sesión, el formato de los logs, el esquema https y las páginas de error están en `estado-y-logs.md`. Este documento no los repite.
@@ -16,7 +18,7 @@ Son páginas y formularios Blade, no una API JSON. Todos los POST llevan el camp
 
 | Método | Ruta | Para qué | Quién |
 |---|---|---|---|
-| GET | `/` | Inicio: aviso de demo y, si hay sesión, el apodo y el botón "Salir" | Cualquiera |
+| GET | `/` | Inicio: aviso de demo y, si hay sesión, el apodo y el botón "Cerrar sesión" | Cualquiera |
 | GET | `/reglas-de-uso` | Texto de las reglas de uso de la demo (sección 3). Página fija, sin sesión ni base | Cualquiera |
 | GET | `/registro` | Formulario de registro, con enlace a `/reglas-de-uso` | Sin sesión (con sesión, 302 a `/`) |
 | POST | `/registro` | Crea la cuenta e inicia sesión | Sin sesión |
