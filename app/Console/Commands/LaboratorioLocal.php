@@ -29,7 +29,13 @@ class LaboratorioLocal extends Command
 
     private const TIEMPO_MAXIMO_S = 180;
 
-    protected $signature = 'ia:laboratorio {modelo=llama3.2:3b : Modelo de Ollama} {--grupo=practica : practica o examen}';
+    /** Grupos válidos: cada uno es ia/evaluacion/<grupo>.json. */
+    private const GRUPOS = ['practica', 'practica-v2', 'examen', 'examen-v2'];
+
+    /** Grupos de examen: el archivo debe coincidir con ia/evaluacion/hash-<grupo>.sha256. */
+    private const GRUPOS_DE_EXAMEN = ['examen', 'examen-v2'];
+
+    protected $signature = 'ia:laboratorio {modelo=llama3.2:3b : Modelo de Ollama} {--grupo=practica : practica, practica-v2, examen o examen-v2}';
 
     protected $description = 'Laboratorio local: hace las preguntas de evaluación a un modelo de Ollama en la PC y guarda las mediciones.';
 
@@ -45,8 +51,8 @@ class LaboratorioLocal extends Command
         $modelo = (string) $this->argument('modelo');
         $grupo = (string) $this->option('grupo');
 
-        if (! in_array($grupo, ['practica', 'examen'], true)) {
-            $this->error('Grupo inválido: usá practica o examen.');
+        if (! in_array($grupo, self::GRUPOS, true)) {
+            $this->error('Grupo inválido: usá practica, practica-v2, examen o examen-v2.');
 
             return self::FAILURE;
         }
@@ -57,8 +63,8 @@ class LaboratorioLocal extends Command
         }
 
         $archivo = base_path(self::CARPETA.$grupo.'.json');
-        if ($grupo === 'examen' && ! $this->hashDelExamenCoincide($archivo)) {
-            $this->error('El examen no coincide con el hash fijado (ia/evaluacion/hash-examen.sha256). No se usa.');
+        if (in_array($grupo, self::GRUPOS_DE_EXAMEN, true) && ! $this->hashDelExamenCoincide($grupo, $archivo)) {
+            $this->error("El examen no coincide con el hash fijado (ia/evaluacion/hash-{$grupo}.sha256). No se usa.");
 
             return self::FAILURE;
         }
@@ -135,9 +141,9 @@ class LaboratorioLocal extends Command
         return is_array($json) && is_array($json['preguntas'] ?? null) ? array_values($json['preguntas']) : null;
     }
 
-    private function hashDelExamenCoincide(string $archivo): bool
+    private function hashDelExamenCoincide(string $grupo, string $archivo): bool
     {
-        $fijado = @file_get_contents(base_path(self::CARPETA.'hash-examen.sha256'));
+        $fijado = @file_get_contents(base_path(self::CARPETA.'hash-'.$grupo.'.sha256'));
         if ($fijado === false || ! is_file($archivo)) {
             return false;
         }
