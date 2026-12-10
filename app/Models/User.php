@@ -9,8 +9,8 @@ use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Foundation\Auth\User as Authenticatable;
 
-// Solo estos campos se asignan en bloque. rol, versión de reglas y confirmaciones
-// de edad se asignan de forma explícita, nunca desde un pedido.
+// Solo estos campos se asignan en bloque. rol, versión de reglas, confirmaciones
+// de edad y apodo_cambiado_en se asignan de forma explícita, nunca desde un pedido.
 #[Fillable(['apodo', 'correo', 'password'])]
 // codigo_amigo (D-096) solo lo ve su dueño: queda fuera de cualquier serialización a arreglo o JSON
 // y no es asignable en bloque (lo genera la aplicación al primer uso).
@@ -101,6 +101,8 @@ class User extends Authenticatable
             'password' => 'hashed',
             'mayor_de_18_confirmado_en' => 'datetime',
             'reglas_uso_aceptadas_en' => 'datetime',
+            // Último cambio de apodo; nulo si nunca se cambió. No es asignable en bloque.
+            'apodo_cambiado_en' => 'datetime',
         ];
     }
 }

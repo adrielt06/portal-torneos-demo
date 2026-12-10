@@ -16,6 +16,7 @@ Proyecto: Portal de Torneos — demo académica. Todos los datos de este documen
 | `GET /torneos`, `GET /torneos/{slug}`, `GET /torneos/{slug}/reglamento/{version}` *(aprobado el 2 de diciembre de 2026, `reglamentos-y-asistente.md`)* | HTML | Grupo web (se leen sin iniciar sesión) | Sí | Sí |
 | `GET` y `POST /asistente/consentimiento` *(aprobado el 2 de diciembre de 2026)* | HTML | Sí | Sí | Sí |
 | `POST /asistente/consultas` *(aprobado el 2 de diciembre de 2026)* | JSON | Sí | Sí | Sí |
+| `GET /perfil`, `POST /perfil/apodo` *(aprobado el 10 de diciembre de 2026, `perfil-e-historial.md`)* | HTML (formulario, no JSON) | Sí | Sí | Sí |
 | `GET /admin/asistente`, `POST /admin/asistente/apagar`, `POST /admin/asistente/encender` *(aprobado el 3 de diciembre de 2026, `asistente-proteccion.md`, 3.5)* | HTML (formularios, no JSON) | Sí, rol `administrador` | Sí | Sí |
 
 Ninguna de estas rutas llama a la IA, salvo `POST /asistente/consultas` *(aprobado el 2 de diciembre de 2026, `reglamentos-y-asistente.md`)* y la prueba temporal de `/admin/prueba-ia` (ver `prueba-ia.md`), que queda apagada de forma permanente. Las rutas sin sesión quedan **fuera del grupo web**: sin middleware de sesión, cookies cifradas, CSRF ni limitador de velocidad (ese limitador usa la caché, que está en PostgreSQL).
@@ -96,6 +97,7 @@ En local y en CI (`APP_ENV` distinto de `production`), se puede usar `http`, con
 | `http.solicitud` | `metodo`, `ruta` (plantilla, por ejemplo `/registro`, o `desconocida`), `http`, `ms` | Al terminar cada pedido, salvo `/salud`. Sin cadena de consulta |
 | `sesion.registro`, `sesion.ingreso`, `sesion.salida` | `resultado`, `motivo`, `usuario` (número, solo con éxito) | Ver `sesion.md` |
 | `estado.consulta` | `base` (`ok` o `falla`), `ms`, `reutilizado` | Al abrir `/estado` |
+| `perfil.apodo` *(aprobado el 10 de diciembre de 2026, `perfil-e-historial.md`)* | `resultado` (`ok`, `rechazado`, `bloqueado`, `fallido`), `motivo` (`sin_cambios`, `apodo_invalido`, `apodo_tomado`, `apodo_bloqueado`, `apodo_espera`, `limite_usuario`), `usuario` (número propio). Sin apodos ni correos | Cada `POST /perfil/apodo` que llega al límite por hora. Las rutas `GET /perfil` y `POST /perfil/apodo` exigen sesión; ver la página no genera evento propio |
 | `error.excepcion` | `clase`, `archivo` (solo el nombre), `linea` | Excepción no controlada |
 | `ia.prueba`, `ia.prueba_rechazada` | Ver `prueba-ia.md` | Prueba temporal (apagada de forma permanente) |
 | `asistente.consulta` *(aprobado el 2 de diciembre de 2026)* | Ver `reglamentos-y-asistente.md`, sección 11.3: `modo`, `por_admin`, `estado`, `resultado`, `http`, `ms`, tokens, `neuronas`, contadores, sin texto de la pregunta ni de la respuesta | Al terminar la llamada a Cloudflare del asistente |

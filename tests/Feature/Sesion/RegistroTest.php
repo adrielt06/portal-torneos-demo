@@ -379,6 +379,7 @@ class RegistroTest extends TestCase
         $this->assertEqualsCanonicalizing([
             'id', 'apodo', 'codigo_amigo', 'correo', 'password', 'rol', 'mayor_de_18_confirmado_en',
             'reglas_uso_version', 'reglas_uso_aceptadas_en', 'created_at', 'updated_at',
+            'apodo_cambiado_en', // perfil-e-historial.md 4.2: fecha del último cambio de apodo
         ], BaseDePruebas::columnas($this->app, 'users'));
 
         // En cualquier tabla: ninguna columna que hable de nacimiento, cumpleaños o edad. Las columnas de otras

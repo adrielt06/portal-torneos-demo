@@ -59,7 +59,7 @@ Un reglamento nunca se edita una vez publicado: un cambio es una **versión nuev
 
 | Tabla | Campos | Reglas |
 |---|---|---|
-| `torneos` | `id`, `slug`, `nombre`, `disciplina`, `descripcion`, `fecha_inicio`, `creado_en` | `slug` único, `a-z 0-9 -`, hasta 60. `nombre` hasta 80. `disciplina` hasta 60. `descripcion` hasta 300. `fecha_inicio` es una fecha ficticia, solo informativa |
+| `torneos` | `id`, `slug`, `nombre`, `disciplina`, `descripcion`, `fecha_inicio`, `creado_en`, `dias_limite_apodo` | `slug` único, `a-z 0-9 -`, hasta 60. `nombre` hasta 80. `disciplina` hasta 60. `descripcion` hasta 300. `fecha_inicio` es una fecha ficticia; además de mostrarse, determina cuándo comienza el torneo. `dias_limite_apodo`: entero de 1 a 365 o vacío (no limita); plazo para cambiar el apodo (`perfil-e-historial.md`, 4.1) |
 | `reglamentos` | `id`, `torneo_id`, `version`, `vigente`, `publicado_en`, `palabras` | `version` entero desde 1, único por torneo. **Un solo `vigente` por torneo** (índice único parcial). `palabras` = palabras de títulos y textos, calculado al cargar |
 | `articulos` | `id`, `reglamento_id`, `numero`, `titulo`, `texto` | `numero` entero desde 1, **consecutivo** y único por reglamento. `titulo` hasta 100 caracteres. `texto` hasta 1.000 caracteres, texto plano (sin HTML ni formato) |
 

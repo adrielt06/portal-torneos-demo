@@ -83,6 +83,18 @@ abstract class CasoDeAmistades extends TestCase
         unset($this->tokens[0]);
     }
 
+    /**
+     * Descarta cookies y tokens de todas las personas. Hace falta después de saltar días con el reloj:
+     * la sesión vieja vence y como() tiene que ingresar de nuevo.
+     */
+    protected function olvidarSesiones(): void
+    {
+        $this->jarras = [];
+        $this->tokens = [];
+        $this->actual = null;
+        $this->galleta = [];
+    }
+
     private function guardarJarra(): void
     {
         if ($this->actual !== null) {

@@ -9,6 +9,7 @@ use App\Http\Controllers\ConsultaAsistenteController;
 use App\Http\Controllers\IngresoController;
 use App\Http\Controllers\InscripcionesController;
 use App\Http\Controllers\PaginasController;
+use App\Http\Controllers\PerfilController;
 use App\Http\Controllers\RegistroController;
 use App\Http\Controllers\TorneosController;
 use App\Http\Middleware\SoloAdministrador;
@@ -61,6 +62,12 @@ Route::middleware('auth')->group(function () {
     Route::get('/mis-inscripciones', [InscripcionesController::class, 'mis'])->name('inscripciones.mis');
     Route::post('/inscripciones/{inscripcion}/baja', [InscripcionesController::class, 'baja'])->name('inscripcion.baja');
     Route::post('/inscripciones/{inscripcion}/salir', [InscripcionesController::class, 'salir'])->name('inscripcion.salir');
+});
+
+// Perfil e historial (contrato perfil-e-historial.md). Ninguna ruta recibe un identificador de persona.
+Route::middleware('auth')->group(function () {
+    Route::get('/perfil', [PerfilController::class, 'mostrar'])->name('perfil');
+    Route::post('/perfil/apodo', [PerfilController::class, 'cambiarApodo'])->name('perfil.apodo');
 });
 
 // Consulta al asistente (JSON). Sin middleware "auth": la falta de sesión es un 401 JSON, no una

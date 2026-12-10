@@ -30,12 +30,13 @@
                         try { $verAdmin = \Illuminate\Support\Facades\Auth::user()?->rol === 'administrador'; } catch (\Throwable $e) { $verAdmin = false; }
                     @endphp
                     @php
-                        // Solo navegación: con sesión se ven los enlaces de amistades e inscripciones (el servidor protege las rutas).
+                        // Solo navegación: con sesión se ven los enlaces de amistades, inscripciones y perfil (el servidor protege las rutas).
                         try { $verSesion = \Illuminate\Support\Facades\Auth::check(); } catch (\Throwable $e) { $verSesion = false; }
                     @endphp
                     @if ($verSesion)
                         <li><a href="{{ url('/amigos') }}" @if (request()->is('amigos', 'amigos/*')) aria-current="page" @endif>Amigos</a></li>
                         <li><a href="{{ url('/mis-inscripciones') }}" @if (request()->is('mis-inscripciones')) aria-current="page" @endif>Mis inscripciones</a></li>
+                        <li><a href="{{ url('/perfil') }}" @if (request()->is('perfil', 'perfil/*')) aria-current="page" @endif>Mi perfil</a></li>
                     @endif
                     @if ($verAdmin)
                         <li><a href="{{ route('admin.asistente') }}" @if (request()->routeIs('admin.asistente*')) aria-current="page" @endif><svg class="icono" width="18" height="18" aria-hidden="true"><use href="#i-panel"/></svg>Administración</a></li>

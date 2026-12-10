@@ -3,6 +3,7 @@
 namespace App\Models;
 
 use Database\Factories\InscripcionFactory;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
@@ -43,6 +44,45 @@ class Inscripcion extends Model
             'creada_en' => 'datetime',
             'baja_en' => 'datetime',
         ];
+    }
+
+    /**
+     * Inscripciones en las que la cuenta es capitán o integrante (activas y en baja).
+     * Usa los índices inscripciones_capitan_idx e integrantes_cuenta_idx.
+     *
+     * @param  Builder<Inscripcion>  $consulta
+     */
+    public function scopeDeLaCuenta(Builder $consulta, int $cuentaId): void
+    {
+        // El grupo evita que el OR se mezcle con otras condiciones de la consulta.
+        $consulta->where(function (Builder $grupo) use ($cuentaId) {
+            $grupo->where('inscripciones.capitan_id', $cuentaId)
+                ->orWhereHas('integrantes', fn (Builder $i) => $i->where('cuenta_id', $cuentaId));
+        });
+    }
+
+    /**
+     * @param  Builder<Inscripcion>  $consulta
+     */
+    public function scopeActivas(Builder $consulta): void
+    {
+        $consulta->where('inscripciones.estado', self::ESTADO_ACTIVA);
+    }
+
+    /**
+     * Orden del historial: fecha de inicio del torneo (la más nueva primero) y, a igual fecha,
+     * la inscripción creada más recientemente. El id desempata dos creadas en el mismo segundo.
+     *
+     * @param  Builder<Inscripcion>  $consulta
+     */
+    public function scopeEnOrdenDeHistorial(Builder $consulta): void
+    {
+        $consulta
+            ->orderByDesc(
+                Torneo::query()->select('fecha_inicio')->whereColumn('torneos.id', 'inscripciones.torneo_id')
+            )
+            ->orderByDesc('inscripciones.creada_en')
+            ->orderByDesc('inscripciones.id');
     }
 
     /**

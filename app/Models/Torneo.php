@@ -41,6 +41,9 @@ class Torneo extends Model
             'permite_suplente' => 'boolean',
             'cupo_equipos' => 'integer',
             'cierre_inscripcion' => 'datetime',
+            // Plazo del reglamento para cambiar el apodo (contrato perfil-e-historial, 4.1).
+            // Nulo = no limita. No es asignable en bloque.
+            'dias_limite_apodo' => 'integer',
         ];
     }
 
