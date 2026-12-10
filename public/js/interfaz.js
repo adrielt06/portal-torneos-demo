@@ -1,5 +1,6 @@
-/* Mejoras mínimas de interfaz. Sin dependencias, sin pedidos y sin guardar nada.
-   Sin este script todo funciona: solo se pierde cerrar con Escape y el foco automático en "No". */
+/* Mejoras mínimas de interfaz. Sin dependencias ni pedidos. Lo único que se guarda (en la pestaña y por un momento)
+   es la posición de la pantalla al confirmar en un panel; ningún dato de personas.
+   Sin este script todo funciona: se pierden cerrar con Escape, el foco en "No", la animación de salida y volver a la misma altura. */
 (function () {
     'use strict';
 
@@ -13,16 +14,63 @@
         if (no) { no.focus({ preventScroll: true }); }
     }, true);
 
-    // "No" (Cancelar): cierra el panel sin enviar nada y devuelve el foco al ícono.
+    // Cierra el panel (primero sale hacia la derecha, salvo con movimiento reducido) y devuelve el foco al ícono.
+    function cerrarPanel(panel) {
+        if (panel.classList.contains('saliendo')) { return; }
+        var terminar = function () {
+            panel.classList.remove('saliendo');
+            // Si mientras salía se abrió otro panel de la fila, este ya está cerrado y no se mueve el foco.
+            if (!panel.open) { return; }
+            panel.removeAttribute('open');
+            var resumen = panel.querySelector('summary');
+            if (resumen) { resumen.focus({ preventScroll: true }); }
+        };
+        if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
+            terminar();
+            return;
+        }
+        panel.classList.add('saliendo');
+        window.setTimeout(terminar, 300); // Igual a la duración de "panel-sale" en el CSS.
+    }
+
+    // "No" (Cancelar): cierra el panel sin enviar nada.
     document.addEventListener('click', function (e) {
         var boton = e.target.closest ? e.target.closest('.panel-cancelar') : null;
         if (!boton) { return; }
         var panel = boton.closest('details.accion-panel');
-        if (!panel) { return; }
-        panel.removeAttribute('open');
-        var resumen = panel.querySelector('summary');
-        if (resumen) { resumen.focus(); }
+        if (panel) { cerrarPanel(panel); }
     });
+
+    // "Sí" recarga la página: se guarda solo qué sección era y a qué altura de la pantalla estaba, para volver ahí.
+    var CLAVE = 'amigos-posicion';
+
+    document.addEventListener('submit', function (e) {
+        var panel = e.target.closest ? e.target.closest('details.accion-panel') : null;
+        var bloque = panel ? panel.closest('.bloque') : null;
+        if (!bloque) { return; }
+        try {
+            window.sessionStorage.setItem(CLAVE, JSON.stringify({
+                amigos: bloque.classList.contains('desplegable'),
+                alto: bloque.getBoundingClientRect().top,
+                cuando: Date.now()
+            }));
+        } catch (error) { /* Sin almacenamiento, la página vuelve arriba como siempre. */ }
+    });
+
+    (function volverALaPosicion() {
+        if (!/\/amigos\/?$/.test(window.location.pathname)) { return; }
+        var dato = null;
+        try {
+            dato = JSON.parse(window.sessionStorage.getItem(CLAVE));
+            window.sessionStorage.removeItem(CLAVE);
+        } catch (error) { return; }
+        // Si hubo un error, la página queda arriba para que se vea el mensaje. Un dato viejo se descarta.
+        if (!dato || Date.now() - dato.cuando > 30000 || document.getElementById('error-pagina')) { return; }
+        var bloque = document.querySelector(dato.amigos ? 'details.desplegable' : '[aria-labelledby="recibidas-titulo"]');
+        if (!bloque) { return; }
+        if (dato.amigos) { bloque.open = true; }
+        window.scrollBy(0, bloque.getBoundingClientRect().top - dato.alto);
+    }());
 
     // Escape oculta la explicación visible (sin quitar el foco) o cierra el panel abierto y devuelve el foco a su ícono.
     document.addEventListener('keydown', function (e) {
@@ -32,9 +80,7 @@
         var panel = foco && foco.closest ? foco.closest('details.accion-panel[open]') : null;
 
         if (panel) {
-            panel.removeAttribute('open');
-            var resumen = panel.querySelector('summary');
-            if (resumen) { resumen.focus(); }
+            cerrarPanel(panel);
             return;
         }
 

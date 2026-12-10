@@ -1921,6 +1921,12 @@ input[type="checkbox"] {
         animation: panel-no-entra 0.4s ease-out;
     }
 
+    /* Salida hacia la derecha: el script cierra el panel cuando termina. */
+    .accion-panel[open].saliendo > .panel {
+        animation: panel-sale 0.3s ease-in forwards;
+        pointer-events: none;
+    }
+
     .tip {
         transition: opacity 0.12s;
     }
@@ -1937,6 +1943,16 @@ input[type="checkbox"] {
 
     to {
         transform: translateX(0);
+    }
+}
+
+@keyframes panel-sale {
+    from {
+        transform: translateX(0);
+    }
+
+    to {
+        transform: translateX(100%);
     }
 }
 
