@@ -53,16 +53,15 @@
                     <details class="accion-panel" name="panel-r{{ $item['id'] }}">
                         <summary class="btn-icono btn-icono-peligro con-tip">
                             <svg class="icono ic-abrir" width="22" height="22" aria-hidden="true" focusable="false"><use href="#i-bloquear"/></svg>
-                            <svg class="icono ic-cerrar" width="22" height="22" aria-hidden="true" focusable="false"><use href="#i-cerrar"/></svg>
-                            <span class="solo-lectores">Bloquear a {{ $item['apodo'] }}</span>
+                            <span class="texto-no" aria-hidden="true">No</span>
+                            <span class="solo-lectores nombre-abrir">Bloquear a {{ $item['apodo'] }}</span>
+                            <span class="solo-lectores nombre-cerrar"></span>
                             <span class="tip tip-abrir" aria-hidden="true">Bloquear</span>
-                            <span class="tip tip-cerrar" aria-hidden="true">Cancelar</span>
                         </summary>
                         <div class="panel" role="group" aria-labelledby="pt-r{{ $item['id'] }}">
                             <p class="panel-titulo" id="pt-r{{ $item['id'] }}">¿Bloquear a {{ $item['apodo'] }}?</p>
-                            <p class="panel-texto">No podrá enviarte solicitudes y no se entera. La solicitud se borra. Lo vas a ver en «Personas bloqueadas» y podés desbloquearlo.</p>
-                            <form method="POST" action="{{ url('/amigos/solicitudes/'.$item['id'].'/bloquear') }}">@csrf<button type="submit" class="boton boton-peligro">Sí, bloquear a {{ $item['apodo'] }}</button></form>
-                            <button type="button" class="boton boton-secundario panel-cancelar">Cancelar</button>
+                            <form method="POST" action="{{ url('/amigos/solicitudes/'.$item['id'].'/bloquear') }}">@csrf<button type="submit" class="boton boton-peligro" aria-label="Sí, bloquear a {{ $item['apodo'] }}">Sí</button></form>
+                            <button type="button" class="boton boton-secundario panel-cancelar" aria-label="Cancelar">No</button>
                         </div>
                     </details>
                 </div>
@@ -99,31 +98,29 @@
                     <details class="accion-panel" name="panel-a{{ $item['id'] }}">
                         <summary class="btn-icono btn-icono-secundario con-tip">
                             <svg class="icono ic-abrir" width="22" height="22" aria-hidden="true" focusable="false"><use href="#i-amigo-menos"/></svg>
-                            <svg class="icono ic-cerrar" width="22" height="22" aria-hidden="true" focusable="false"><use href="#i-cerrar"/></svg>
-                            <span class="solo-lectores">Eliminar a {{ $item['apodo'] }} de tus amigos</span>
+                            <span class="texto-no" aria-hidden="true">No</span>
+                            <span class="solo-lectores nombre-abrir">Eliminar a {{ $item['apodo'] }} de tus amigos</span>
+                            <span class="solo-lectores nombre-cerrar"></span>
                             <span class="tip tip-abrir" aria-hidden="true">Eliminar amigo</span>
-                            <span class="tip tip-cerrar" aria-hidden="true">Cancelar</span>
                         </summary>
                         <div class="panel" role="group" aria-labelledby="pt-e{{ $item['id'] }}">
-                            <p class="panel-titulo" id="pt-e{{ $item['id'] }}">¿Eliminar a {{ $item['apodo'] }} de tus amigos?</p>
-                            <p class="panel-texto">Dejarán de ser amigos. Podrán volver a enviarse una solicitud. Si están en un equipo inscripto, siguen en él.</p>
-                            <form method="POST" action="{{ url('/amigos/'.$item['id'].'/eliminar') }}">@csrf<button type="submit" class="boton boton-peligro">Sí, eliminar a {{ $item['apodo'] }}</button></form>
-                            <button type="button" class="boton boton-secundario panel-cancelar">Cancelar</button>
+                            <p class="panel-titulo" id="pt-e{{ $item['id'] }}">¿Eliminar a {{ $item['apodo'] }}?</p>
+                            <form method="POST" action="{{ url('/amigos/'.$item['id'].'/eliminar') }}">@csrf<button type="submit" class="boton boton-peligro" aria-label="Sí, eliminar a {{ $item['apodo'] }}">Sí</button></form>
+                            <button type="button" class="boton boton-secundario panel-cancelar" aria-label="Cancelar">No</button>
                         </div>
                     </details>
                     <details class="accion-panel" name="panel-a{{ $item['id'] }}">
                         <summary class="btn-icono btn-icono-peligro con-tip">
                             <svg class="icono ic-abrir" width="22" height="22" aria-hidden="true" focusable="false"><use href="#i-bloquear"/></svg>
-                            <svg class="icono ic-cerrar" width="22" height="22" aria-hidden="true" focusable="false"><use href="#i-cerrar"/></svg>
-                            <span class="solo-lectores">Bloquear a {{ $item['apodo'] }}</span>
+                            <span class="texto-no" aria-hidden="true">No</span>
+                            <span class="solo-lectores nombre-abrir">Bloquear a {{ $item['apodo'] }}</span>
+                            <span class="solo-lectores nombre-cerrar"></span>
                             <span class="tip tip-abrir" aria-hidden="true">Bloquear amigo</span>
-                            <span class="tip tip-cerrar" aria-hidden="true">Cancelar</span>
                         </summary>
                         <div class="panel" role="group" aria-labelledby="pt-b{{ $item['id'] }}">
                             <p class="panel-titulo" id="pt-b{{ $item['id'] }}">¿Bloquear a {{ $item['apodo'] }}?</p>
-                            <p class="panel-texto">Dejarán de ser amigos y no podrá enviarte solicitudes. No se entera. Lo vas a ver en «Personas bloqueadas» y podés desbloquearlo. Si están en un equipo inscripto, siguen en él.</p>
-                            <form method="POST" action="{{ url('/amigos/'.$item['id'].'/bloquear') }}">@csrf<button type="submit" class="boton boton-peligro">Sí, bloquear a {{ $item['apodo'] }}</button></form>
-                            <button type="button" class="boton boton-secundario panel-cancelar">Cancelar</button>
+                            <form method="POST" action="{{ url('/amigos/'.$item['id'].'/bloquear') }}">@csrf<button type="submit" class="boton boton-peligro" aria-label="Sí, bloquear a {{ $item['apodo'] }}">Sí</button></form>
+                            <button type="button" class="boton boton-secundario panel-cancelar" aria-label="Cancelar">No</button>
                         </div>
                     </details>
                 </div>

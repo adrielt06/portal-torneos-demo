@@ -1,11 +1,19 @@
 /* Mejoras mínimas de interfaz. Sin dependencias, sin pedidos y sin guardar nada.
-   Sin este script todo funciona: solo se pierde cerrar con Escape. */
+   Sin este script todo funciona: solo se pierde cerrar con Escape y el foco automático en "No". */
 (function () {
     'use strict';
 
     document.documentElement.classList.add('js');
 
-    // "Cancelar" del panel: lo cierra sin enviar nada y devuelve el foco al ícono.
+    // Al abrir un panel, el foco va a "No" (la opción que no cambia nada). "toggle" no burbujea: se escucha en captura.
+    document.addEventListener('toggle', function (e) {
+        var panel = e.target;
+        if (!panel.matches || !panel.matches('details.accion-panel[open]')) { return; }
+        var no = panel.querySelector('.panel-cancelar');
+        if (no) { no.focus({ preventScroll: true }); }
+    }, true);
+
+    // "No" (Cancelar): cierra el panel sin enviar nada y devuelve el foco al ícono.
     document.addEventListener('click', function (e) {
         var boton = e.target.closest ? e.target.closest('.panel-cancelar') : null;
         if (!boton) { return; }

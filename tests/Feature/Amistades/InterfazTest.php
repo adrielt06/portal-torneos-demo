@@ -19,11 +19,10 @@ use Illuminate\Testing\TestResponse;
  */
 class InterfazTest extends CasoDeAmistades
 {
-    private const TEXTO_ELIMINAR = 'Dejarán de ser amigos. Podrán volver a enviarse una solicitud. Si están en un equipo inscripto, siguen en él.';
-
-    private const TEXTO_BLOQUEAR = 'Dejarán de ser amigos y no podrá enviarte solicitudes. No se entera. Lo vas a ver en «Personas bloqueadas» y podés desbloquearlo. Si están en un equipo inscripto, siguen en él.';
-
-    private const TEXTO_BLOQUEAR_SOLICITUD = 'No podrá enviarte solicitudes y no se entera. La solicitud se borra. Lo vas a ver en «Personas bloqueadas» y podés desbloquearlo.';
+    /**
+     * Textos explicativos que se quitaron de los paneles (8/12): no pueden volver.
+     */
+    private const TEXTOS_QUITADOS = ['Dejarán de ser amigos', 'Podrán volver a enviarse', 'siguen en él', 'No se entera', 'No podrá enviarte'];
 
     // ---- Lectura del HTML ----
 
@@ -186,17 +185,22 @@ class InterfazTest extends CasoDeAmistades
 
     /**
      * Comprueba un panel de confirmación completo (RI-12 a RI-16, RI-31) y devuelve su formulario.
+     * Panel: título «¿...?», botón visible «Sí» (nombre «Sí, ...») y «No» (summary) que lo cierra. Sin los textos largos viejos.
      */
-    private function afirmarPanel(DOMDocument $d, string $nombreDelIcono, string $titulo, string $texto, string $boton, string $rutaDelFormulario): DOMElement
+    private function afirmarPanel(DOMDocument $d, string $nombreDelIcono, string $titulo, string $boton, string $rutaDelFormulario): DOMElement
     {
         $panel = $this->panelDe($d, $nombreDelIcono);
 
         $this->assertFalse($panel->hasAttribute('open'), "El panel «{$nombreDelIcono}» debe estar cerrado al cargar");
         $this->assertTrue($this->hayTexto($panel, $titulo), "Falta el título «{$titulo}»");
-        $this->assertStringContainsString($texto, $this->normal($panel->textContent), "Falta el texto del contrato en el panel «{$titulo}»");
+        $textoDelPanel = $this->normal($panel->textContent);
+        foreach (self::TEXTOS_QUITADOS as $viejo) {
+            $this->assertStringNotContainsString($viejo, $textoDelPanel, "El panel «{$titulo}» ya no lleva el texto explicativo «{$viejo}»");
+        }
 
         $botones = $this->conNombre($panel, $boton, ['button']);
         $this->assertCount(1, $botones, "Falta el botón «{$boton}»");
+        $this->assertSame('Sí', $this->normal($botones[0]->textContent), "El botón «{$boton}» se ve como «Sí»");
         $formulario = $this->ancestro($botones[0], 'form');
         $this->assertNotNull($formulario, 'El botón de confirmar está dentro de un formulario');
         $this->assertSame('post', strtolower($formulario->getAttribute('method')));
@@ -209,22 +213,43 @@ class InterfazTest extends CasoDeAmistades
         return $formulario;
     }
 
+    /**
+     * Dos controles «No» por panel, sin X:
+     * (a) sin JavaScript: el <span class="texto-no"> dentro del summary del ícono (el summary cierra el panel;
+     *     el CSS le pone el nombre «Cancelar», así que no lleva aria-label ni el span lo dice como texto accesible);
+     * (b) con JavaScript: un <button type="button"> dentro del panel, nombre «Cancelar», texto visible «No».
+     */
     private function afirmarCancelar(DOMElement $panel, string $que): void
     {
-        $x = [];
+        $propio = $this->resumenDe($panel);
+        $this->assertNotNull($propio, "El panel de «{$que}» tiene su summary");
+
+        $spansNo = [];
+        foreach ($this->todos($propio, 'span') as $span) {
+            if (str_contains($span->getAttribute('class'), 'texto-no') && $this->normal($span->textContent) === 'No') {
+                $spansNo[] = $span;
+            }
+        }
+        $this->assertCount(1, $spansNo, "El summary de «{$que}» lleva el «No» sin JavaScript (span.texto-no)");
+        $this->assertSame('true', $spansNo[0]->getAttribute('aria-hidden'), 'El «No» del summary es aria-hidden: el nombre «Cancelar» lo pone el CSS');
+        $this->assertSame('', $this->normal($propio->getAttribute('aria-label')), 'El summary no lleva aria-label');
+
+        $botonesCancelar = [];
+        foreach ($this->todos($panel, 'button') as $boton) {
+            if ($this->nombre($boton) === 'Cancelar') {
+                $botonesCancelar[] = $boton;
+            }
+        }
+        $this->assertCount(1, $botonesCancelar, "El panel de «{$que}» tiene un botón «Cancelar» (con JavaScript)");
+        $this->assertSame('No', $this->normal($botonesCancelar[0]->textContent), 'El botón «Cancelar» se ve como «No»');
+        $this->assertSame('button', strtolower($botonesCancelar[0]->getAttribute('type')), 'El «No» no es un submit (RI-16)');
+
         foreach (['button', 'a', 'summary'] as $etiqueta) {
-            foreach ($this->todos($panel, $etiqueta) as $elemento) {
-                if ($this->nombre($elemento) === 'Cancelar') {
-                    $x[] = $elemento;
-                }
+            foreach ($this->todos($panel, $etiqueta) as $control) {
+                $this->assertNotContains($this->nombre($control), ['Cerrar', '×', 'X', '✕', '✖'], "El panel de «{$que}» no tiene X");
             }
         }
-        $this->assertNotEmpty($x, "El panel de «{$que}» necesita una X con nombre accesible «Cancelar»");
-        foreach ($x as $elemento) {
-            if ($elemento->tagName === 'button') {
-                $this->assertSame('button', strtolower($elemento->getAttribute('type')), 'La X no puede ser un submit (RI-16)');
-            }
-        }
+        $this->assertStringNotContainsString('×', $this->normal($panel->textContent));
     }
 
     private function tieneToken(DOMElement $formulario): bool
@@ -429,8 +454,7 @@ class InterfazTest extends CasoDeAmistades
         $formulario = $this->afirmarPanel(
             $d,
             'Eliminar a Jugador Ficticio de tus amigos',
-            '¿Eliminar a Jugador Ficticio de tus amigos?',
-            self::TEXTO_ELIMINAR,
+            '¿Eliminar a Jugador Ficticio?',
             'Sí, eliminar a Jugador Ficticio',
             '#^/amigos/\d+/eliminar$#'
         );
@@ -444,7 +468,7 @@ class InterfazTest extends CasoDeAmistades
     {
         $e = $this->escenario();
         $d = $this->verAmigos();
-        $formulario = $this->afirmarPanel($d, 'Eliminar a Jugador Ficticio de tus amigos', '¿Eliminar a Jugador Ficticio de tus amigos?', self::TEXTO_ELIMINAR, 'Sí, eliminar a Jugador Ficticio', '#^/amigos/\d+/eliminar$#');
+        $formulario = $this->afirmarPanel($d, 'Eliminar a Jugador Ficticio de tus amigos', '¿Eliminar a Jugador Ficticio?', 'Sí, eliminar a Jugador Ficticio', '#^/amigos/\d+/eliminar$#');
 
         $this->assertExito($this->enviarFormulario($formulario), '/amigos', Mensajes::ELIMINADA);
 
@@ -456,7 +480,7 @@ class InterfazTest extends CasoDeAmistades
     {
         $e = $this->escenario();
         $d = $this->verAmigos();
-        $formulario = $this->afirmarPanel($d, 'Bloquear a Jugador Ficticio', '¿Bloquear a Jugador Ficticio?', self::TEXTO_BLOQUEAR, 'Sí, bloquear a Jugador Ficticio', '#^/amigos/\d+/bloquear$#');
+        $formulario = $this->afirmarPanel($d, 'Bloquear a Jugador Ficticio', '¿Bloquear a Jugador Ficticio?', 'Sí, bloquear a Jugador Ficticio', '#^/amigos/\d+/bloquear$#');
         $this->assertSame($e['idAmistad'], $this->idDeAccion($formulario));
 
         $pagina = $this->assertExito($this->enviarFormulario($formulario), '/amigos', Mensajes::BLOQUEADO);
@@ -489,15 +513,15 @@ class InterfazTest extends CasoDeAmistades
         return $html;
     }
 
-    public function test_criterio_136_ri16_los_tres_paneles_tienen_una_x_cancelar_que_no_es_submit_y_cerrar_no_cambia_nada(): void
+    public function test_criterio_136_ri16_los_tres_paneles_tienen_un_no_summary_sin_x_y_cerrar_no_cambia_nada(): void
     {
         $this->escenario();
         $antes = $this->fotoDeLasTablas();
         $d = $this->verAmigos();
 
-        $this->afirmarPanel($d, 'Eliminar a Jugador Ficticio de tus amigos', '¿Eliminar a Jugador Ficticio de tus amigos?', self::TEXTO_ELIMINAR, 'Sí, eliminar a Jugador Ficticio', '#^/amigos/\d+/eliminar$#');
-        $this->afirmarPanel($d, 'Bloquear a Jugador Ficticio', '¿Bloquear a Jugador Ficticio?', self::TEXTO_BLOQUEAR, 'Sí, bloquear a Jugador Ficticio', '#^/amigos/\d+/bloquear$#');
-        $this->afirmarPanel($d, 'Bloquear a Remitente Ficticio', '¿Bloquear a Remitente Ficticio?', self::TEXTO_BLOQUEAR_SOLICITUD, 'Sí, bloquear a Remitente Ficticio', '#^/amigos/solicitudes/\d+/bloquear$#');
+        $this->afirmarPanel($d, 'Eliminar a Jugador Ficticio de tus amigos', '¿Eliminar a Jugador Ficticio?', 'Sí, eliminar a Jugador Ficticio', '#^/amigos/\d+/eliminar$#');
+        $this->afirmarPanel($d, 'Bloquear a Jugador Ficticio', '¿Bloquear a Jugador Ficticio?', 'Sí, bloquear a Jugador Ficticio', '#^/amigos/\d+/bloquear$#');
+        $this->afirmarPanel($d, 'Bloquear a Remitente Ficticio', '¿Bloquear a Remitente Ficticio?', 'Sí, bloquear a Remitente Ficticio', '#^/amigos/solicitudes/\d+/bloquear$#');
 
         // Cerrar un panel es abrir otra vez la misma página: ninguna escritura.
         $this->verAmigos();
@@ -558,10 +582,10 @@ class InterfazTest extends CasoDeAmistades
             }
         }
         foreach (['<script>alert(1)</script>', 'Beto\'s & "Co"'] as $apodo) {
-            $this->afirmarPanel($d, "Eliminar a {$apodo} de tus amigos", "¿Eliminar a {$apodo} de tus amigos?", self::TEXTO_ELIMINAR, "Sí, eliminar a {$apodo}", '#^/amigos/\d+/eliminar$#');
-            $this->afirmarPanel($d, "Bloquear a {$apodo}", "¿Bloquear a {$apodo}?", self::TEXTO_BLOQUEAR, "Sí, bloquear a {$apodo}", '#^/amigos/\d+/bloquear$#');
+            $this->afirmarPanel($d, "Eliminar a {$apodo} de tus amigos", "¿Eliminar a {$apodo}?", "Sí, eliminar a {$apodo}", '#^/amigos/\d+/eliminar$#');
+            $this->afirmarPanel($d, "Bloquear a {$apodo}", "¿Bloquear a {$apodo}?", "Sí, bloquear a {$apodo}", '#^/amigos/\d+/bloquear$#');
         }
-        $this->afirmarPanel($d, 'Bloquear a Ana" onfocus="x', '¿Bloquear a Ana" onfocus="x?', self::TEXTO_BLOQUEAR_SOLICITUD, 'Sí, bloquear a Ana" onfocus="x', '#^/amigos/solicitudes/\d+/bloquear$#');
+        $this->afirmarPanel($d, 'Bloquear a Ana" onfocus="x', '¿Bloquear a Ana" onfocus="x?', 'Sí, bloquear a Ana" onfocus="x', '#^/amigos/solicitudes/\d+/bloquear$#');
     }
 
     public function test_criterio_139_ri17_el_panel_de_cada_fila_nombra_solo_a_esa_persona_y_confirmar_uno_no_toca_al_otro(): void
@@ -575,15 +599,15 @@ class InterfazTest extends CasoDeAmistades
         $d = $this->verAmigos();
 
         foreach ([['Primero Ficticio', 'Segundo Ficticio', $id1], ['Segundo Ficticio', 'Primero Ficticio', $id2]] as [$propio, $ajeno, $id]) {
-            $formulario = $this->afirmarPanel($d, "Eliminar a {$propio} de tus amigos", "¿Eliminar a {$propio} de tus amigos?", self::TEXTO_ELIMINAR, "Sí, eliminar a {$propio}", '#^/amigos/\d+/eliminar$#');
+            $formulario = $this->afirmarPanel($d, "Eliminar a {$propio} de tus amigos", "¿Eliminar a {$propio}?", "Sí, eliminar a {$propio}", '#^/amigos/\d+/eliminar$#');
             $this->assertSame($id, $this->idDeAccion($formulario), "El formulario de {$propio} apunta a su amistad");
             $this->assertStringNotContainsString($ajeno, $this->normal($this->panelDe($d, "Eliminar a {$propio} de tus amigos")->textContent));
-            $formularioBloquear = $this->afirmarPanel($d, "Bloquear a {$propio}", "¿Bloquear a {$propio}?", self::TEXTO_BLOQUEAR, "Sí, bloquear a {$propio}", '#^/amigos/\d+/bloquear$#');
+            $formularioBloquear = $this->afirmarPanel($d, "Bloquear a {$propio}", "¿Bloquear a {$propio}?", "Sí, bloquear a {$propio}", '#^/amigos/\d+/bloquear$#');
             $this->assertSame($id, $this->idDeAccion($formularioBloquear));
             $this->assertStringNotContainsString($ajeno, $this->normal($this->panelDe($d, "Bloquear a {$propio}")->textContent));
         }
 
-        $formulario = $this->afirmarPanel($d, 'Eliminar a Primero Ficticio de tus amigos', '¿Eliminar a Primero Ficticio de tus amigos?', self::TEXTO_ELIMINAR, 'Sí, eliminar a Primero Ficticio', '#^/amigos/\d+/eliminar$#');
+        $formulario = $this->afirmarPanel($d, 'Eliminar a Primero Ficticio de tus amigos', '¿Eliminar a Primero Ficticio?', 'Sí, eliminar a Primero Ficticio', '#^/amigos/\d+/eliminar$#');
         $this->assertExito($this->enviarFormulario($formulario), '/amigos', Mensajes::ELIMINADA);
         $this->assertNull($this->filaAmistad($a, $b1));
         $this->assertNotNull($this->filaAmistad($a, $b2), 'La amistad con el otro sigue');
@@ -593,7 +617,7 @@ class InterfazTest extends CasoDeAmistades
     {
         $e = $this->escenario();
         $d = $this->verAmigos();
-        $formulario = $this->afirmarPanel($d, 'Eliminar a Jugador Ficticio de tus amigos', '¿Eliminar a Jugador Ficticio de tus amigos?', self::TEXTO_ELIMINAR, 'Sí, eliminar a Jugador Ficticio', '#^/amigos/\d+/eliminar$#');
+        $formulario = $this->afirmarPanel($d, 'Eliminar a Jugador Ficticio de tus amigos', '¿Eliminar a Jugador Ficticio?', 'Sí, eliminar a Jugador Ficticio', '#^/amigos/\d+/eliminar$#');
 
         $primero = $this->enviarFormulario($formulario);
         $segundo = $this->enviarFormulario($formulario);
@@ -727,7 +751,7 @@ class InterfazTest extends CasoDeAmistades
     {
         $e = $this->escenario();
         $d = $this->verAmigos();
-        $formulario = $this->afirmarPanel($d, 'Eliminar a Jugador Ficticio de tus amigos', '¿Eliminar a Jugador Ficticio de tus amigos?', self::TEXTO_ELIMINAR, 'Sí, eliminar a Jugador Ficticio', '#^/amigos/\d+/eliminar$#');
+        $formulario = $this->afirmarPanel($d, 'Eliminar a Jugador Ficticio de tus amigos', '¿Eliminar a Jugador Ficticio?', 'Sí, eliminar a Jugador Ficticio', '#^/amigos/\d+/eliminar$#');
 
         // Éxito (302).
         $pagina = $this->assertExito($this->enviarFormulario($formulario), '/amigos', Mensajes::ELIMINADA);
@@ -785,7 +809,7 @@ class InterfazTest extends CasoDeAmistades
         $e = $this->escenario();
         $d = $this->verAmigos();
 
-        $formulario = $this->afirmarPanel($d, 'Bloquear a Remitente Ficticio', '¿Bloquear a Remitente Ficticio?', self::TEXTO_BLOQUEAR_SOLICITUD, 'Sí, bloquear a Remitente Ficticio', '#^/amigos/solicitudes/\d+/bloquear$#');
+        $formulario = $this->afirmarPanel($d, 'Bloquear a Remitente Ficticio', '¿Bloquear a Remitente Ficticio?', 'Sí, bloquear a Remitente Ficticio', '#^/amigos/solicitudes/\d+/bloquear$#');
         $this->assertSame($e['idSolicitud'], $this->idDeAccion($formulario));
         $this->assertGreaterThanOrEqual(1, count($this->todos($this->panelDe($d, 'Bloquear a Remitente Ficticio')->getElementsByTagName('summary')->item(0), 'svg')));
         $this->assertNotEmpty($this->conNombre($d, 'Aceptar', ['button']));

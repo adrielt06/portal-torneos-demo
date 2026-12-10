@@ -1709,87 +1709,106 @@ input[type="checkbox"] {
     position: relative;
 }
 
-.accion-panel > summary .ic-cerrar,
-.accion-panel > summary .tip-cerrar {
+/* El hueco del ícono se conserva aunque el panel esté abierto: la fila no cambia de tamaño. */
+.accion-panel {
+    width: 44px;
+    height: 44px;
+}
+
+.accion-panel > summary {
+    display: flex;
+}
+
+.accion-panel > summary .texto-no,
+.accion-panel > summary .nombre-cerrar,
+.accion-panel[open] > summary .icono,
+.accion-panel[open] > summary .nombre-abrir,
+.accion-panel[open] > summary .tip {
     display: none;
 }
 
-.accion-panel[open] > summary .ic-abrir,
-.accion-panel[open] > summary .tip-abrir {
-    display: none;
-}
-
-.accion-panel[open] > summary .ic-cerrar {
+.accion-panel[open] > summary .texto-no,
+.accion-panel[open] > summary .nombre-cerrar {
     display: inline;
 }
 
-/* El botón de texto "Cancelar" del panel solo se ve con JavaScript (lo cierra el script); sin él cierra la X (el summary). */
-.panel-cancelar {
-    display: none;
+/* Abierto, el summary es el botón "No" y el lector de pantalla lo lee como "Cancelar" (también sin JavaScript). */
+.accion-panel[open] > summary .nombre-cerrar::after {
+    content: "Cancelar";
 }
 
-.js .panel-cancelar {
-    display: inline-flex;
-    margin-top: 0.5rem;
-}
-
-.accion-panel[open] > summary .tip-cerrar {
-    display: block;
-}
-
-/* Abierto, el mismo summary pasa a ser la X "Cancelar", arriba a la derecha del panel. */
 .accion-panel[open] > summary {
     position: absolute;
-    top: 0.5rem;
-    right: 0.5rem;
+    top: calc(50% - 22px);
+    right: calc(0.5rem + 2px);
     z-index: 6;
+    width: 3.5rem;
+    font-weight: 600;
     color: var(--texto);
     background: var(--superficie);
-    box-shadow: inset 0 0 0 2px var(--borde-campo);
+    box-shadow: inset 0 0 0 1px var(--borde-campo);
 }
 
-.accion-panel[open] > summary .tip {
-    top: 50%;
-    left: auto;
-    right: calc(100% + 0.4rem);
-    transform: translateY(-50%);
-    white-space: nowrap;
-}
-
+/* El panel cubre exactamente la fila: no la agranda ni empuja la lista. */
 .panel {
     position: absolute;
-    top: 0;
-    left: 0;
-    right: 0;
+    inset: 0;
     z-index: 5;
-    padding: 0.85rem 4rem 1rem 1rem;
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+    padding: 0 4.5rem 0 0.5rem;
     color: var(--texto);
     background: var(--elevada);
     border: 2px solid var(--borde-campo);
-    border-radius: var(--r-m);
-    box-shadow: var(--sombra);
+    border-radius: var(--r-s);
 }
 
 .panel-titulo {
-    margin: 0 0 0.4rem;
+    display: -webkit-box;
+    flex: 1 1 auto;
+    min-width: 0;
+    margin: 0;
+    overflow: hidden;
+    font-size: 0.9rem;
     font-weight: 700;
+    line-height: 1.25;
     overflow-wrap: anywhere;
-}
-
-.panel-texto {
-    margin: 0 0 0.85rem;
-    font-size: 0.95rem;
-    overflow-wrap: anywhere;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 3;
 }
 
 .panel form {
+    flex: 0 0 auto;
     margin: 0;
 }
 
-.panel .boton {
-    max-width: 100%;
-    white-space: normal;
-    overflow-wrap: anywhere;
+.acciones .panel .boton {
+    flex: 0 0 auto;
+    width: 3.5rem;
+    min-height: 44px;
+    padding: 0;
+}
+
+/* Con JavaScript, "No" es un botón del panel y recibe el foco al abrir; sin él, cierra el summary, en el mismo lugar. */
+.acciones .panel .panel-cancelar {
+    display: none;
+}
+
+.js .acciones .panel .panel-cancelar {
+    position: absolute;
+    top: calc(50% - 22px);
+    right: 0.5rem;
+    display: inline-flex;
+}
+
+.js .accion-panel[open] > summary {
+    visibility: hidden;
+}
+
+/* Recorta el panel mientras entra desde la derecha, sin generar desplazamiento horizontal. */
+.fila-persona:has(.accion-panel[open]) {
+    overflow: clip;
 }
 
 /* ---- Lista de amigos desplegable (mejora 3) ---- */
@@ -1892,8 +1911,14 @@ input[type="checkbox"] {
 /* ---- Movimiento de los paneles: solo si la persona no pidió menos ---- */
 
 @media (prefers-reduced-motion: no-preference) {
-    .panel {
-        animation: panel-entra 0.22s ease-out;
+    /* Atada a [open] para que se repita cada vez que se abre. */
+    .accion-panel[open] > .panel {
+        animation: panel-entra 0.4s ease-out;
+    }
+
+    /* El "No" sin JavaScript no está dentro del panel: se mueve a la par. */
+    .accion-panel[open] > summary {
+        animation: panel-no-entra 0.4s ease-out;
     }
 
     .tip {
@@ -1907,13 +1932,22 @@ input[type="checkbox"] {
 
 @keyframes panel-entra {
     from {
-        opacity: 0;
-        transform: translateY(-10px);
+        transform: translateX(100%);
     }
 
     to {
-        opacity: 1;
-        transform: translateY(0);
+        transform: translateX(0);
+    }
+}
+
+/* El porcentaje del margen se calcula sobre el ancho de la fila, igual que el recorrido del panel. */
+@keyframes panel-no-entra {
+    from {
+        margin-right: -100%;
+    }
+
+    to {
+        margin-right: 0;
     }
 }
 
