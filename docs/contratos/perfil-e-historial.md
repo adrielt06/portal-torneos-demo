@@ -69,7 +69,7 @@ Formulario (`application/x-www-form-urlencoded`).
 | Campo | Obligatorio | Reglas |
 |---|---|---|
 | `_token` | sí | CSRF |
-| `apodo` | sí | **Las mismas reglas del registro** (`sesion.md`, sección 4): se recorta y los espacios internos repetidos se reducen a uno antes de validar y guardar; 3 a 30 caracteres: letras, números, espacios, `_`, `-`, `.`; único sin distinguir mayúsculas; las tildes cuentan |
+| `apodo` | sí | **Las mismas reglas del registro** (`sesion.md`, sección 4): se recorta y los espacios internos repetidos se reducen a uno antes de validar y guardar; 3 a 30 caracteres: letras, números, espacios y los símbolos `.`, `_`, `-`, `!`, `?`, `*`, `+`, `$`, `&`, `~`, `^`; único sin distinguir mayúsculas; las tildes cuentan |
 
 ### Reglas
 
@@ -134,7 +134,7 @@ Hace falta **una migración nueva** que agregue la columna (nula, con su restric
 |---|---|---|---|
 | Correcto | 302 a `/perfil` | (aviso) | "Apodo actualizado." |
 | Igual al actual | 302 a `/perfil` | (aviso) | "Ese ya es tu apodo. No hubo cambios." |
-| Vacío o formato inválido | 302 a `/perfil`, conserva lo escrito | `apodo_invalido` | "El apodo debe tener entre 3 y 30 caracteres: letras, números, espacios, guion, guion bajo o punto." |
+| Vacío o formato inválido | 302 a `/perfil`, conserva lo escrito | `apodo_invalido` | "El apodo debe tener entre 3 y 30 caracteres: letras, números, espacios o los símbolos . _ - ! ? * + $ & ~ ^" |
 | Lo usa otra cuenta | 302 a `/perfil`, conserva lo escrito | `apodo_tomado` | "Ese apodo ya está en uso. Elegí otro." |
 | Plazo vencido (4.1) | 409, mostrando `/perfil`; no cambia nada | `apodo_bloqueado` | "No podés cambiar tu apodo: estás inscripto en {torneo} y su reglamento permitía cambiarlo hasta {N} días antes del inicio. El plazo venció el dd/mm/aaaa a las 00:00 (UTC)." |
 | Espera de 7 días sin cumplir (4.2) | 409, mostrando `/perfil`; no cambia nada | `apodo_espera` | "Cambiaste tu apodo hace poco. Podés volver a cambiarlo desde el dd/mm/aaaa a las HH:mm (UTC)." (si hay segundos, se redondea al minuto siguiente) |

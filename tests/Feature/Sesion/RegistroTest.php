@@ -71,7 +71,7 @@ class RegistroTest extends TestCase
             'vacío' => [''],
             'solo espacios' => ['     '],
             'con símbolos de HTML' => ['ab<script>'],
-            'con arroba y signos' => ['a@b!'],
+            'con arroba y signos' => ['a@b<'],
         ];
     }
 

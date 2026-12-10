@@ -120,6 +120,23 @@ class CambioDeApodoTest extends CasoDePerfil
         $this->assertCambiado($this->persona('Segunda Cuenta'), 'ñ_-. '.str_repeat('a', 25));
     }
 
+    public function test_perfil_apodo_acepta_los_simbolos_nuevos_y_los_guarda_tal_cual(): void
+    {
+        $this->assertCambiado($this->persona('Simbolos Nuevos'), 'Ana!?*+$&~^');
+    }
+
+    public function test_perfil_apodo_con_tag_html_o_arroba_se_rechaza_sin_cambios(): void
+    {
+        $persona = $this->persona('Lucia Prueba');
+        $antes = $this->fotoDeCuenta($persona);
+
+        foreach (['<b>Ana', 'Ana@x'] as $invalido) {
+            $pagina = $this->assertErrorEn($this->cambiar($persona, $invalido), '/perfil', 'apodo_invalido');
+            $this->assertStringContainsString(self::INVALIDO, $this->textoVisible((string) $pagina->getContent()));
+            $this->assertSame($antes, $this->fotoDeCuenta($persona));
+        }
+    }
+
     public function test_criterio_13_al_cambiar_el_apodo_el_anterior_queda_libre_para_otra_cuenta(): void
     {
         $a = $this->persona('Apodo Liberado');

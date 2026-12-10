@@ -13,7 +13,7 @@ final class Textos
 
     public const SALIDA = 'Cerraste la sesión.';
 
-    public const APODO = 'El apodo debe tener entre 3 y 30 caracteres: letras, números, espacios, guion, guion bajo o punto.';
+    public const APODO = 'El apodo debe tener entre 3 y 30 caracteres: letras, números, espacios o los símbolos . _ - ! ? * + $ & ~ ^';
 
     public const CORREO = 'Usá un correo con formato nombre@ejemplo.test. En esta demo no se aceptan otros correos.';
 

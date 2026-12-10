@@ -23,7 +23,7 @@ abstract class CasoDePerfil extends CasoDeAmistades
 
     protected const SIN_CAMBIOS = 'Ese ya es tu apodo. No hubo cambios.';
 
-    protected const INVALIDO = 'El apodo debe tener entre 3 y 30 caracteres: letras, números, espacios, guion, guion bajo o punto.';
+    protected const INVALIDO = 'El apodo debe tener entre 3 y 30 caracteres: letras, números, espacios o los símbolos . _ - ! ? * + $ & ~ ^';
 
     protected const TOMADO = 'Ese apodo ya está en uso. Elegí otro.';
 

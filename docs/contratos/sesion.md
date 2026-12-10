@@ -52,7 +52,7 @@ Texto de `/reglas-de-uso` (la versión vigente sale de `REGLAS_USO_VERSION`). No
 
 | Campo | Obligatorio | Reglas |
 |---|---|---|
-| `apodo` | sí | 3 a 30 caracteres: letras, números, espacios, `_`, `-`, `.`. Se recorta y los espacios internos repetidos se reducen a uno **antes de validar la longitud y de guardar** (D-095, decisión de Adriel del 7/12). **Es único sin distinguir mayúsculas:** "Ana" y "ANA" son el mismo apodo, y "Ana  Pérez" (dos espacios) choca con "Ana Pérez". Las tildes cuentan: "Ána" y "Ana" son distintos. Se compara `lower(apodo)` del valor ya normalizado (ver "Unicidad del apodo" abajo) |
+| `apodo` | sí | 3 a 30 caracteres: letras, números, espacios y los símbolos `.`, `_`, `-`, `!`, `?`, `*`, `+`, `$`, `&`, `~`, `^`. Se recorta y los espacios internos repetidos se reducen a uno **antes de validar la longitud y de guardar** (D-095, decisión de Adriel del 7/12). **Es único sin distinguir mayúsculas:** "Ana" y "ANA" son el mismo apodo, y "Ana  Pérez" (dos espacios) choca con "Ana Pérez". Las tildes cuentan: "Ána" y "Ana" son distintos. Se compara `lower(apodo)` del valor ya normalizado (ver "Unicidad del apodo" abajo) |
 | `correo` | sí | Se recorta y pasa a minúsculas. Hasta 254 caracteres. Parte local de 1 a 64 caracteres con `a-z 0-9 . _ + -`. Dominio exactamente `ejemplo.test` (sin subdominios) |
 | `fecha_nacimiento` | sí | `AAAA-MM-DD`. Fecha real, no futura, no anterior a 1900-01-01, con 18 años cumplidos o más a la fecha UTC del servidor |
 | `contrasena` | sí | Texto UTF-8 válido, al menos 8 **caracteres** y como máximo 72 **bytes** (límite de bcrypt) |
@@ -80,7 +80,7 @@ Mensajes de validación:
 
 | Campo | Mensaje |
 |---|---|
-| `apodo` | "El apodo debe tener entre 3 y 30 caracteres: letras, números, espacios, guion, guion bajo o punto." |
+| `apodo` | "El apodo debe tener entre 3 y 30 caracteres: letras, números, espacios o los símbolos . _ - ! ? * + $ & ~ ^" |
 | `correo` | "Usá un correo con formato nombre@ejemplo.test. En esta demo no se aceptan otros correos." |
 | `fecha_nacimiento` inválida | "Ingresá una fecha válida (la demo usa datos ficticios)." |
 | `fecha_nacimiento` menor de 18 | "Esta demo es solo para personas de 18 años o más." |

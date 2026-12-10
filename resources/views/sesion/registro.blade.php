@@ -30,7 +30,7 @@
 
         <div class="campo">
             <label for="apodo">Apodo (inventado)</label>
-            <p class="ayuda" id="apodo-ayuda">De 3 a 30 caracteres: letras, números, espacios, guion, guion bajo o punto.</p>
+            <p class="ayuda" id="apodo-ayuda">De 3 a 30 caracteres: letras, números, espacios o los símbolos . _ - ! ? * + $ &amp; ~ ^</p>
             @error('apodo')
                 <p class="error-campo" id="apodo-error"><span class="etiqueta">Error:</span> {{ $message }}</p>
             @enderror

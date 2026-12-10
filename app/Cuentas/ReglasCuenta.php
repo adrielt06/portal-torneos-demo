@@ -11,7 +11,7 @@ use Illuminate\Support\Facades\DB;
  */
 final class ReglasCuenta
 {
-    public const MENSAJE_APODO = 'El apodo debe tener entre 3 y 30 caracteres: letras, números, espacios, guion, guion bajo o punto.';
+    public const MENSAJE_APODO = 'El apodo debe tener entre 3 y 30 caracteres: letras, números, espacios o los símbolos . _ - ! ? * + $ & ~ ^';
 
     public const MENSAJE_APODO_TOMADO = 'Ese apodo ya está en uso. Elegí otro.';
 
@@ -83,7 +83,7 @@ final class ReglasCuenta
 
     public static function apodoValido(?string $apodo): bool
     {
-        return $apodo !== null && preg_match('/\A[\p{L}\p{N} _.\-]{3,30}\z/u', $apodo) === 1;
+        return $apodo !== null && preg_match('/\A[\p{L}\p{N} _.\-!?*+\$&~\^]{3,30}\z/u', $apodo) === 1;
     }
 
     /**
