@@ -17,7 +17,7 @@ defaults:
     shell: bash
 
 jobs:
-  # Pruebas con PostgreSQL 18 y PHP 8.5, y construccion de la imagen de produccion (sin publicarla).
+  # Pruebas con PostgreSQL 18 y PHP 8.5.
   pruebas:
     name: pruebas
     runs-on: ubuntu-24.04
@@ -49,6 +49,17 @@ jobs:
       - name: Construir herramientas de prueba (PHP 8.5 + pdo_pgsql + Composer)
         run: docker build --target ci --tag portal-ci .
 
+      - name: Quitar la durabilidad de PostgreSQL (base desechable, solo en el CI)
+        # Acelera las pruebas: no espera la escritura a disco. Cada ALTER SYSTEM va en su propio -c
+        # porque no puede ejecutarse dentro de una transaccion.
+        run: |
+          docker run --rm --network host -e PGUSER -e PGPASSWORD -e PGDATABASE postgres:18 \
+            psql -h 127.0.0.1 -v ON_ERROR_STOP=1 \
+            -c 'ALTER SYSTEM SET fsync = off' \
+            -c 'ALTER SYSTEM SET synchronous_commit = off' \
+            -c 'ALTER SYSTEM SET full_page_writes = off' \
+            -c 'SELECT pg_reload_conf()'
+
       - name: Ejecutar pruebas con PostgreSQL
         # El codigo se monta en el contenedor porque .dockerignore deja tests/ fuera de las imagenes.
         # La clave de aplicacion se genera aqui y no se guarda ni se imprime.
@@ -66,6 +77,35 @@ jobs:
             -e WORKERS_AI_ACCOUNT_ID= -e WORKERS_AI_TOKEN= \
             portal-ci \
             sh -c 'composer install --no-interaction --no-progress --prefer-dist && vendor/bin/phpunit'
+
+  # Construccion de la imagen de produccion (sin publicarla) y prueba de arranque, en paralelo a "pruebas".
+  imagen:
+    name: imagen
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    env:
+      # Valores ficticios y desechables, validos solo dentro de este trabajo.
+      PGUSER: ci_usuario
+      PGPASSWORD: ci_clave_ficticia
+      PGDATABASE: ci_base
+    services:
+      postgres:
+        image: postgres:18
+        env:
+          POSTGRES_USER: ci_usuario
+          POSTGRES_PASSWORD: ci_clave_ficticia
+          POSTGRES_DB: ci_base
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U ci_usuario -d ci_base"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 12
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
 
       - name: Construir la imagen de produccion
         run: docker build --tag portal-demo:ci .

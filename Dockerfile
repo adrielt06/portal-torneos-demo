@@ -8,7 +8,7 @@ FROM php:8.5-apache AS base
 # se conservan libpq5 y la biblioteca de ejecucion de ICU (libicuNN) y se purga el resto.
 RUN apt-get update \
  && apt-get install -y --no-install-recommends libpq-dev libicu-dev \
- && docker-php-ext-install pdo_pgsql intl \
+ && docker-php-ext-install -j"$(nproc)" pdo_pgsql intl \
  && apt-mark manual libpq5 $(dpkg-query -W -f='${Package}\n' 'libicu[0-9]*') \
  && apt-get purge -y --auto-remove libpq-dev libicu-dev \
  && rm -rf /var/lib/apt/lists/* \
