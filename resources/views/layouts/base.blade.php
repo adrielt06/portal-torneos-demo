@@ -40,6 +40,7 @@
                     @endif
                     @if ($verAdmin)
                         <li><a href="{{ route('admin.asistente') }}" @if (request()->routeIs('admin.asistente*')) aria-current="page" @endif><svg class="icono" width="18" height="18" aria-hidden="true"><use href="#i-panel"/></svg>Administración</a></li>
+                        <li><a href="{{ url('/admin/torneos') }}" @if (request()->is('admin/torneos', 'admin/torneos/*')) aria-current="page" @endif>Administrar torneos</a></li>
                     @endif
                 </ul>
             </nav>

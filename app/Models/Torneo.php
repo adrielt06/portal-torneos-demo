@@ -6,6 +6,7 @@ use Database\Factories\TorneoFactory;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Database\Eloquent\Relations\HasOne;
 
@@ -16,6 +17,15 @@ class Torneo extends Model
 {
     /** @use HasFactory<TorneoFactory> */
     use HasFactory;
+
+    // Estados (contrato panel-administrador, 11.1). Nunca se asignan en bloque.
+    public const ESTADO_BORRADOR = 'borrador';
+
+    public const ESTADO_ACTIVO = 'activo';
+
+    public const ESTADO_CANCELADO = 'cancelado';
+
+    public const ESTADOS = ['borrador', 'activo', 'cancelado'];
 
     public const CREATED_AT = 'creado_en';
 
@@ -44,7 +54,37 @@ class Torneo extends Model
             // Plazo del reglamento para cambiar el apodo (contrato perfil-e-historial, 4.1).
             // Nulo = no limita. No es asignable en bloque.
             'dias_limite_apodo' => 'integer',
+            // Panel del administrador (contrato panel-administrador, 11.1). Ninguno es asignable en bloque.
+            'publicado_en' => 'datetime',
+            'cancelado_en' => 'datetime',
         ];
+    }
+
+    /**
+     * Cuenta administradora que canceló el torneo (nula si nunca se canceló o la cuenta se borró).
+     *
+     * @return BelongsTo<User, $this>
+     */
+    public function canceladoPor(): BelongsTo
+    {
+        return $this->belongsTo(User::class, 'cancelado_por');
+    }
+
+    /**
+     * Inscripciones que ocupan lugar: activas, más las descalificadas que no liberaron el lugar.
+     * Usa inscripciones_lugares_ocupados_por_torneo_idx (el filtro repite el del índice).
+     *
+     * @return HasMany<Inscripcion, $this>
+     */
+    public function inscripcionesQueOcupanLugar(): HasMany
+    {
+        return $this->hasMany(Inscripcion::class)->where(function ($consulta) {
+            $consulta->where('estado', Inscripcion::ESTADO_ACTIVA)
+                ->orWhere(function ($descalificadas) {
+                    $descalificadas->where('estado', Inscripcion::ESTADO_DESCALIFICADA)
+                        ->where('descalificada_libera_cupo', false);
+                });
+        });
     }
 
     /**

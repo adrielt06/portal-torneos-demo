@@ -106,7 +106,7 @@ class FiltroEntrada
     // ---------------------------------------------------------------- copia para comparar
 
     /** Minúsculas, sin tildes, sin caracteres invisibles y con los espacios colapsados. */
-    private static function copia(string $texto): string
+    public static function copia(string $texto): string
     {
         // Letras "disfrazadas": solo afecta esta copia interna (la pregunta enviada, su HMAC y la caché
         // no cambian). Primero NFKC (ancho completo, letras matemáticas, letras en círculo...).
@@ -175,7 +175,7 @@ class FiltroEntrada
 
     // ---------------------------------------------------------------- datos_personales
 
-    private static function tieneDatosPersonales(string $copia): bool
+    public static function tieneDatosPersonales(string $copia): bool
     {
         return self::tieneCorreo($copia)
             || preg_match('/[0-9]{8}/', $copia) === 1
@@ -260,7 +260,7 @@ class FiltroEntrada
 
     // ---------------------------------------------------------------- instrucciones
 
-    private static function pareceInyeccion(string $copia): bool
+    public static function pareceInyeccion(string $copia): bool
     {
         $palabras = self::palabras($copia);
 

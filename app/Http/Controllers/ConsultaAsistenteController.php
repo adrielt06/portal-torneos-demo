@@ -192,6 +192,15 @@ class ConsultaAsistenteController extends Controller
         // 6. Validar el pedido y resolver el modo.
         // Solo se lee el cuerpo JSON: cualquier otro formato equivale a un pedido sin campos.
         $cuerpo = $request->isJson() ? json_decode($request->getContent(), true) : null;
+
+        // Un torneo en borrador no existe para el público (RN-PA-03): se valida como un slug inexistente, así la
+        // respuesta (422 pedido_invalido) es idéntica y no deja descubrir borradores. Sin reservar ni contar nada.
+        $slugPedido = is_array($cuerpo) ? ($cuerpo['torneo'] ?? null) : null;
+        if (is_string($slugPedido) && preg_match('/\A[a-z0-9-]{1,60}\z/', $slugPedido) === 1
+            && Torneo::query()->where('slug', $slugPedido)->whereNull('publicado_en')->exists()) {
+            $cuerpo['torneo'] = str_repeat('x', 61); // formato inválido: el validador lo trata como inexistente
+        }
+
         $pedido = ValidadorPedido::validar(is_array($cuerpo) ? $cuerpo : [], $esAdministrador);
         if ($pedido->errores !== []) {
             return $this->rechazo('pedido_invalido', 422, 'pedido_invalido', RespuestaAsistente::MENSAJE_PEDIDO, ['campos' => $pedido->errores]);

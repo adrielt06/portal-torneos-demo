@@ -21,7 +21,9 @@ class Inscripcion extends Model
 
     public const ESTADO_BAJA = 'baja';
 
-    public const ESTADOS = ['activa', 'baja'];
+    public const ESTADO_DESCALIFICADA = 'descalificada';
+
+    public const ESTADOS = ['activa', 'baja', 'descalificada'];
 
     public const CREATED_AT = 'creada_en';
 
@@ -43,7 +45,37 @@ class Inscripcion extends Model
             'reglamento_aceptado_en' => 'datetime',
             'creada_en' => 'datetime',
             'baja_en' => 'datetime',
+            // Descalificación (contrato panel-administrador, 11.1). No son asignables en bloque.
+            'descalificada_en' => 'datetime',
+            'descalificada_libera_cupo' => 'boolean',
         ];
+    }
+
+    /**
+     * Cuenta administradora que descalificó la inscripción.
+     *
+     * @return BelongsTo<User, $this>
+     */
+    public function descalificadaPor(): BelongsTo
+    {
+        return $this->belongsTo(User::class, 'descalificada_por');
+    }
+
+    /**
+     * Lugares ocupados: activas más descalificadas que no liberaron el lugar.
+     * Repite el filtro de inscripciones_lugares_ocupados_por_torneo_idx para poder usarlo.
+     *
+     * @param  Builder<Inscripcion>  $consulta
+     */
+    public function scopeQueOcupanLugar(Builder $consulta): void
+    {
+        $consulta->where(function (Builder $grupo) {
+            $grupo->where('inscripciones.estado', self::ESTADO_ACTIVA)
+                ->orWhere(function (Builder $d) {
+                    $d->where('inscripciones.estado', self::ESTADO_DESCALIFICADA)
+                        ->where('inscripciones.descalificada_libera_cupo', false);
+                });
+        });
     }
 
     /**

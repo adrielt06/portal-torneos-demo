@@ -31,6 +31,21 @@ final class Bitacora
     }
 
     /**
+     * Evento admin.torneo (contrato panel-administrador.md, sección 9). `motivo` es un código de error, nunca
+     * el texto escrito por la persona. `torneo` es el slug. Nunca nombres, textos de reglamento ni motivos.
+     */
+    public static function torneoAdmin(string $accion, string $resultado, ?string $motivo, int $usuario, ?string $torneo): void
+    {
+        self::escribir('admin.torneo', [
+            'accion' => $accion,
+            'resultado' => $resultado,
+            'motivo' => $motivo,
+            'usuario' => $usuario,
+            'torneo' => $torneo,
+        ], $resultado);
+    }
+
+    /**
      * @param  array<string, mixed>  $campos
      */
     private static function escribir(string $evento, array $campos, string $resultado): void

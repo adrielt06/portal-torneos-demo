@@ -29,6 +29,8 @@ final class FormatoJson implements FormatterInterface
         'inscripcion.crear' => ['resultado', 'motivo', 'usuario', 'torneo'],
         'inscripcion.baja' => ['resultado', 'motivo', 'usuario', 'torneo'],
         'inscripcion.salir' => ['resultado', 'motivo', 'usuario', 'torneo'],
+        // Contrato panel-administrador.md, sección 9. Nunca textos de torneos, reglamentos ni motivos.
+        'admin.torneo' => ['accion', 'resultado', 'motivo', 'usuario', 'torneo'],
         // Contrato perfil-e-historial.md, sección 6. Nunca apodos ni correos.
         'perfil.apodo' => ['resultado', 'motivo', 'usuario'],
         'estado.consulta' => ['base', 'ms', 'reutilizado'],

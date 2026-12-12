@@ -63,6 +63,7 @@ class ConsentimientoController extends Controller
             return null;
         }
 
-        return Torneo::query()->where('slug', $valor)->exists() ? $valor : null;
+        // Un borrador no existe para el público: se trata como un slug inexistente.
+        return Torneo::query()->where('slug', $valor)->whereNotNull('publicado_en')->exists() ? $valor : null;
     }
 }

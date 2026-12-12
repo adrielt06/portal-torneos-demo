@@ -2,6 +2,7 @@
 
 use App\Http\Controllers\Admin\AsistenteController;
 use App\Http\Controllers\Admin\PruebaIaController;
+use App\Http\Controllers\Admin\TorneosAdminController;
 use App\Http\Controllers\AmistadesController;
 use App\Http\Controllers\BloqueosController;
 use App\Http\Controllers\ConsentimientoController;
@@ -84,4 +85,19 @@ Route::middleware(['auth', SoloAdministrador::class])->prefix('admin')->group(fu
     Route::get('/asistente', [AsistenteController::class, 'mostrar'])->name('admin.asistente');
     Route::post('/asistente/apagar', [AsistenteController::class, 'apagar'])->name('admin.asistente.apagar');
     Route::post('/asistente/encender', [AsistenteController::class, 'encender'])->name('admin.asistente.encender');
+
+    // Panel del administrador de torneos (contrato panel-administrador.md). Sin restricciones de patrón en las
+    // rutas: {slug} y {inscripcion} se validan en el controlador, después de contar el pedido en el límite (RN-PA-08).
+    Route::get('/torneos', [TorneosAdminController::class, 'index'])->name('admin.torneos');
+    Route::get('/torneos/nuevo', [TorneosAdminController::class, 'nuevo'])->name('admin.torneos.nuevo');
+    Route::post('/torneos', [TorneosAdminController::class, 'crear'])->name('admin.torneos.crear');
+    Route::get('/torneos/{slug}/editar', [TorneosAdminController::class, 'editarFormulario'])->name('admin.torneos.editar');
+    Route::post('/torneos/{slug}/editar', [TorneosAdminController::class, 'editar'])->name('admin.torneos.editar.guardar');
+    Route::get('/torneos/{slug}/inscriptos', [TorneosAdminController::class, 'inscriptos'])->name('admin.torneos.inscriptos');
+    Route::post('/torneos/{slug}/cancelar', [TorneosAdminController::class, 'cancelar'])->name('admin.torneos.cancelar');
+    Route::post('/torneos/{slug}/inscripciones/{inscripcion}/descalificar', [TorneosAdminController::class, 'descalificar'])->name('admin.torneos.descalificar');
+    Route::get('/torneos/{slug}/reglamento', [TorneosAdminController::class, 'reglamentoFormulario'])->name('admin.torneos.reglamento');
+    Route::post('/torneos/{slug}/reglamento/vista-previa', [TorneosAdminController::class, 'vistaPrevia'])->name('admin.torneos.reglamento.vista-previa');
+    Route::post('/torneos/{slug}/reglamento', [TorneosAdminController::class, 'guardarReglamento'])->name('admin.torneos.reglamento.guardar');
+    Route::post('/torneos/{slug}/publicar', [TorneosAdminController::class, 'publicar'])->name('admin.torneos.publicar');
 });

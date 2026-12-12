@@ -3,6 +3,7 @@
 namespace App\Inscripciones;
 
 use App\Amistades\Ayudas;
+use App\Models\Inscripcion;
 use App\Models\Torneo;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
@@ -35,7 +36,9 @@ final class FichaPublica
             default => 'abiertas',
         };
 
-        $total = DB::table('inscripciones')->where('torneo_id', $torneo->getKey())->where('estado', 'activa')->count();
+        // Lugares ocupados (D-116): activas más descalificadas que no liberaron el lugar. La lista sigue siendo solo de activas.
+        $total = Inscripcion::query()->where('torneo_id', $torneo->getKey())->queOcupanLugar()->count();
+        $activas = DB::table('inscripciones')->where('torneo_id', $torneo->getKey())->where('estado', 'activa')->count();
 
         $limite = self::MAXIMO;
         $inscripciones = DB::select(
@@ -69,14 +72,26 @@ final class FichaPublica
         }
         $conSesion = $usuario !== null;
 
+        // Torneo cancelado: prioridad sobre todos los demás. Sin "Inscribirme" ni enlace de ingreso; el motivo
+        // solo viene para quien tiene o tuvo una inscripción en el torneo (RN-PA-06, punto 5).
+        $cancelado = $torneo->estado === Torneo::ESTADO_CANCELADO;
+        $motivoCancelacion = null;
+        if ($cancelado) {
+            $estado = 'cancelado';
+            if ($usuario !== null && Participacion::tuvoInscripcion($usuario, (int) $torneo->getKey())) {
+                $motivoCancelacion = $torneo->cancelado_motivo;
+            }
+        }
+
         return [
             'estado' => $estado,
+            'motivo_cancelacion' => $motivoCancelacion,
             'con_sesion' => $conSesion,
             // Botones: sin "Inscribirme" con cupo completo; "Ver mi inscripción" para inscriptos;
             // sin sesión y con cupo completo, ni botón ni enlace a /ingreso.
             'mostrar_inscribirme' => $conSesion && ! $yoInscripto && $estado === 'abiertas',
             'mostrar_ver_inscripcion' => $conSesion && $yoInscripto,
-            'mostrar_ingreso' => ! $conSesion && $estado !== 'cupo_completo',
+            'mostrar_ingreso' => ! $conSesion && $estado !== 'cupo_completo' && ! $cancelado,
             'cierre_texto' => $cierre === null ? null : Ayudas::formatoCierre($cierre),
             'inscriptos' => $total,
             'cupo' => $cupo,
@@ -85,7 +100,7 @@ final class FichaPublica
                 'nombre' => $f->nombre_equipo,
                 'integrantes' => $porInscripcion[(int) $f->id] ?? [],
             ], $inscripciones),
-            'lista_truncada' => $total > count($inscripciones),
+            'lista_truncada' => $activas > count($inscripciones),
             'yo_inscripto' => $yoInscripto,
             'url_inscripcion' => '/torneos/'.$torneo->slug.'/inscripcion',
         ];

@@ -5,6 +5,7 @@ namespace App\Perfil;
 use App\Amistades\Ayudas;
 use App\Models\Inscripcion;
 use App\Models\Integrante;
+use App\Models\Torneo;
 
 /**
  * Historial de torneos de GET /perfil (contrato perfil-e-historial.md, 5): solo las inscripciones
@@ -27,6 +28,8 @@ final class Historial
             ->map(function (Inscripcion $inscripcion) use ($yo) {
                 $torneo = $inscripcion->torneo;
                 $baja = $inscripcion->estado === Inscripcion::ESTADO_BAJA;
+                $descalificada = $inscripcion->estado === Inscripcion::ESTADO_DESCALIFICADA;
+                $cancelado = $torneo->estado === Torneo::ESTADO_CANCELADO;
                 $integrantes = $inscripcion->integrantes;
 
                 return [
@@ -46,8 +49,13 @@ final class Historial
                         ->map(fn (Integrante $i) => ['apodo' => $i->cuenta->apodo, 'rol' => $i->rol])
                         ->values()
                         ->all(),
+                    // Panel del administrador: quien tiene esta fila participa (o fue capitán), así que ve los motivos.
+                    'torneo_cancelado' => $cancelado,
+                    'motivo_cancelacion' => $cancelado ? $torneo->cancelado_motivo : null,
+                    'motivo_descalificacion' => $descalificada ? $inscripcion->descalificada_motivo : null,
                     'situacion' => match (true) {
                         $baja => 'baja',
+                        $descalificada => 'descalificada',
                         Ayudas::comenzado($torneo->fecha_inicio->format('Y-m-d')) => 'comenzado',
                         default => 'por_jugarse',
                     },

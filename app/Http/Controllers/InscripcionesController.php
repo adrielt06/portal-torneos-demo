@@ -176,7 +176,8 @@ class InscripcionesController extends Controller
             abort(404);
         }
 
-        return Torneo::query()->where('slug', $slug)->firstOr(fn () => abort(404));
+        // Un borrador no existe para el público: 404 (RN-PA-03).
+        return Torneo::query()->where('slug', $slug)->whereNotNull('publicado_en')->firstOr(fn () => abort(404));
     }
 
     /**

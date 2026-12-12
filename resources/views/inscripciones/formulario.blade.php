@@ -5,6 +5,9 @@
 {{--
     GET/POST /torneos/{slug}/inscripcion. Sin JavaScript.
     Variables: $torneo, $estado (data-estado), $equipo, $formulario, $aviso, $error, $anterior.
+    Nuevas (panel del administrador): $estado también puede ser 'cancelado' (con $motivoCancelacion, texto o null, solo si la persona puede verlo)
+    o 'descalificada' (con $motivoDescalificacion, texto o null, solo para integrantes de ese equipo);
+    $avisoReglamento (null o ['version' => int, 'url' => reglamento vigente]) en la vista 'inscripto'.
 --}}
 @section('contenido')
   <div class="lectura" data-estado="{{ $estado }}">
@@ -17,7 +20,24 @@
     @include('partials.aviso-datos')
     @include('amistades._mensajes')
 
-    @if ($estado === 'inscripto')
+    @if ($estado === 'cancelado')
+        <section class="bloque" aria-labelledby="cancelado-titulo">
+            <h2 id="cancelado-titulo">Torneo cancelado</h2>
+            <p class="mensaje mensaje-aviso" role="status">Este torneo fue cancelado.</p>
+            @if (! empty($motivoCancelacion))
+                <p>Motivo: {{ $motivoCancelacion }}</p>
+            @endif
+        </section>
+    @elseif ($estado === 'descalificada')
+        <section class="bloque" aria-labelledby="descalificada-titulo">
+            <h2 id="descalificada-titulo">Equipo descalificado</h2>
+            <p class="mensaje mensaje-aviso" role="status">Tu equipo fue descalificado de este torneo.</p>
+            @if (! empty($motivoDescalificacion))
+                <p>Motivo: {{ $motivoDescalificacion }}</p>
+            @endif
+        </section>
+    @elseif ($estado === 'inscripto')
+        @include('partials.aviso-reglamento')
         <section class="bloque" aria-labelledby="equipo-titulo">
             <h2 id="equipo-titulo">Estás inscripto</h2>
             <dl class="ficha">

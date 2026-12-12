@@ -9,6 +9,7 @@ use App\Asistente\Servicio\Puntos\EstadoAsistente;
 use App\Asistente\Servicio\RespuestaAsistente;
 use App\Asistente\Servicio\Ventanas;
 use App\Inscripciones\FichaPublica;
+use App\Inscripciones\Participacion;
 use App\Models\ConsentimientoAsistente;
 use App\Models\Reglamento;
 use App\Models\Torneo;
@@ -27,7 +28,9 @@ class TorneosController extends Controller
     public function index(): View
     {
         return view('torneos.index', [
-            'torneos' => Torneo::query()->with('reglamentoVigente')->orderBy('nombre')->get(),
+            // Un borrador (y un borrador cancelado: nunca se publicó) no existe para el público (RN-PA-03).
+            // Un torneo cancelado que estuvo publicado sigue en la lista; la vista usa $torneo->estado.
+            'torneos' => Torneo::query()->whereNotNull('publicado_en')->with('reglamentoVigente')->orderBy('nombre')->get(),
         ]);
     }
 
@@ -39,11 +42,12 @@ class TorneosController extends Controller
 
         // R-AI-11 (contrato amistades-e-inscripcion.md, 8.3): bloque público de inscripciones, con o sin sesión.
         $usuario = Auth::user();
+        $usuarioId = $usuario instanceof User ? (int) $usuario->getKey() : null;
 
-        return $this->vista($torneo, $reglamento)->with(
-            'inscripcionPublica',
-            FichaPublica::para($torneo, $usuario instanceof User ? (int) $usuario->getKey() : null)
-        );
+        return $this->vista($torneo, $reglamento)
+            ->with('inscripcionPublica', FichaPublica::para($torneo, $usuarioId))
+            // RN-PA-12: null o ['version', 'url']; solo para quien participa en una inscripción activa.
+            ->with('avisoReglamento', $usuarioId === null ? null : Participacion::avisoEnTorneo($usuarioId, (int) $torneo->getKey()));
     }
 
     /** GET /torneos/{slug}/reglamento/{version}: una versión publicada (vigente o anterior). */
@@ -61,6 +65,12 @@ class TorneosController extends Controller
             abort(404);
         }
 
+        // RN-PA-12: abrir la versión vigente registra la lectura (solo si participa en una inscripción activa).
+        $usuario = Auth::user();
+        if ($usuario instanceof User) {
+            Participacion::registrarLectura((int) $usuario->getKey(), (int) $torneo->getKey(), (int) $reglamento->getKey(), $reglamento->vigente === true);
+        }
+
         return $this->vista($torneo, $reglamento);
     }
 
@@ -70,7 +80,8 @@ class TorneosController extends Controller
             abort(404);
         }
 
-        return Torneo::query()->where('slug', $slug)->firstOr(fn () => abort(404));
+        // Sin fecha de publicación (borrador): 404 para todos, también para el administrador.
+        return Torneo::query()->where('slug', $slug)->whereNotNull('publicado_en')->firstOr(fn () => abort(404));
     }
 
     /**

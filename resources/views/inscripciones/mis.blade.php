@@ -4,7 +4,8 @@
 
 {{--
     GET /mis-inscripciones. Sin JavaScript.
-    Variables: $inscripciones, $aviso, $error.
+    Variables: $inscripciones, $aviso, $error. Cada fila puede traer además: estado 'descalificada', torneo_cancelado (bool),
+    motivo_cancelacion (texto o null), motivo_descalificacion (texto o null), aviso_reglamento (null o ['version','url']).
 --}}
 @section('contenido')
   <div class="lectura">
@@ -29,9 +30,30 @@
                 </div>
                 <div>
                     <dt>Estado</dt>
-                    <dd data-estado-inscripcion="{{ $ins['estado'] }}">{{ $ins['estado'] === 'activa' ? 'Activa' : 'Dada de baja' }}</dd>
+                    <dd data-estado-inscripcion="{{ $ins['estado'] }}">{{ ['activa' => 'Activa', 'descalificada' => 'Descalificada'][$ins['estado']] ?? 'Dada de baja' }}</dd>
                 </div>
+                @if (! empty($ins['torneo_cancelado']))
+                    <div>
+                        <dt>Torneo</dt>
+                        <dd data-torneo-cancelado>Torneo cancelado</dd>
+                    </div>
+                    @if (! empty($ins['motivo_cancelacion']))
+                        <div>
+                            <dt>Motivo de la cancelación</dt>
+                            <dd>{{ $ins['motivo_cancelacion'] }}</dd>
+                        </div>
+                    @endif
+                @endif
+                @if ($ins['estado'] === 'descalificada' && ! empty($ins['motivo_descalificacion']))
+                    <div>
+                        <dt>Motivo de la descalificación</dt>
+                        <dd>{{ $ins['motivo_descalificacion'] }}</dd>
+                    </div>
+                @endif
             </dl>
+
+            @php $avisoReglamento = $ins['aviso_reglamento'] ?? null; @endphp
+            @include('partials.aviso-reglamento')
 
             @if (! empty($ins['integrantes']))
                 <h3>Integrantes</h3>

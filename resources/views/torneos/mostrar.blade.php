@@ -14,6 +14,9 @@
       $esAdministrador         bool
       $claveIdempotencia       string (UUID v4 nuevo)
       $restantesHoy            int (para el administrador también es un número desde D-079)
+      $inscripcionPublica['estado'] puede ser también 'cancelado' (con prioridad); entonces
+        $inscripcionPublica['motivo_cancelacion'] (texto o null: solo viene para quien puede verlo, RN-PA-06)
+      $avisoReglamento         null o ['version' => int, 'url' => reglamento vigente] (RN-PA-12)
 --}}
 @section('contenido')
     @php
@@ -36,6 +39,7 @@
     @endif
 
     @include('partials.aviso-datos')
+    @include('partials.aviso-reglamento')
 
     <dl class="ficha">
         <div>
@@ -61,7 +65,9 @@
         <section class="bloque" aria-labelledby="inscripcion-titulo" data-inscripcion-estado="{{ $ip['estado'] }}">
             <h2 id="inscripcion-titulo">Inscripción</h2>
             <p>
-                @if ($ip['estado'] === 'abiertas')
+                @if ($ip['estado'] === 'cancelado')
+                    <strong>Torneo cancelado</strong>
+                @elseif ($ip['estado'] === 'abiertas')
                     Inscripciones abiertas hasta {{ $ip['cierre_texto'] }}
                 @elseif ($ip['estado'] === 'cupo_completo')
                     Cupo completo
@@ -71,6 +77,9 @@
                     Inscripciones no habilitadas
                 @endif
             </p>
+            @if ($ip['estado'] === 'cancelado' && ! empty($ip['motivo_cancelacion']))
+                <p>Motivo: {{ $ip['motivo_cancelacion'] }}</p>
+            @endif
             <p>
                 @if ($ip['cupo'] !== null)
                     {{ $ip['inscriptos'] }} de {{ $ip['cupo'] }} {{ $unidad }} inscriptos

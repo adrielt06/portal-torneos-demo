@@ -10,8 +10,10 @@ use Illuminate\Support\Facades\DB;
  * primero. De otras personas solo los apodos del propio equipo (y solo mientras la inscripción está activa).
  *
  * Cada elemento: inscripcion_id, torneo_nombre, torneo_slug, equipo (nombre, o null = "Individual"),
- * mi_rol (capitan, titular o suplente), estado (activa o baja), integrantes (lista de apodo y rol; vacía
- * si está dada de baja), puede_dar_de_baja y puede_salir (informativos: lo decisivo se revalida en el POST).
+ * mi_rol (capitan, titular o suplente), estado (activa, baja o descalificada), integrantes (lista de apodo y rol; vacía
+ * si está dada de baja), puede_dar_de_baja y puede_salir (informativos: lo decisivo se revalida en el POST),
+ * torneo_cancelado (bool), motivo_cancelacion y motivo_descalificacion (texto o null) y aviso_reglamento
+ * (null o ['version', 'url']).
  */
 final class MisInscripciones
 {
@@ -25,7 +27,8 @@ final class MisInscripciones
         $limite = self::MAXIMO;
 
         $filas = DB::select(
-            "SELECT i.id, i.estado, i.nombre_equipo, t.slug, t.nombre, t.titulares_por_equipo, t.fecha_inicio,
+            "SELECT i.id, i.estado, i.nombre_equipo, i.descalificada_motivo, t.slug, t.nombre, t.titulares_por_equipo, t.fecha_inicio,
+                t.estado AS torneo_estado, t.cancelado_motivo,
                 CASE WHEN i.capitan_id = ? THEN 'capitan' ELSE (SELECT g.rol FROM integrantes g WHERE g.inscripcion_id = i.id AND g.cuenta_id = ?) END AS mi_rol
              FROM inscripciones i JOIN torneos t ON t.id = i.torneo_id
              WHERE i.capitan_id = ? OR EXISTS (SELECT 1 FROM integrantes g2 WHERE g2.inscripcion_id = i.id AND g2.cuenta_id = ?)
@@ -33,12 +36,19 @@ final class MisInscripciones
             [$yo, $yo, $yo, $yo]
         );
 
+        // Integrantes: de las activas y de las descalificadas (conservan sus filas).
         $activas = [];
+        $soloActivas = [];
         foreach ($filas as $fila) {
-            if ($fila->estado === 'activa') {
+            if ($fila->estado === 'activa' || $fila->estado === 'descalificada') {
                 $activas[] = (int) $fila->id;
             }
+            if ($fila->estado === 'activa') {
+                $soloActivas[] = (int) $fila->id;
+            }
         }
+        // RN-PA-12: aviso del reglamento actualizado (solo activas de torneos no cancelados).
+        $avisos = Participacion::avisosPorInscripcion($yo, $soloActivas);
 
         $porInscripcion = [];
         if ($activas !== []) {
@@ -54,8 +64,10 @@ final class MisInscripciones
             }
         }
 
-        return array_map(function ($fila) use ($porInscripcion) {
-            $activa = $fila->estado === 'activa';
+        return array_map(function ($fila) use ($porInscripcion, $avisos) {
+            $cancelado = $fila->torneo_estado === 'cancelado';
+            // Sin bajas ni salidas con el torneo cancelado.
+            $activa = $fila->estado === 'activa' && ! $cancelado;
             $comenzado = Ayudas::comenzado((string) $fila->fecha_inicio);
 
             return [
@@ -68,6 +80,11 @@ final class MisInscripciones
                 'integrantes' => $porInscripcion[(int) $fila->id] ?? [],
                 'puede_dar_de_baja' => $activa && $fila->mi_rol === 'capitan' && ! $comenzado,
                 'puede_salir' => $activa && $fila->mi_rol !== 'capitan' && ! $comenzado,
+                // Panel del administrador: quien lista acá participa (o fue capitán), así que puede ver los motivos.
+                'torneo_cancelado' => $cancelado,
+                'motivo_cancelacion' => $cancelado ? $fila->cancelado_motivo : null,
+                'motivo_descalificacion' => $fila->estado === 'descalificada' ? $fila->descalificada_motivo : null,
+                'aviso_reglamento' => $avisos[(int) $fila->id] ?? null,
             ];
         }, $filas);
     }

@@ -4,6 +4,7 @@ namespace App\Inscripciones;
 
 use App\Amistades\Ayudas;
 use App\Asistente\Servicio\Claves;
+use App\Models\Inscripcion;
 use App\Models\Torneo;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
@@ -39,7 +40,42 @@ final class PaginaInscripcion
             'anterior' => $anterior,
             'equipo' => null,
             'formulario' => null,
+            // Panel del administrador (11/12): motivos solo para quien puede verlos y aviso del reglamento (RN-PA-12).
+            'motivoCancelacion' => null,
+            'motivoDescalificacion' => null,
+            'avisoReglamento' => null,
         ];
+
+        // Torneo cancelado: prioridad sobre todas las vistas, incluida `inscripto`. El motivo, solo para quien
+        // tiene o tuvo una inscripción en este torneo.
+        if ($torneo->estado === Torneo::ESTADO_CANCELADO) {
+            $datos['estado'] = 'cancelado';
+            if (Participacion::tuvoInscripcion($yo, (int) $torneo->getKey())) {
+                $datos['motivoCancelacion'] = $torneo->cancelado_motivo;
+            }
+
+            return $datos;
+        }
+
+        // Equipo descalificado: conserva sus integrantes (nadie vuelve a inscribirse) y ve el motivo.
+        $descalificada = DB::selectOne(
+            "SELECT i.id, i.nombre_equipo, i.descalificada_motivo, g.rol
+             FROM integrantes g JOIN inscripciones i ON i.id = g.inscripcion_id
+             WHERE g.torneo_id = ? AND g.cuenta_id = ? AND i.estado = 'descalificada'",
+            [$torneo->getKey(), $yo]
+        );
+        if ($descalificada !== null) {
+            $datos['estado'] = 'descalificada';
+            $datos['motivoDescalificacion'] = $descalificada->descalificada_motivo;
+            $datos['equipo'] = [
+                'inscripcion_id' => (int) $descalificada->id,
+                'nombre' => $descalificada->nombre_equipo,
+                'individual' => (int) $torneo->titulares_por_equipo === 1,
+                'mi_rol' => $descalificada->rol,
+            ];
+
+            return $datos;
+        }
 
         $comenzado = Ayudas::comenzado((string) $torneo->getRawOriginal('fecha_inicio'));
         $titulares = (int) $torneo->titulares_por_equipo;
@@ -59,6 +95,7 @@ final class PaginaInscripcion
             );
 
             $datos['estado'] = 'inscripto';
+            $datos['avisoReglamento'] = Participacion::avisosPorInscripcion($yo, [(int) $mia->id])[(int) $mia->id] ?? null;
             $datos['equipo'] = [
                 'inscripcion_id' => (int) $mia->id,
                 'nombre' => $mia->nombre_equipo,
@@ -87,7 +124,8 @@ final class PaginaInscripcion
             return $datos + ['estado' => 'sin_reglamento'];
         }
 
-        $activas = DB::table('inscripciones')->where('torneo_id', $torneo->getKey())->where('estado', 'activa')->count();
+        // Lugares ocupados (D-116), no solo las inscripciones activas.
+        $activas = Inscripcion::query()->where('torneo_id', $torneo->getKey())->queOcupanLugar()->count();
         $cupo = $torneo->cupo_equipos;
         if ($cupo !== null && $activas >= (int) $cupo) {
             return $datos + ['estado' => 'cupo_completo'];

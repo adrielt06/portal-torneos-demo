@@ -108,6 +108,10 @@ class ServicioInscripciones
     {
         return Transaccion::ejecutar(function () use ($yo, $torneoId, $d) {
             $torneo = $this->torneoBloqueado($torneoId) ?? abort(404);
+            // Un borrador no existe para el público (RN-PA-03).
+            if ($torneo->publicado_en === null) {
+                abort(404);
+            }
 
             // Idempotencia primero: un doble clic sobre el último lugar no responde "cupo completo" a quien ya lo ocupó.
             $previa = DB::selectOne('SELECT torneo_id FROM inscripciones WHERE capitan_id = ? AND clave_envio = ?', [$yo, $d['clave']]);
@@ -119,6 +123,11 @@ class ServicioInscripciones
                 throw ErrorDeRegla::campo('clave_invalida', Mensajes::CLAVE_INVALIDA);
             }
 
+            // Después de la idempotencia y antes de las reglas de cierre y cupo (11.2, punto 3).
+            if ($torneo->estado === 'cancelado') {
+                throw new ErrorDeRegla('torneo_cancelado', Mensajes::TORNEO_CANCELADO);
+            }
+
             $cierre = Ayudas::marca($torneo->cierre_inscripcion);
             if ($cierre === null) {
                 throw new ErrorDeRegla('inscripcion_no_habilitada', Mensajes::NO_HABILITADA);
@@ -128,8 +137,9 @@ class ServicioInscripciones
             }
 
             if ($torneo->cupo_equipos !== null) {
-                $activas = DB::table('inscripciones')->where('torneo_id', $torneoId)->where('estado', 'activa')->count();
-                if ($activas >= (int) $torneo->cupo_equipos) {
+                // Lugares ocupados: activas más descalificadas que no liberaron el lugar (D-116).
+                $ocupados = Inscripcion::query()->where('torneo_id', $torneoId)->queOcupanLugar()->count();
+                if ($ocupados >= (int) $torneo->cupo_equipos) {
                     throw new ErrorDeRegla('cupo_completo', Mensajes::CUPO_COMPLETO);
                 }
             }
@@ -209,6 +219,13 @@ class ServicioInscripciones
             if ($ins->estado === 'baja') {
                 return 'ya_baja';
             }
+            if ($torneo->estado === 'cancelado') {
+                throw new ErrorDeRegla('torneo_cancelado', Mensajes::BAJA_TORNEO_CANCELADO);
+            }
+            // Sin esto la baja borraría los integrantes y anularía la descalificación (11.2, punto 4).
+            if ($ins->estado === 'descalificada') {
+                throw new ErrorDeRegla('inscripcion_descalificada', Mensajes::BAJA_DESCALIFICADA);
+            }
             if (Ayudas::comenzado((string) $torneo->fecha_inicio)) {
                 throw new ErrorDeRegla('torneo_comenzado', Mensajes::BAJA_COMENZADO);
             }
@@ -250,6 +267,9 @@ class ServicioInscripciones
                 throw ErrorDeRegla::campo('confirmacion_requerida', Mensajes::SALIR_CONFIRMAR);
             }
 
+            if ($torneo->estado === 'cancelado') {
+                throw new ErrorDeRegla('torneo_cancelado', Mensajes::SALIR_TORNEO_CANCELADO);
+            }
             if (Ayudas::comenzado((string) $torneo->fecha_inicio)) {
                 throw new ErrorDeRegla('torneo_comenzado', Mensajes::SALIR_COMENZADO);
             }
@@ -287,7 +307,7 @@ class ServicioInscripciones
     private function torneoBloqueado(int $id): ?object
     {
         $torneo = DB::selectOne(
-            'SELECT id, slug, fecha_inicio, titulares_por_equipo, permite_suplente, cupo_equipos, cierre_inscripcion FROM torneos WHERE id = ? FOR UPDATE',
+            'SELECT id, slug, fecha_inicio, titulares_por_equipo, permite_suplente, cupo_equipos, cierre_inscripcion, estado, publicado_en FROM torneos WHERE id = ? FOR UPDATE',
             [$id]
         );
         $this->torneo = $torneo?->slug;

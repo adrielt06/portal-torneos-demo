@@ -1653,6 +1653,100 @@ input[type="checkbox"] {
     outline-offset: 2px;
 }
 
+/* Panel de torneos del administrador: campos numéricos y de fecha, grupos y vista previa del reglamento. */
+input[type="number"],
+input[type="datetime-local"] {
+    display: block;
+    width: 100%;
+    min-height: 44px;
+    padding: 0.6rem 0.85rem;
+    font: inherit;
+    color: var(--texto);
+    background: var(--superficie);
+    border: 2px solid var(--borde-campo);
+    border-radius: var(--r-s);
+}
+
+input[type="number"]:focus,
+input[type="datetime-local"]:focus {
+    outline: 3px solid var(--foco);
+    outline-offset: 2px;
+    border-color: var(--acento1);
+}
+
+input[type="number"][aria-invalid="true"],
+input[type="datetime-local"][aria-invalid="true"],
+input[type="date"][aria-invalid="true"] {
+    border-color: var(--critica);
+    border-width: 3px;
+    background: var(--critica-fondo);
+}
+
+input:disabled,
+textarea:disabled,
+textarea[readonly] {
+    opacity: 0.75;
+}
+
+.grupo {
+    margin: 1.25rem 0;
+    padding: 0.5rem 1rem 0.75rem;
+    border: 1px solid var(--borde-campo);
+    border-radius: var(--r-m);
+}
+
+.grupo legend {
+    padding: 0 0.4rem;
+    font-weight: 700;
+}
+
+.ejemplo-codigo {
+    margin: 0.75rem 0;
+    padding: 0.75rem 1rem;
+    overflow-x: auto;
+    white-space: pre;
+    font-family: ui-monospace, Consolas, monospace;
+    font-size: 0.9rem;
+    background: var(--superficie);
+    border: 1px solid var(--borde-campo);
+    border-radius: var(--r-s);
+}
+
+.ejemplo-codigo:focus-visible {
+    outline: 3px solid var(--foco);
+    outline-offset: 2px;
+}
+
+.vista-previa {
+    margin: 1rem 0 0;
+    padding: 0;
+    list-style: none;
+}
+
+.articulo-previa {
+    margin: 0 0 0.75rem;
+    padding: 0.75rem 1rem;
+    background: var(--superficie);
+    border: 1px solid var(--borde-campo);
+    border-radius: var(--r-s);
+}
+
+.articulo-previa.con-error {
+    border: 2px solid var(--critica);
+    border-left-width: 6px;
+}
+
+.articulo-previa h3 {
+    margin: 0 0 0.35rem;
+    font-size: 1.05rem;
+}
+
+.texto-previa {
+    margin: 0 0 0.5rem;
+    white-space: pre-line;
+    overflow-wrap: anywhere;
+}
+
 .btn-icono .icono {
     width: 22px;
     height: 22px;

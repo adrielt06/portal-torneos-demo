@@ -9,14 +9,15 @@
       $bloqueo: null, o ['codigo' => 'apodo_bloqueado'|'apodo_espera', 'mensaje' => texto]. Con bloqueo no hay formulario.
       $historial: filas ya ordenadas y con el tope aplicado:
         ['inscripcion_id', 'torneo_nombre', 'torneo_slug', 'disciplina', 'fecha_inicio' (dd/mm/aaaa),
-         'equipo' (texto o null), 'mi_rol', 'companeros' => [['apodo', 'rol']], 'situacion' => 'baja'|'comenzado'|'por_jugarse'].
+         'equipo' (texto o null), 'mi_rol', 'companeros' => [['apodo', 'rol']], 'situacion' => 'baja'|'comenzado'|'por_jugarse'|'descalificada';
+         opcionales: 'torneo_cancelado' (bool), 'motivo_cancelacion', 'motivo_descalificacion' (textos o null)].
       $aviso (texto o null), $error (null o ['codigo','mensaje']), $anterior (['apodo' => lo escrito]).
     Todo texto sale escapado con {{ }}.
 --}}
 @section('contenido')
   @php
       $roles = ['capitan' => 'Capitán', 'titular' => 'Titular', 'suplente' => 'Suplente'];
-      $situaciones = ['baja' => 'Dada de baja', 'comenzado' => 'Ya comenzó', 'por_jugarse' => 'Por jugarse'];
+      $situaciones = ['baja' => 'Dada de baja', 'comenzado' => 'Ya comenzó', 'por_jugarse' => 'Por jugarse', 'descalificada' => 'Descalificada'];
       $errorDeCampo = ! empty($error) && in_array($error['codigo'], ['apodo_invalido', 'apodo_tomado'], true);
       $escrito = $anterior['apodo'] ?? '';
       $escrito = is_string($escrito) ? $escrito : '';
@@ -103,6 +104,24 @@
                         <dt>Situación</dt>
                         <dd data-situacion="{{ $fila['situacion'] }}">{{ $situaciones[$fila['situacion']] ?? $fila['situacion'] }}</dd>
                     </div>
+                    @if (! empty($fila['torneo_cancelado']))
+                        <div>
+                            <dt>Torneo</dt>
+                            <dd data-torneo-cancelado>Torneo cancelado</dd>
+                        </div>
+                        @if (! empty($fila['motivo_cancelacion']))
+                            <div>
+                                <dt>Motivo de la cancelación</dt>
+                                <dd>{{ $fila['motivo_cancelacion'] }}</dd>
+                            </div>
+                        @endif
+                    @endif
+                    @if ($fila['situacion'] === 'descalificada' && ! empty($fila['motivo_descalificacion']))
+                        <div>
+                            <dt>Motivo de la descalificación</dt>
+                            <dd>{{ $fila['motivo_descalificacion'] }}</dd>
+                        </div>
+                    @endif
                 </dl>
 
                 @if ($fila['situacion'] !== 'baja' && ! empty($fila['equipo']) && ! empty($fila['companeros']))

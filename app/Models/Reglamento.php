@@ -48,6 +48,16 @@ class Reglamento extends Model
     }
 
     /**
+     * Cuentas que abrieron esta versión (D-120).
+     *
+     * @return HasMany<ReglamentoLectura, $this>
+     */
+    public function lecturas(): HasMany
+    {
+        return $this->hasMany(ReglamentoLectura::class);
+    }
+
+    /**
      * Artículos en orden por número.
      *
      * @return HasMany<Articulo, $this>

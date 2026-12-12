@@ -66,6 +66,19 @@ class InscripcionFactory extends Factory
     }
 
     /**
+     * Descalificada por un administrador. $liberaCupo: true deja libre el lugar; false lo mantiene ocupado.
+     */
+    public function descalificada(bool $liberaCupo = true, string $motivo = 'Descalificada en las pruebas (ficticio).'): static
+    {
+        return $this->state(fn (array $attributes) => [
+            'estado' => Inscripcion::ESTADO_DESCALIFICADA,
+            'descalificada_en' => now(),
+            'descalificada_motivo' => $motivo,
+            'descalificada_libera_cupo' => $liberaCupo,
+        ]);
+    }
+
+    /**
      * Crea además la fila de integrante del capitán. Solo para inscripciones activas
      * (las dadas de baja no tienen integrantes).
      */

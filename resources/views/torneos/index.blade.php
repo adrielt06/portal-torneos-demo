@@ -31,6 +31,9 @@
                         <h2><a href="{{ url('/torneos/'.$torneo->slug) }}">{{ $torneo->nombre }}</a></h2>
                         <p class="detalle">
                             <span class="chip"><svg class="icono" width="16" height="16" aria-hidden="true"><use href="#i-mando"/></svg>{{ $torneo->disciplina }}</span>
+                            @if (($torneo->estado ?? null) === 'cancelado')
+                                <span class="chip">Cancelado</span>
+                            @endif
                             <span class="chip @if ($torneo->reglamentoVigente) chip-vivo @endif"><svg class="icono" width="16" height="16" aria-hidden="true"><use href="#i-libro"/></svg>
                                 @if ($torneo->reglamentoVigente)
                                     Reglamento versión {{ $torneo->reglamentoVigente->version }}

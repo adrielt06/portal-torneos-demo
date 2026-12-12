@@ -413,7 +413,8 @@ class TorneosTest extends CasoDeAsistente
 
     public function test_criterio_05_la_base_rechaza_slugs_invalidos(): void
     {
-        $torneo = fn (string $slug) => ['slug' => $slug, 'nombre' => 'N', 'disciplina' => 'D', 'descripcion' => 'Desc', 'fecha_inicio' => '2027-01-01'];
+        // Desde el panel del administrador (11/12/2026) el estado es una columna propia: se indica explícito (el servidor nunca depende del valor por defecto).
+        $torneo = fn (string $slug) => ['slug' => $slug, 'nombre' => 'N', 'disciplina' => 'D', 'descripcion' => 'Desc', 'fecha_inicio' => '2027-01-01', 'estado' => 'activo', 'publicado_en' => now()];
 
         foreach (['Con-Mayusculas', 'con espacio', 'con_guion_bajo', 'ñandú', '', str_repeat('a', 61), self::COPA] as $slug) {
             $this->afirmarQueLaBaseRechaza(fn () => DB::table('torneos')->insert($torneo($slug)), "slug «{$slug}»");
@@ -520,6 +521,12 @@ class TorneosTest extends CasoDeAsistente
         foreach (Route::getRoutes() as $ruta) {
             $uri = $ruta->uri();
             if (! preg_match('#^torneos|reglamento|articulo#i', $uri)) {
+                continue;
+            }
+            // Excepción aprobada: el panel del administrador (docs/contratos/panel-administrador.md, grupo auth +
+            // SoloAdministrador + prefijo admin) crea, edita y cancela torneos y carga reglamentos nuevos por POST.
+            // Los pedidos de personas sin rol administrador siguen sin poder modificar nada (criterio 3 del panel).
+            if (str_starts_with($uri, 'admin/')) {
                 continue;
             }
             // Excepción aprobada: docs/contratos/amistades-e-inscripcion.md (D-097, R-AI-08) agrega

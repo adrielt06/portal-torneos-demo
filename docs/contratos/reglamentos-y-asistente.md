@@ -65,6 +65,8 @@ Un reglamento nunca se edita una vez publicado: un cambio es una **versión nuev
 
 Límites de cada reglamento: de 1 a 25 artículos y **hasta 2.500 palabras** en total. La carga de datos de ejemplo se rechaza si no los cumple.
 
+*Nota del 11/12 (`panel-administrador.md`, D-115):* los reglamentos **también se cargan desde el panel del administrador**, pegando el texto con artículos `Artículo N: Título`. Cada carga es una versión nueva y cumple estos mismos límites, más el filtro de inyección del asistente. Un torneo nuevo nace en `borrador` y no es público hasta tener un reglamento vigente válido y publicarse.
+
 Reglas de redacción de los reglamentos de ejemplo:
 
 - Toda cifra (cantidades, minutos, puntos, plazos) va **en dígitos**. Las palabras "un" y "una" no se consideran cifras.

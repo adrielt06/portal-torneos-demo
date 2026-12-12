@@ -115,6 +115,15 @@ final class Mensajes
 
     public const SALIR_COMENZADO = 'El torneo ya comenzó: no se puede salir del equipo.';
 
+    // Panel del administrador (11/12): torneo cancelado y equipo descalificado.
+    public const TORNEO_CANCELADO = 'Este torneo fue cancelado.';
+
+    public const BAJA_TORNEO_CANCELADO = 'El torneo fue cancelado: no se puede dar de baja la inscripción.';
+
+    public const SALIR_TORNEO_CANCELADO = 'El torneo fue cancelado: no se puede salir del equipo.';
+
+    public const BAJA_DESCALIFICADA = 'Tu equipo fue descalificado: no se puede dar de baja.';
+
     public static function integrantesCantidad(int $n): string
     {
         return 'Elegí exactamente '.($n === 1 ? '1 amigo' : $n.' amigos').' para completar el equipo.';

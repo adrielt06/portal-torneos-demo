@@ -23,6 +23,32 @@ class TorneoFactory extends Factory
             'disciplina' => 'Videojuego genérico',
             'descripcion' => 'Torneo ficticio creado solo para las pruebas automáticas.',
             'fecha_inicio' => '2027-06-01',
+            // Sin valor por defecto en la base: se indican siempre. Por defecto, torneo ya publicado.
+            'estado' => Torneo::ESTADO_ACTIVO,
+            'publicado_en' => now(),
         ];
+    }
+
+    /**
+     * Borrador: nunca publicado.
+     */
+    public function borrador(): static
+    {
+        return $this->state(fn () => [
+            'estado' => Torneo::ESTADO_BORRADOR,
+            'publicado_en' => null,
+        ]);
+    }
+
+    /**
+     * Cancelado (por defecto, un torneo que estuvo publicado, con motivo).
+     */
+    public function cancelado(string $motivo = 'Cancelado en las pruebas (ficticio).'): static
+    {
+        return $this->state(fn () => [
+            'estado' => Torneo::ESTADO_CANCELADO,
+            'cancelado_en' => now(),
+            'cancelado_motivo' => $motivo,
+        ]);
     }
 }
