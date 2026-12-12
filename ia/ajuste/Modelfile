@@ -1,5 +1,5 @@
 # Laboratorio, no demo. Carga en Ollama (solo en la PC) el GGUF ajustado.
-# Uso (lo corre Adriel, con el GGUF en esta carpeta):
+# Uso (lo corre la persona responsable, con el GGUF en esta carpeta):
 #   ollama create llama3.2-ajustado -f Modelfile
 # Built with Llama. Llama 3.2 Community License (ver README.md).
 

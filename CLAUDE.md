@@ -38,12 +38,19 @@ Este repositorio es **público**. Antes de trabajar, lee estas reglas, la ficha 
 
 La ficha puede limitar más estos permisos. Solo la conversación principal modifica los archivos compartidos, como los de dependencias, `vite.config.js`, `phpunit.xml`, `.gitignore`, `.env.example`, `README.md` y este archivo. También define quién modifica los archivos que no están en la tabla. Si necesitás cambiar algo ajeno, pedilo en tu informe.
 
+## Pruebas
+
+- Se corren dentro de la imagen `portal-ci:prueba`, con PostgreSQL 18: `vendor/bin/phpunit --filter "NombreDeLaPrueba"`.
+- La base tiene que llamarse `portal_pruebas`, `ci_base` o terminar en `_pruebas`. Con otro nombre, las pruebas se frenan para no borrar datos.
+- La suite completa tarda más de 20 minutos en la PC. Después de cada `push`, la corre el CI.
+- gitleaks puede confundir un valor ficticio con una clave, sobre todo cerca de variables como `$clave`. Las excepciones de `.gitleaksignore` necesitan permiso de la persona responsable.
+
 ## Forma de trabajo
 
 1. Primero se aprueba el contrato; después se programa.
 2. Construyen como máximo dos agentes a la vez, en archivos distintos.
 3. `qa` escribe las pruebas a partir del contrato, sin leer antes la implementación.
-4. Quien construye no aprueba su trabajo. Hay una sola ronda de corrección.
+4. Quien construye no aprueba su trabajo. Hay hasta tres rondas de corrección; después decide la persona responsable.
 5. Antes de cada commit, se comparan los archivos modificados con los permitidos y se buscan claves y datos privados.
 
-Se trabaja en `main`, con commits chicos que empiezan con `feat:`, `fix:`, `test:` o `docs:`. El cuerpo explica el motivo y nombra al agente que participó.
+Se trabaja en `main`, con commits chicos y un título claro en español. El cuerpo explica el motivo.

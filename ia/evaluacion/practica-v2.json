@@ -1,7 +1,7 @@
 {
   "version": "2",
   "fecha": "2026-12-08",
-  "base": "practica.json (versión 1), adaptada a los reglamentos ficticios ampliados del 8/12/2026 (shooter v2, liga v3, cartas v2). Propuesta de qa, aprobada por Adriel el 8/12/2026.",
+  "base": "practica.json (versión 1), adaptada a los reglamentos ficticios ampliados del 8/12/2026 (shooter v2, liga v3, cartas v2). Propuesta de qa, aprobada por la persona responsable el 8/12/2026.",
   "preguntas": [
     {
       "id": "P-01",

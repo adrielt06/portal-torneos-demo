@@ -1,9 +1,9 @@
 """Variaciones de los ejemplos de ajuste (laboratorio, no demo).
 
-Lee ejemplos.md (escrito por Adriel) y escribe datos/entrenamiento.jsonl.
-Solo COMBINA lo que escribio Adriel; no agrega texto, cifras, preguntas ni respuestas:
+Lee ejemplos.md (escrito por la persona responsable) y escribe datos/entrenamiento.jsonl.
+Solo COMBINA lo que escribio la persona responsable; no agrega texto, cifras, preguntas ni respuestas:
   - reordena los articulos del reglamento, manteniendo sus numeros;
-  - agrega al final, como distractores, articulos de OTROS reglamentos de Adriel,
+  - agrega al final, como distractores, articulos de OTROS reglamentos de la persona responsable,
     renumerados a continuacion (la respuesta y las citas no cambian);
   - repite cada ejemplo con combinaciones distintas.
 
@@ -29,8 +29,8 @@ SEMILLA = 2027
 VARIANTES_BASE = 7  # por ejemplo: 20 x 7 = 140
 TIPOS_CON_EXTRA = {"sin respuesta", "inyección", "combinada"}  # +1 en 10 ejemplos -> 150 en total
 MAX_DISTRACTORES = 3
-VERSION_REGLAMENTO = "1"  # valor fijo de formato; los reglamentos de Adriel no traen version
-TITULO_ARTICULO = ""  # los articulos de Adriel no tienen titulo; no se inventa uno
+VERSION_REGLAMENTO = "1"  # valor fijo de formato; los reglamentos de la persona responsable no traen version
+TITULO_ARTICULO = ""  # los articulos de la persona responsable no tienen titulo; no se inventa uno
 
 
 def leer_ejemplos(ruta):
@@ -196,7 +196,7 @@ def main():
         for fila in filas:
             f.write(json.dumps(fila, ensure_ascii=False) + "\n")
 
-    print(f"Ejemplos de Adriel leídos: {len(ejemplos)}")
+    print(f"Ejemplos de la persona responsable leídos: {len(ejemplos)}")
     print(f"Escrito: {SALIDA} ({len(filas)} filas, semilla {SEMILLA})")
     print(f"{'tipo':<14}{'filas':>6}{'reordenadas':>13}{'con distractores':>18}")
     for tipo in sorted(por_tipo):

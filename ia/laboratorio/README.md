@@ -6,7 +6,7 @@ Esto es el laboratorio, no la demo. La demo usa Gemma 4 en Cloudflare; Llama nun
 
 `php artisan ia:laboratorio {modelo=llama3.2:3b} {--grupo=practica}` le hace al modelo de Ollama las preguntas de `ia/evaluacion/<grupo>.json`. Usa el mismo pedido (`PedidoAsistente`: instrucciones, reglamento y pregunta) y el mismo validador (`ValidadorConsulta`) que la demo. Mide milisegundos, tokens de entrada y salida, tokens por segundo y tiempo de carga, y guarda `ia/laboratorio/resultados/<modelo>-<grupo>-<fecha>.json` con una fila por pregunta y un resumen.
 
-- No corrige: la corrección la hace Adriel con `ia/evaluacion/reglas-de-correccion.md`.
+- No corrige: la corrección la hace la persona responsable con `ia/evaluacion/reglas-de-correccion.md`.
 - No escribe en la base (solo lee el reglamento de cada torneo), no usa contadores ni topes de la demo.
 - Configuración: `num_ctx` 8192, `num_predict` igual al máximo de salida de la demo, `format` json, sin streaming. No envía temperatura (la demo tampoco).
 - Los grupos de examen (`examen` y `examen-v2`) solo corren si su archivo coincide con el hash fijado: `examen` con `ia/evaluacion/hash-examen.sha256` y `examen-v2` con `ia/evaluacion/hash-examen-v2.sha256`. No se usan antes de tiempo.

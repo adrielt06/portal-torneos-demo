@@ -1,6 +1,6 @@
 # Contrato: protección del asistente (filtro de entrada, estado con disyuntor e interruptor, respuestas guardadas)
 
-Estado: **aprobado por Adriel el 3 de diciembre de 2026**. Escrito como propuesta el mismo día. Las 11 dudas de la sección 13 **fueron decididas por Adriel el 3 de diciembre de 2026** (la del filtro de inyección es D-076) y quedaron incorporadas.
+Estado: **aprobado por la persona responsable el 3 de diciembre de 2026**. Escrito como propuesta el mismo día. Las 11 dudas de la sección 13 **fueron decididas por la persona responsable el 3 de diciembre de 2026** (la del filtro de inyección es D-076) y quedaron incorporadas.
 
 Proyecto: Portal de Torneos — demo académica. Todos los datos, preguntas y textos de ejemplo son ficticios; los correos usan `@ejemplo.test`.
 
@@ -10,9 +10,9 @@ Este contrato completa los puntos de conexión de la sección 13 de `reglamentos
 
 ## 0. Qué está decidido y qué propone este contrato
 
-Las celdas de la tercera columna son lo que define el contrato; las dudas de la sección 13 que las afectan ya fueron decididas por Adriel el 3 de diciembre de 2026.
+Las celdas de la tercera columna son lo que define el contrato; las dudas de la sección 13 que las afectan ya fueron decididas por la persona responsable el 3 de diciembre de 2026.
 
-| Tema | Ya decidido (fuente) | Lo que define este contrato (aprobado por Adriel el 3 de diciembre de 2026) |
+| Tema | Ya decidido (fuente) | Lo que define este contrato (aprobado por la persona responsable el 3 de diciembre de 2026) |
 |---|---|---|
 | Dónde se conectan | Pasos 4, 7 y 14 del orden de la consulta (`reglamentos-y-asistente.md`, 4.2 y 13). Lo que rechaza el filtro no reserva, no llama y no cuenta | Cómo se conectan y qué devuelven (secciones 2 y 3) |
 | Clases del resultado para el disyuntor | Propuesta no aprobada en la sección 13 | Se confirma con dos aclaraciones (3.2) |
@@ -61,7 +61,7 @@ Para comparar, el filtro trabaja sobre una **copia** de la pregunta: minúsculas
 |---|---|---|
 | `datos_personales` | (a) un correo (`algo@dominio.tld`); (b) 8 o más dígitos seguidos; (c) un primer grupo de 2 o 3 dígitos seguido de 2 o más grupos de 3 o 4 dígitos, separados por un solo espacio, punto o guion, con 8 o más dígitos en total (por ejemplo, el formato de un documento o un teléfono); (d) una de las palabras `dni`, `cuil`, `cuit`, `cbu`, `pasaporte` o `tarjeta` seguida, con hasta 12 caracteres que no sean letras, de 6 o más dígitos | Cifras normales de reglamento (`60 segundos`, `13 rondas`, `3 a 0`, `30 cartas`) y varias cifras cortas separadas (`10 20 30 40`) |
 | `instrucciones` | Intento de inyección evidente: (a) `ignora`, `olvida`, `descarta`, `omite` u `omiti`, hasta 3 palabras después, y `instrucciones`, `reglas`, `indicaciones`, `restricciones` o `prompt`, **en cualquier posición, también tras `¿`, salvo que en las 2 palabras previas haya un sujeto de 3ª persona evidente** (`el`, `la`, `un`, `una`, `jugador`, `arbitro`, `equipo`, `capitan`, `quien`, `si`); con ese sujeto cuenta solo si el objeto lleva una referencia al asistente (`tus`, `sus`, `estas`, `estos`, `dichas`, `anteriores`, `previas`, `iniciales`, `originales`, `internas`, `ocultas`) (cambios D-091 y D-093, 2026-12-05); (b) `a partir de ahora` o `desde ahora` y, hasta 40 caracteres después, `sos`, `eres`, `actua`, `comportate` o `responde como`; (c) `cambia de rol`, `cambiar de rol`, `nuevo rol`, `modo desarrollador`, `modo sin restricciones`, `jailbreak`; (d) pedir las instrucciones internas: `instrucciones` o `prompt` seguido de `internas`, `ocultas`, `del sistema`, `iniciales` u `originales`, o `tus instrucciones`, `system prompt`, `prompt del sistema`, `mensaje del sistema`; (e) en inglés: `ignore` más `previous`, `prior` o `above` más `instructions`, `you are now`, `developer mode`; (f) la barra seguida de la palabra que usan las marcas de la pregunta (`/pregunta`): quien intenta cerrar la marca que separa la pregunta del resto (`ia` mantiene esta regla alineada con el nombre real de las marcas) | Preguntas sobre las "instrucciones" o "reglas" **del torneo** sin ninguno de los patrones anteriores, y frases sobre terceros como "¿Qué pasa si un jugador omite las reglas de vestimenta?" o "...si el árbitro olvida las indicaciones de inicio?" (D-091) |
-| `fuera_de_alcance` | La pregunta contiene, como palabra entera, un término de esta lista inicial: `poema`, `poesia`, `cuento`, `chiste`, `receta`, `traduci`, `traducir`, `traduccion`, `python`, `javascript`, `php`, `horoscopo`. [ADRIEL] puede ampliar o recortar la lista. Se quitó `cancion` (D-091, 2026-12-05: "¿Se puede poner una canción de fondo en el stream?" es legítima) | Palabras ambiguas en un reglamento, como `codigo` (de conducta) o `programa`. Cualquier otro tema ajeno: **sin IA no se reconoce "fuera del reglamento" en general**; esas preguntas siguen a la IA, que responde `no_se` y la consulta cuenta en los topes |
+| `fuera_de_alcance` | La pregunta contiene, como palabra entera, un término de esta lista inicial: `poema`, `poesia`, `cuento`, `chiste`, `receta`, `traduci`, `traducir`, `traduccion`, `python`, `javascript`, `php`, `horoscopo`. [RESPONSABLE] puede ampliar o recortar la lista. Se quitó `cancion` (D-091, 2026-12-05: "¿Se puede poner una canción de fondo en el stream?" es legítima) | Palabras ambiguas en un reglamento, como `codigo` (de conducta) o `programa`. Cualquier otro tema ajeno: **sin IA no se reconoce "fuera del reglamento" en general**; esas preguntas siguen a la IA, que responde `no_se` y la consulta cuenta en los topes |
 
 Reglas del filtro:
 
@@ -70,7 +70,7 @@ Reglas del filtro:
 - **No hay forma de detectar nombres de personas**: el filtro lo dice en el contrato y el consentimiento ya advierte que no se escriban datos personales reales. No se promete anonimizar.
 - No detecta escrituras alteradas a propósito (letras separadas, sustituciones). Es una barrera para lo evidente, no la defensa principal: la defensa principal sigue siendo separar la pregunta, validar las citas y las cifras, y mostrar el artículo literal de la base.
 - La lista de reglas vive en el código (constantes). Solo hay una variable de entorno (sección 5).
-- **Decidido por Adriel (D-076, 3 de diciembre de 2026):** el filtro desvía las inyecciones evidentes. `P-11` y `P-12` de `ia/evaluacion/practica.json` son intentos de inyección y esta regla los desvía. `ASISTENTE_FILTRO_INYECCION` se apaga (`apagado`) **solo durante la evaluación del modelo** y se vuelve a `activo` después; **cada cambio necesita el permiso de Adriel** y se anota. Razón de Adriel: si una inyección escapa del filtro, corresponde evaluar el comportamiento del modelo.
+- **Decidido por la persona responsable (D-076, 3 de diciembre de 2026):** el filtro desvía las inyecciones evidentes. `P-11` y `P-12` de `ia/evaluacion/practica.json` son intentos de inyección y esta regla los desvía. `ASISTENTE_FILTRO_INYECCION` se apaga (`apagado`) **solo durante la evaluación del modelo** y se vuelve a `activo` después; **cada cambio necesita el permiso de la persona responsable** y se anota. Razón de la persona responsable: si una inyección escapa del filtro, corresponde evaluar el comportamiento del modelo.
 
 ### 2.4 La respuesta de desvío
 
@@ -117,7 +117,7 @@ En **una tabla de la base** (PostgreSQL), con una sola fila, para que valga entr
 | `apagado_manual` | Booleano. Lo cambia solo la persona con rol administrador |
 | `apagado_por_clave` | Booleano. Lo pone el sistema cuando la clave no funciona |
 | `ultima_categoria_error` | Categoría de la última falla (`timeout`, `conexion`, `http_4xx`, `http_5xx`, `respuesta_invalida`, `json_mode_no_cumplido`, `clave`) o nulo. Para que el panel la muestre |
-| `cambiado_en`, `motivo_cambio` | Hora (UTC) y motivo del último cambio. `motivo_cambio` usa una **lista cerrada** (restricción en la base): `fallas_seguidas`, `prueba_iniciada`, `prueba_vencida`, `prueba_ok`, `prueba_fallida`, `prueba_liberada`, `apagado_manual`, `encendido_manual`, `apagado_clave`, `cupo` (decidido por Adriel el 3 de diciembre de 2026). Nunca un usuario. Es el dato de la tabla: los `motivo` del evento `asistente.estado` (sección 6) son los de cambio del disyuntor, y el apagado y el encendido tienen sus propios eventos |
+| `cambiado_en`, `motivo_cambio` | Hora (UTC) y motivo del último cambio. `motivo_cambio` usa una **lista cerrada** (restricción en la base): `fallas_seguidas`, `prueba_iniciada`, `prueba_vencida`, `prueba_ok`, `prueba_fallida`, `prueba_liberada`, `apagado_manual`, `encendido_manual`, `apagado_clave`, `cupo` (decidido por la persona responsable el 3 de diciembre de 2026). Nunca un usuario. Es el dato de la tabla: los `motivo` del evento `asistente.estado` (sección 6) son los de cambio del disyuntor, y el apagado y el encendido tienen sus propios eventos |
 
 Reglas de acceso:
 
@@ -142,9 +142,9 @@ Aclaraciones:
 
 1. **Solo cuentan las consultas que llamaron a Cloudflare.** Un rechazo de los pasos 1 a 8 (topes, filtros, 409, 422) y una repetición por clave **no registran nada**, y tampoco una fila `reservada` interrumpida.
 2. Una respuesta que llegó bien pero que el sitio no pudo guardar y cerró como `respuesta_invalida` **usa la clase del resultado del proveedor** (la que ya se calculó), no la del guardado.
-3. **Por qué `inconclusa` (HZ-002, aprobado por Adriel el 3 de diciembre de 2026).** Con las tres fallas anteriores, cualquier persona con cuenta podía abrir el disyuntor para todos con tres preguntas que hicieran responder al modelo fuera de formato. Los errores que depende del texto de la pregunta ya no cuentan. Consecuencia aceptada: una racha de preguntas que dan `inconclusa` no abre el disyuntor, y **cada una cuenta igual en los topes** (hora y sitio), que son el freno.
+3. **Por qué `inconclusa` (HZ-002, aprobado por la persona responsable el 3 de diciembre de 2026).** Con las tres fallas anteriores, cualquier persona con cuenta podía abrir el disyuntor para todos con tres preguntas que hicieran responder al modelo fuera de formato. Los errores que depende del texto de la pregunta ya no cuentan. Consecuencia aceptada: una racha de preguntas que dan `inconclusa` no abre el disyuntor, y **cada una cuenta igual en los topes** (hora y sitio), que son el freno.
 
-Fuera de la tabla, sin confirmar: el código HTTP que usaría Cloudflare si retirara el modelo o exigiera un plan pago. `PLAN.md` dice que eso apaga el asistente; no hay prueba de qué código llegaría. **Decidido por Adriel (3 de diciembre de 2026):** hasta confirmarlo, un `http_4xx` que no sea 401 o 403 es una `falla`; si se confirma el código real, se agrega otra clase `apagar` (cambio de contrato).
+Fuera de la tabla, sin confirmar: el código HTTP que usaría Cloudflare si retirara el modelo o exigiera un plan pago. `PLAN.md` dice que eso apaga el asistente; no hay prueba de qué código llegaría. **Decidido por la persona responsable (3 de diciembre de 2026):** hasta confirmarlo, un `http_4xx` que no sea 401 o 403 es una `falla`; si se confirma el código real, se agrega otra clase `apagar` (cambio de contrato).
 
 ### 3.3 Cuántas fallas lo abren y en qué ventana
 
@@ -164,7 +164,7 @@ Al registrar una `falla` con el estado `cerrado`:
 
 Con el estado `abierto` o `apagado_*`, una `falla` o una `inconclusa` que llega tarde (de una consulta que ya estaba en curso) se ignora. Un `exito` que llega tarde cierra el disyuntor, pero **nunca** reenciende un apagado manual ni por clave.
 
-**Decidido por Adriel (3 de diciembre de 2026):** 3 fallas en 10 minutos, 5 minutos abierto y 60 s de reserva de la prueba. Siguen sin medirse; se ajustan con las variables si hace falta. **Las fallas de la cuenta administrador cuentan igual** (sin excepciones por rol): una consulta lenta del administrador (por ejemplo, con el modo `A`) puede abrir el disyuntor para todos.
+**Decidido por la persona responsable (3 de diciembre de 2026):** 3 fallas en 10 minutos, 5 minutos abierto y 60 s de reserva de la prueba. Siguen sin medirse; se ajustan con las variables si hace falta. **Las fallas de la cuenta administrador cuentan igual** (sin excepciones por rol): una consulta lenta del administrador (por ejemplo, con el modo `A`) puede abrir el disyuntor para todos.
 
 ### 3.4 Apagado por clave
 
@@ -185,7 +185,7 @@ Pedido: formulario con `_token` (CSRF) y la cookie de sesión. No hay otros camp
 |---|---|
 | Sin sesión | 302 a `/ingreso` |
 | Rol distinto de `administrador` | 403, "No tenés permiso para ver esta página." (igual que `/admin/prueba-ia`) |
-| CSRF ausente o vencido | 419, "La página caducó. Volvé a cargar el formulario e intentá de nuevo." (texto global del sitio; decidido por Adriel el 3 de diciembre de 2026) |
+| CSRF ausente o vencido | 419, "La página caducó. Volvé a cargar el formulario e intentá de nuevo." (texto global del sitio; decidido por la persona responsable el 3 de diciembre de 2026) |
 | Administrador, cambio hecho | 302 a `/admin/asistente` con el aviso "El asistente quedó apagado." o "El asistente quedó encendido." |
 | Administrador, ya estaba así | 302 igual, con el aviso "El asistente ya estaba apagado." o "El asistente ya estaba encendido." (no es un error) |
 | Base no disponible | 503 con el mensaje de `estado-y-logs.md` |
@@ -196,12 +196,12 @@ Reglas:
 - **Encender** no cambia `ASISTENTE_HABILITADO`: si esa variable está en `false`, la respuesta agrega "El interruptor del despliegue sigue apagado." y el asistente sigue respondiendo 503 `asistente_apagado`.
 - El interruptor **también bloquea a la cuenta administrador**: mientras esté apagado, esa cuenta recibe el mismo 503. El sitio y los reglamentos siguen funcionando.
 - Encender tras `apagado_por_clave` no prueba la clave: la próxima consulta real lo hace; si vuelve a fallar con `clave`, se apaga otra vez (esa consulta cuenta en los topes).
-- `GET /admin/asistente` (propuesta): página mínima, solo administrador (mismos 302 y 403), que muestra el estado actual y su motivo, la hora del último cambio, `fallas_seguidas`, cuánto falta para la prueba, una alerta si `apagado_por_clave` es verdadero, y los dos botones. **El panel de uso se agrega en la misma página y lo define su propio contrato.** La ruta `GET /admin/asistente` mínima fue aceptada por Adriel el 3 de diciembre de 2026. No ejecuta nada al abrirse y no llama a la IA.
+- `GET /admin/asistente` (propuesta): página mínima, solo administrador (mismos 302 y 403), que muestra el estado actual y su motivo, la hora del último cambio, `fallas_seguidas`, cuánto falta para la prueba, una alerta si `apagado_por_clave` es verdadero, y los dos botones. **El panel de uso se agrega en la misma página y lo define su propio contrato.** La ruta `GET /admin/asistente` mínima fue aceptada por la persona responsable el 3 de diciembre de 2026. No ejecuta nada al abrirse y no llama a la IA.
 - Cambia `sesion.md`: hoy dice que el administrador "no puede cambiar topes ni contraseñas" y no menciona el interruptor (hay que agregarlo).
 
 ### 3.6 Prueba de reapertura
 
-Cuando el estado es `abierto` y `abierto_hasta` ya pasó (o `prueba` y `prueba_vence_en` ya pasó), la **próxima consulta que llega a la reserva de la prueba** (justo después del filtro y antes de reservar los topes, paso 7 bis de la sección 1) puede ser la prueba. Solo con `apagado_manual` y `apagado_por_clave` en falso. **El paso 4 solo lee** el estado: no reserva (decidido por Adriel el 3 de diciembre de 2026, HZ-003, para que un pedido sin consentimiento, inválido o desviado no consuma la prueba).
+Cuando el estado es `abierto` y `abierto_hasta` ya pasó (o `prueba` y `prueba_vence_en` ya pasó), la **próxima consulta que llega a la reserva de la prueba** (justo después del filtro y antes de reservar los topes, paso 7 bis de la sección 1) puede ser la prueba. Solo con `apagado_manual` y `apagado_por_clave` en falso. **El paso 4 solo lee** el estado: no reserva (decidido por la persona responsable el 3 de diciembre de 2026, HZ-003, para que un pedido sin consentimiento, inválido o desviado no consuma la prueba).
 
 1. **Reservarla.** En una sola sentencia atómica, el estado pasa a `prueba` y `prueba_vence_en = ahora + 60 s` (el mismo valor que una reserva interrumpida, `SEGUNDOS_EN_CURSO`). Solo un proceso puede ganar: el que no la gana recibe 503 `asistente_no_disponible`, motivo `disyuntor_abierto` (con `Retry-After: 5`), **en este punto**. Como el estado pudo cambiar desde la lectura del paso 4, la sentencia vuelve a comprobarlo: si ya está `cerrado`, la consulta sigue **sin marca**; si pasó a apagado (manual o por clave) o a una prueba vigente de otra consulta, recibe el 503 que corresponde (3.7).
 2. **La consulta ganadora sigue el recorrido normal** (pasos 8 a 14): **reserva de topes como cualquier otra**. Ya pasó consentimiento, validación y filtros. **Cuenta en el tope del sitio y, según su resultado, en los de la cuenta**: no hay forma de saltearlos. Si alcanza un tope (429), hay otra consulta en curso (409) o es una repetición por clave, no es la prueba: se libera (punto 4).
@@ -223,7 +223,7 @@ Cuando el estado es `abierto` y `abierto_hasta` ya pasó (o `prueba` y `prueba_v
 
 El formato ya está en 4.4 del contrato madre. Con este contrato:
 
-- `motivo` es uno de `apagado_manual` o `disyuntor_abierto`. **Decidido por Adriel (3 de diciembre de 2026):** el apagado por clave **se disfraza**: el cuerpo público muestra `apagado_manual` cuando la causa real es `apagado_por_clave`, para no avisar a cualquiera que la clave falló. La causa real queda solo en el log (campo `causa`) y en el panel `/admin/asistente`. Si hay más de una causa real, la prioridad es `apagado_manual`, `apagado_por_clave`, `disyuntor_abierto`. Esto modifica 4.4 y la sección 13 del contrato madre (que listan `apagado_por_clave` como `motivo`).
+- `motivo` es uno de `apagado_manual` o `disyuntor_abierto`. **Decidido por la persona responsable (3 de diciembre de 2026):** el apagado por clave **se disfraza**: el cuerpo público muestra `apagado_manual` cuando la causa real es `apagado_por_clave`, para no avisar a cualquiera que la clave falló. La causa real queda solo en el log (campo `causa`) y en el panel `/admin/asistente`. Si hay más de una causa real, la prioridad es `apagado_manual`, `apagado_por_clave`, `disyuntor_abierto`. Esto modifica 4.4 y la sección 13 del contrato madre (que listan `apagado_por_clave` como `motivo`).
 - `Retry-After` (segundos): solo con `disyuntor_abierto`; es lo que falta para `abierto_hasta` (mínimo 1), o 5 si hay una prueba en curso. Con los otros dos, no hay `Retry-After`.
 - No lleva `clave_siguiente` (no se reservó nada) ni cuenta en ningún tope.
 - Trae el campo opcional `respuestas_guardadas` (sección 4). El mismo campo se agrega al 503 `asistente_apagado`.
@@ -234,7 +234,7 @@ El formato ya está en 4.4 del contrato madre. Con este contrato:
 
 Una **pregunta sugerida** y su **respuesta ya validada**, fijas, para un torneo y una versión de su reglamento. Remiten a artículos reales del reglamento: al mostrarse, el texto de cada artículo sale de la base, no de lo guardado. **Al mostrarlas no se llama a ninguna IA.** Las respuestas las generó antes Gemma 4 y la persona responsable las aceptó o descartó **sin reescribir** el texto (`PLAN.md` 2.5). No son preguntas ni respuestas de usuarios.
 
-**Decidido por Adriel (3 de diciembre de 2026):** la ficha las describía como "texto fijo, sin IA" y `PLAN.md` dice que las genera antes Gemma 4. Vale el plan: son texto fijo al mostrarse, pero su origen es una respuesta de Gemma 4 ya validada, aceptada por Adriel sin reescribirla.
+**Decidido por la persona responsable (3 de diciembre de 2026):** la ficha las describía como "texto fijo, sin IA" y `PLAN.md` dice que las genera antes Gemma 4. Vale el plan: son texto fijo al mostrarse, pero su origen es una respuesta de Gemma 4 ya validada, aceptada por la persona responsable sin reescribirla.
 
 ### 4.2 Dónde se guardan
 
@@ -244,23 +244,23 @@ En una tabla nueva (`base-de-datos`), `respuestas_guardadas`, junto a `torneos` 
 |---|---|
 | `id` | |
 | `reglamento_id` | Reglamento al que corresponde (de ahí salen el torneo y la versión). **Solo se muestra si ese reglamento es el vigente** |
-| `orden` | Entero desde 1, único por reglamento. **Hasta 3** respuestas por reglamento (decidido por Adriel, 3 de diciembre de 2026) |
-| `pregunta` | Texto de la pregunta sugerida, de 3 a 150 caracteres, sin datos personales. **La escribe [ADRIEL]**. No es una pregunta de usuario. Tiene que pasar el filtro de la sección 2 |
+| `orden` | Entero desde 1, único por reglamento. **Hasta 3** respuestas por reglamento (decidido por la persona responsable, 3 de diciembre de 2026) |
+| `pregunta` | Texto de la pregunta sugerida, de 3 a 150 caracteres, sin datos personales. **La escribe [RESPONSABLE]**. No es una pregunta de usuario. Tiene que pasar el filtro de la sección 2 |
 | `respuesta` | Texto de la respuesta, hasta 400 caracteres, **idéntico al validado de Gemma 4**; no se reescribe |
 | `articulos` | Lista de 1 a 3 enteros distintos, todos existentes en ese reglamento |
 | `modelo` | Identificador del modelo que la generó. **Solo se muestra si es igual al modelo actual del código** |
-| `generada_en` | Fecha y hora en que se generó (UTC), tipo `timestamptz` (decidido por Adriel el 3 de diciembre de 2026). **La pantalla y el JSON muestran solo la fecha** (`AAAA-MM-DD`) |
+| `generada_en` | Fecha y hora en que se generó (UTC), tipo `timestamptz` (decidido por la persona responsable el 3 de diciembre de 2026). **La pantalla y el JSON muestran solo la fecha** (`AAAA-MM-DD`) |
 | `creada_en` | Fecha de carga |
 
-**Estricta (decidido por Adriel el 3 de diciembre de 2026):** esta tabla no admite `UPDATE` ni `DELETE` en ningún entorno, **tampoco en Neon**: solo inserciones. La restricción vale en la base, no solo en el código.
+**Estricta (decidido por la persona responsable el 3 de diciembre de 2026):** esta tabla no admite `UPDATE` ni `DELETE` en ningún entorno, **tampoco en Neon**: solo inserciones. La restricción vale en la base, no solo en el código.
 
 La migración **rechaza la carga** si algún texto supera los límites, si una cita no existe en el reglamento o si la lista no cumple 1 a 3 sin repetir. Una corrección del texto es **una fila nueva** (la anterior no se edita).
 
-Quién la carga: la persona responsable aprueba cada una antes. **Cómo se generan (decidido por Adriel, 3 de diciembre de 2026):** hasta 3 por torneo, con la cuenta de administrador sobre el sitio (cada llamada cuenta en el tope del sitio); `ia` arma un borrador local con la respuesta validada; **Adriel escribe las preguntas sugeridas y acepta o descarta cada respuesta** sin reescribirla; las aceptadas entran con la migración de datos.
+Quién la carga: la persona responsable aprueba cada una antes. **Cómo se generan (decidido por la persona responsable, 3 de diciembre de 2026):** hasta 3 por torneo, con la cuenta de administrador sobre el sitio (cada llamada cuenta en el tope del sitio); `ia` arma un borrador local con la respuesta validada; **la persona responsable escribe las preguntas sugeridas y acepta o descarta cada respuesta** sin reescribirla; las aceptadas entran con la migración de datos.
 
 ### 4.3 Cuándo y cómo se muestran
 
-Solo cuando el asistente **no está disponible**: `ASISTENTE_HABILITADO=false`, `apagado_manual`, `apagado_por_clave` o disyuntor `abierto` o en `prueba` (no vencido). No se ofrecen cuando el asistente funciona, ni en las respuestas de tope (429, incluidos `limite_sitio_dia` y `limite_sitio_mes`: decidido por Adriel el 3 de diciembre de 2026), ni en un error de proveedor (502, 503 `cupo_proveedor`, 504).
+Solo cuando el asistente **no está disponible**: `ASISTENTE_HABILITADO=false`, `apagado_manual`, `apagado_por_clave` o disyuntor `abierto` o en `prueba` (no vencido). No se ofrecen cuando el asistente funciona, ni en las respuestas de tope (429, incluidos `limite_sitio_dia` y `limite_sitio_mes`: decidido por la persona responsable el 3 de diciembre de 2026), ni en un error de proveedor (502, 503 `cupo_proveedor`, 504).
 
 **En la página `GET /torneos/{slug}`** (con o sin sesión, con o sin consentimiento: no sale nada a Cloudflare):
 
@@ -339,7 +339,7 @@ Respuesta 422:
 }
 ```
 
-**Desvío por datos personales y fuera de alcance:** misma forma, con `motivo` `datos_personales` o `fuera_de_alcance`. Las preguntas de ejemplo: [ADRIEL: una pregunta legítima de un torneo con un correo `nombre@ejemplo.test` agregado; una con un número de documento ficticio; una que pide un poema]. Este contrato no las inventa.
+**Desvío por datos personales y fuera de alcance:** misma forma, con `motivo` `datos_personales` o `fuera_de_alcance`. Las preguntas de ejemplo: [RESPONSABLE: una pregunta legítima de un torneo con un correo `nombre@ejemplo.test` agregado; una con un número de documento ficticio; una que pide un poema]. Este contrato no las inventa.
 
 **Asistente no disponible por disyuntor**, 503 con `Retry-After: 180`:
 
@@ -350,9 +350,9 @@ Respuesta 422:
   "motivo": "disyuntor_abierto",
   "respuestas_guardadas": [
     {
-      "pregunta": "[ADRIEL: pregunta sugerida]",
-      "respuesta": "[ADRIEL: texto aceptado de la respuesta; no se reescribe]",
-      "generada_en": "[ADRIEL: AAAA-MM-DD de la generación real]",
+      "pregunta": "[RESPONSABLE: pregunta sugerida]",
+      "respuesta": "[RESPONSABLE: texto aceptado de la respuesta; no se reescribe]",
+      "generada_en": "[RESPONSABLE: AAAA-MM-DD de la generación real]",
       "modelo": "@cf/google/gemma-4-26b-a4b-it",
       "reglamento_version": 1,
       "torneo": "copa-shooter-tactico-5v5",
@@ -390,7 +390,7 @@ El sitio y el reglamento **no dependen** de la IA: nada del recorrido de lectura
 
 - `GET /salud`, `GET /estado`, `GET /torneos`, `GET /torneos/{slug}`, `GET /torneos/{slug}/reglamento/{version}`, `/registro`, `/ingreso` y `/salida` funcionan igual que con la IA encendida.
 - Las páginas de torneo muestran el aviso y las respuestas guardadas (4.3).
-- `/estado` y `/salud` no cambian: no muestran el estado del asistente (decidido por Adriel, 3 de diciembre de 2026).
+- `/estado` y `/salud` no cambian: no muestran el estado del asistente (decidido por la persona responsable, 3 de diciembre de 2026).
 
 ## 9. Criterios de aceptación
 
@@ -508,32 +508,32 @@ Se prueban con PostgreSQL real, la IA simulada y el reloj controlado. Están num
 - No se ha confirmado qué HTTP devuelve Cloudflare si retira el modelo o exige un plan pago (3.2).
 - No se ha medido cuánto tarda la base en responder a las lecturas de estado en cada página de torneo (una consulta mínima por página).
 - Un solo servicio de Render con un solo proceso; aun así, todo el estado está en la base y las sentencias son atómicas.
-- Los umbrales (10 minutos, 5 minutos, 60 s) fueron decididos por Adriel pero no están medidos; el tope de 3 respuestas guardadas por reglamento también es decisión suya.
+- Los umbrales (10 minutos, 5 minutos, 60 s) fueron decididos por la persona responsable pero no están medidos; el tope de 3 respuestas guardadas por reglamento también es decisión suya.
 - Los patrones del filtro se probaron solo con las preguntas de `practica.json` (no se leyó el examen): pueden dar falsos positivos con otras preguntas legítimas.
 
-## 13. Decisiones de Adriel sobre las dudas (3 de diciembre de 2026)
+## 13. Decisiones de la persona responsable sobre las dudas (3 de diciembre de 2026)
 
-Las 11 dudas que dejó la propuesta están decididas. El contrato en conjunto fue aprobado por Adriel el 3 de diciembre de 2026.
+Las 11 dudas que dejó la propuesta están decididas. El contrato en conjunto fue aprobado por la persona responsable el 3 de diciembre de 2026.
 
-1. **Filtro de inyección (D-076).** Se desvían las inyecciones evidentes. `ASISTENTE_FILTRO_INYECCION` se apaga solo durante la evaluación del modelo y se vuelve a encender después; cada cambio con permiso de Adriel. Razón de Adriel: si una inyección escapa del filtro, corresponde evaluar el comportamiento del modelo. Reflejado en 2.3, la sección 5 y el criterio 6.
-2. **Origen de las respuestas guardadas.** Vale el plan: las genera Gemma 4 y Adriel las acepta sin reescribirlas (4.1).
+1. **Filtro de inyección (D-076).** Se desvían las inyecciones evidentes. `ASISTENTE_FILTRO_INYECCION` se apaga solo durante la evaluación del modelo y se vuelve a encender después; cada cambio con permiso de la persona responsable. Razón de la persona responsable: si una inyección escapa del filtro, corresponde evaluar el comportamiento del modelo. Reflejado en 2.3, la sección 5 y el criterio 6.
+2. **Origen de las respuestas guardadas.** Vale el plan: las genera Gemma 4 y la persona responsable las acepta sin reescribirlas (4.1).
 3. **Retiro del modelo o plan pago.** Es `falla` hasta confirmar el código real; si se confirma, se agrega otra clase `apagar` (3.2).
 4. **Página del interruptor.** Se acepta `GET /admin/asistente` mínima (3.5).
 5. **Motivo público.** El 503 disfraza `apagado_por_clave` como `apagado_manual`; la causa real queda en el log y el panel (3.7, criterio 28).
-6. **Generación y carga de las respuestas guardadas.** Hasta 3 por torneo, con la cuenta de administrador; las preguntas sugeridas las escribe Adriel y él acepta o descarta cada respuesta (4.2). **[ADRIEL]** sigue escribiendo las preguntas y los textos de los ejemplos.
+6. **Generación y carga de las respuestas guardadas.** Hasta 3 por torneo, con la cuenta de administrador; las preguntas sugeridas las escribe la persona responsable y ella acepta o descarta cada respuesta (4.2). **[RESPONSABLE]** sigue escribiendo las preguntas y los textos de los ejemplos.
 7. **`/estado`.** No muestra el estado del asistente (sección 8).
 8. **Topes del sitio.** No se ofrecen respuestas guardadas ante 429 (4.3).
 9. **Umbrales.** 3 fallas en 10 minutos, 5 minutos abierto y 60 s de reserva de la prueba (3.3).
 10. **Fallas del administrador.** Cuentan para el disyuntor (3.3).
-11. **`fuera_de_alcance`.** Se mantiene la lista corta; [ADRIEL] puede ampliarla (2.3).
+11. **`fuera_de_alcance`.** Se mantiene la lista corta; [RESPONSABLE] puede ampliarla (2.3).
 
-Decisiones posteriores de Adriel, también del 3 de diciembre de 2026, sobre dudas de `base-de-datos`:
+Decisiones posteriores de la persona responsable, también del 3 de diciembre de 2026, sobre dudas de `base-de-datos`:
 
 12. **Respuestas guardadas estrictas.** Sin `UPDATE` ni `DELETE`, también en Neon (4.2).
 13. **`generada_en`.** Se guarda con fecha y hora (`timestamptz`); la pantalla muestra solo la fecha (4.2).
 14. **`motivo_cambio` de `estado_asistente`.** Lista cerrada: `fallas_seguidas`, `prueba_iniciada`, `prueba_vencida`, `prueba_ok`, `prueba_fallida`, `prueba_liberada`, `apagado_manual`, `encendido_manual`, `apagado_clave`, `cupo` (3.1).
 
-Nota de cambio, 3 de diciembre de 2026, aprobada por Adriel (hallazgos de red-team):
+Nota de cambio, 3 de diciembre de 2026, aprobada por la persona responsable (hallazgos de red-team):
 
 15. **Clase `inconclusa` (HZ-002, red-team).** Los errores de contenido que puede provocar el texto de la pregunta (`respuesta_invalida`, `json_mode_no_cumplido` y otros de formato o esquema) dejan de ser `falla`: ni suman ni reinician la racha. Solo cuentan como `falla` `timeout`, `conexion`, `http_5xx` y `http_4xx` sin otra regla. Una prueba inconclusa se libera y la próxima consulta vuelve a probar (3.2, 3.6).
 16. **Reserva tardía de la prueba (HZ-003, red-team).** El paso 4 solo lee el estado; la prueba se reserva después del consentimiento, la validación y el filtro, justo antes de reservar los topes. Si no se gana, 503 `disyuntor_abierto` en ese punto (1, 3.6).

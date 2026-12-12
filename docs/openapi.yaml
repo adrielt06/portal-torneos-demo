@@ -7,7 +7,7 @@ info:
 
     - `GET /salud`: aprobada el 1 de diciembre de 2026.
     - `POST /asistente/consultas`: aprobada el 2 de diciembre de 2026 por la persona responsable
-      (D-065 a D-070). Cambio D-080 (código `limite_ip`, 429 por IP): aprobado por Adriel el 3 de diciembre de 2026.
+      (D-065 a D-070). Cambio D-080 (código `limite_ip`, 429 por IP): aprobado por la persona responsable el 3 de diciembre de 2026.
 
     Esta descripción contiene las rutas JSON. Las páginas y los formularios del sitio son HTML
     (Blade) y no forman parte de esta API, salvo las de amistad e inscripción que están marcadas con
@@ -23,7 +23,7 @@ info:
     - Prueba temporal de IA: `docs/contratos/prueba-ia.md`
     - Torneos, reglamentos, consentimiento y asistente: `docs/contratos/reglamentos-y-asistente.md`
     - Amistades, bloqueos e inscripción por equipos: `docs/contratos/amistades-e-inscripcion.md`
-      (propuesta del 7 y 8 de diciembre de 2026, pendiente de aprobación de Adriel)
+      (propuesta del 7 y 8 de diciembre de 2026, pendiente de aprobación de la persona responsable)
 
     Proyecto académico con datos ficticios.
 servers:
@@ -176,7 +176,7 @@ paths:
             Pedido inválido (`pedido_invalido`, con `campos`; incluye `modo` inválido de un administrador) o clave usada con otra pregunta, otro
             torneo u otra cuenta (`clave_reutilizada`), o pregunta desviada por el filtro de entrada
             (`pregunta_desviada`, con `motivo`: `datos_personales`, `instrucciones` o `fuera_de_alcance`;
-            aprobado por Adriel el 3 de diciembre de 2026, ver `contratos/asistente-proteccion.md`, sección 2).
+            aprobado por la persona responsable el 3 de diciembre de 2026, ver `contratos/asistente-proteccion.md`, sección 2).
             Ninguno reserva ni cuenta. `pregunta_desviada` no trae `clave_siguiente` (la misma clave se
             puede volver a usar), no repite el texto de la pregunta y no trae `campos` ni `restantes_hoy`.
           content:
@@ -228,7 +228,7 @@ paths:
             clave se muestra como `apagado_manual`), `cupo_proveedor` (Cloudflare sin cupo; se
             contó y trae `clave_siguiente`) o `base_no_disponible`.
             `asistente_apagado` y `asistente_no_disponible` traen el campo opcional `respuestas_guardadas`
-            (lista, vacía si no hay); los demás 503 no. Aprobado por Adriel el 3 de diciembre de 2026, ver
+            (lista, vacía si no hay); los demás 503 no. Aprobado por la persona responsable el 3 de diciembre de 2026, ver
             `contratos/asistente-proteccion.md`, secciones 3.7 y 4.3.
           headers:
             Retry-After:

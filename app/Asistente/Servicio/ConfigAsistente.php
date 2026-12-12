@@ -19,10 +19,10 @@ final class ConfigAsistente
 
     public const TOPE_ADMIN_DIA = 30;
 
-    /** Decisión de Adriel del 8/12/2026: 250 (antes 500, D-094). Las variables ASISTENTE_TOPE_* solo pueden bajarlo. */
+    /** Decisión de la persona responsable del 8/12/2026: 250 (antes 500, D-094). Las variables ASISTENTE_TOPE_* solo pueden bajarlo. */
     public const TOPE_SITIO_DIA = 250;
 
-    /** Decisión de Adriel del 8/12/2026: 7.500 (antes 15.000, D-094). Las variables ASISTENTE_TOPE_* solo pueden bajarlo. */
+    /** Decisión de la persona responsable del 8/12/2026: 7.500 (antes 15.000, D-094). Las variables ASISTENTE_TOPE_* solo pueden bajarlo. */
     public const TOPE_SITIO_MES = 7500;
 
     /** Una reserva sin terminar de menos de estos segundos cuenta como "en curso". */

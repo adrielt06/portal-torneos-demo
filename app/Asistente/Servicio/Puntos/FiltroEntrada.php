@@ -32,7 +32,7 @@ class FiltroEntrada
     public const MARCA_PREGUNTA = 'PREGUNTA';
 
     /**
-     * Lista de `fuera_de_alcance` (palabras enteras, sin tildes). [ADRIEL] puede ampliarla.
+     * Lista de `fuera_de_alcance` (palabras enteras, sin tildes). [RESPONSABLE] puede ampliarla.
      * D-091 (2026-12-05): se quitó `cancion` (una canción de fondo en el stream es una pregunta
      * legítima de un torneo).
      */

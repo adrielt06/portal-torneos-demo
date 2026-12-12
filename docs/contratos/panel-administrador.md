@@ -1,8 +1,8 @@
 # Contrato: panel del administrador de torneos
 
-Estado: **sin dudas abiertas; pendiente de la aprobación formal de Adriel** (11 de diciembre de 2026; revisado dos veces el mismo día con las decisiones `D-115`, `D-116`, `D-117`, `D-118` y `D-120`). Las dudas de la sección 12 están todas resueltas. Quedan solo los supuestos S1 a S5 (valores propuestos, sin medición), que Adriel puede revisar al aprobar.
+Estado: **sin dudas abiertas; pendiente de la aprobación formal de la persona responsable** (11 de diciembre de 2026; revisado dos veces el mismo día con las decisiones `D-115`, `D-116`, `D-117`, `D-118` y `D-120`). Las dudas de la sección 12 están todas resueltas. Quedan solo los supuestos S1 a S5 (valores propuestos, sin medición), que la persona responsable puede revisar al aprobar.
 
-**Cambiado el 11/12 tras la revisión de red-team** (ronda 3, ya implementado): (1) el inicio y todo listado público excluyen los borradores (`RN-PA-03`); (2) en el asistente un borrador responde igual que un `slug` inexistente, 422 `pedido_invalido`, no 404 (`RN-PA-03`); (3) el nombre del torneo pasa por los filtros `instrucciones` y `datos_personales` (4.1, 6.2); (4) el analizador del reglamento procesa solo los primeros 25 artículos (`RN-PA-09`); (5) decisión de Adriel (ampliación de D-117): el tope de 30 torneos no cuenta los borradores cancelados (`RN-PA-02`); (6) límite conocido aceptado por la conversación principal, no por Adriel (11.1). Casos nuevos: 91 a 100; modificados: 10, 19, 37, 41.
+**Cambiado el 11/12 tras la revisión de red-team** (ronda 3, ya implementado): (1) el inicio y todo listado público excluyen los borradores (`RN-PA-03`); (2) en el asistente un borrador responde igual que un `slug` inexistente, 422 `pedido_invalido`, no 404 (`RN-PA-03`); (3) el nombre del torneo pasa por los filtros `instrucciones` y `datos_personales` (4.1, 6.2); (4) el analizador del reglamento procesa solo los primeros 25 artículos (`RN-PA-09`); (5) decisión de la persona responsable (ampliación de D-117): el tope de 30 torneos no cuenta los borradores cancelados (`RN-PA-02`); (6) límite conocido aceptado por la conversación principal, no por la persona responsable (11.1). Casos nuevos: 91 a 100; modificados: 10, 19, 37, 41.
 
 Proyecto: Portal de Torneos — demo académica. Todos los datos de este documento son ficticios (correos `@ejemplo.test`, apodos y nombres inventados).
 
@@ -146,7 +146,7 @@ Solo el rol `administrador`. El administrador **no suma permisos** en las rutas 
 ### RN-PA-02 Crear
 1. El `slug` sale de `nombre` (sin tildes, minúsculas, todo lo que no sea letra o número pasa a `-`, sin guiones repetidos ni en los extremos, hasta 60 caracteres). Si queda vacío: `nombre_invalido`.
 2. Si el `slug` ya existe: `slug_repetido` (no se agrega número ni se pisa nada).
-3. Tope de la demo: **30 torneos** en la base (los 4 de ejemplo, los borradores, los publicados y los publicados luego cancelados cuentan). **No cuentan los borradores cancelados** (`estado = cancelado` con `publicado_en` nulo; decisión de Adriel, ampliación de D-117, 11/12). Con 30: `tope_torneos`.
+3. Tope de la demo: **30 torneos** en la base (los 4 de ejemplo, los borradores, los publicados y los publicados luego cancelados cuentan). **No cuentan los borradores cancelados** (`estado = cancelado` con `publicado_en` nulo; decisión de la persona responsable, ampliación de D-117, 11/12). Con 30: `tope_torneos`.
 4. El `nombre` pasa por los filtros `instrucciones` y `datos_personales` del asistente (siempre activos; `ASISTENTE_FILTRO_INYECCION` no los apaga) porque llega a Gemma por el reglamento y el asistente. Códigos nuevos: `nombre_instrucciones` y `nombre_datos_personales` (6.2). **`disciplina` y `descripcion` no llegan a Gemma y no se filtran.**
 5. El torneo nace con `estado = borrador`, `publicado_en` vacío y sin reglamento (D-115).
 
@@ -224,7 +224,7 @@ Aplica a R-PA-10 (vista previa) y R-PA-11 (guardar). Las reglas de cada reglamen
 
 5. **Palabras:** más de 2.500 en total (palabras del título y del texto de **los primeros 25 artículos**, separadas por espacios; los encabezados `Artículo N:` no cuentan): `demasiadas_palabras` (global, con el total).
 
-**Filtro de inyección.** Es la categoría `instrucciones` del filtro del asistente (`asistente-proteccion.md`, 2.3): mismas reglas, misma normalización de la copia interna (minúsculas, sin tildes, ancho completo, homoglifos) y mismo tiempo lineal. Se aplica **por separado** al título y al texto de cada artículo. Decisiones de Adriel (D-115): (a) corre **siempre**, aunque `ASISTENTE_FILTRO_INYECCION` esté en `apagado` (esa variable es solo para evaluar el modelo y **no** afecta al reglamento); (b) el reglamento pasa por **dos filtros**: `instrucciones` y `datos_personales` (correo, 8 o más dígitos seguidos, formatos de documento o teléfono, palabras `dni`, `cuil`, etc. con dígitos; `asistente-proteccion.md`, 2.3), cada uno por separado sobre el título y el texto; **no** se aplica `fuera_de_alcance` (un reglamento puede hablar de cualquier tema del torneo); (c) el mensaje no repite el fragmento que coincidió. Un reglamento con cifras normales (`60 segundos`, `13 rondas`, `3 a 0`) **no** se rechaza por `datos_personales`. Límite conocido, el mismo del asistente: es una barrera para lo evidente, no la defensa principal.
+**Filtro de inyección.** Es la categoría `instrucciones` del filtro del asistente (`asistente-proteccion.md`, 2.3): mismas reglas, misma normalización de la copia interna (minúsculas, sin tildes, ancho completo, homoglifos) y mismo tiempo lineal. Se aplica **por separado** al título y al texto de cada artículo. Decisiones de la persona responsable (D-115): (a) corre **siempre**, aunque `ASISTENTE_FILTRO_INYECCION` esté en `apagado` (esa variable es solo para evaluar el modelo y **no** afecta al reglamento); (b) el reglamento pasa por **dos filtros**: `instrucciones` y `datos_personales` (correo, 8 o más dígitos seguidos, formatos de documento o teléfono, palabras `dni`, `cuil`, etc. con dígitos; `asistente-proteccion.md`, 2.3), cada uno por separado sobre el título y el texto; **no** se aplica `fuera_de_alcance` (un reglamento puede hablar de cualquier tema del torneo); (c) el mensaje no repite el fragmento que coincidió. Un reglamento con cifras normales (`60 segundos`, `13 rondas`, `3 a 0`) **no** se rechaza por `datos_personales`. Límite conocido, el mismo del asistente: es una barrera para lo evidente, no la defensa principal.
 
 **Vista previa (R-PA-10).** Responde **200** con el cuadro de texto conservando lo pegado, y debajo:
 - una lista **numerada** con cada artículo (`Artículo N: título` y su texto, escapados, con saltos de línea) y, en cada uno, sus errores;
@@ -483,7 +483,7 @@ Contador atómico de ventana fija en la caché de Laravel sobre PostgreSQL (el m
 | `reglamento_lecturas` (**tabla nueva**, D-120) | `usuario_id bigint` (clave foránea a `users`, `ON DELETE CASCADE`) y `reglamento_id bigint` (clave foránea a `reglamentos`), no nulos, **clave primaria `(usuario_id, reglamento_id)`**. Sin más columnas. Se inserta con `ON CONFLICT DO NOTHING` |
 | `reglamentos` | Sin columnas nuevas. **Revisar** que no haya ninguna regla o disparador que impida pasar `vigente` de verdadero a falso en una versión ya publicada (es lo único que se modifica) |
 
-**Límite conocido (aceptado por la conversación principal, no por Adriel; 11/12):** en la base, `torneos.estado` tiene `DEFAULT 'activo'` y `publicado_en` tiene `DEFAULT CURRENT_TIMESTAMP`, para no romper las migraciones de datos viejas. Una inserción que no indique esos campos crearía un torneo `activo` y publicado. **El panel siempre los indica explícitos** (`borrador` y `publicado_en` nulo al crear). Esto reemplaza lo que decía el contrato de que el valor por defecto no se usaba.
+**Límite conocido (aceptado por la conversación principal, no por la persona responsable; 11/12):** en la base, `torneos.estado` tiene `DEFAULT 'activo'` y `publicado_en` tiene `DEFAULT CURRENT_TIMESTAMP`, para no romper las migraciones de datos viejas. Una inserción que no indique esos campos crearía un torneo `activo` y publicado. **El panel siempre los indica explícitos** (`borrador` y `publicado_en` nulo al crear). Esto reemplaza lo que decía el contrato de que el valor por defecto no se usaba.
 
 Las filas existentes quedan intactas. Cambiar un `CHECK` o un índice implica quitarlo y volver a crearlo: es la única operación no puramente aditiva y hay que probarla con datos.
 
@@ -499,7 +499,7 @@ Las filas existentes quedan intactas. Cambiar un `CHECK` o un índice implica qu
 8. **`/torneos`:** marca "Cancelado" en la lista y en la ficha.
 9. **Asistente:** las rutas de consulta y consentimiento de un torneo en `borrador` responden como un `slug` inexistente (422 `pedido_invalido` con `campos`, no 404), sin reservar ni contar nada; las respuestas guardadas atadas a una versión anterior del reglamento no se aplican a la nueva.
 
-## 12. Dudas para Adriel
+## 12. Dudas para la persona responsable
 
 ### 12.0 Dudas anteriores: resueltas el 11/12/2026
 
@@ -512,7 +512,7 @@ Las filas existentes quedan intactas. Cambiar un `CHECK` o un índice implica qu
 | D5 | Inscripciones con el torneo cancelado | **Resuelta (D-117):** las inscripciones no se borran ni cambian de estado; el torneo queda `cancelado` sin inscripciones nuevas ni bajas |
 | D6 | ¿Cancelar un torneo comenzado? | **Resuelta (D-117):** sí |
 
-### 12.1 Dudas nuevas: resueltas por Adriel el 11/12/2026 (ronda 2)
+### 12.1 Dudas nuevas: resueltas por la persona responsable el 11/12/2026 (ronda 2)
 
 **Ninguna queda abierta.** La columna "Recomendación" conserva lo que se propuso; la resolución es lo que vale.
 
@@ -531,14 +531,14 @@ Recomendaciones originales (histórico, ya reemplazadas por las resoluciones de 
 
 | ID | Duda | Recomendación original |
 |---|---|---|
-| DN-1 | ¿Hay que reaceptar el reglamento? | No; aviso "Aceptaste la versión N; la vigente es la M" (Adriel agregó el aviso con registro de lectura) |
-| DN-2 | ¿El equipo descalificado ve el motivo? | Sí (Adriel confirmó) |
-| DN-3 | ¿Se cancela un borrador? | Sí, oculto (Adriel agregó: motivo opcional) |
-| DN-4 | ¿Se cambia el reglamento de un torneo comenzado? | No (Adriel precisó: desde la fecha de inicio) |
+| DN-1 | ¿Hay que reaceptar el reglamento? | No; aviso "Aceptaste la versión N; la vigente es la M" (la persona responsable agregó el aviso con registro de lectura) |
+| DN-2 | ¿El equipo descalificado ve el motivo? | Sí (la persona responsable confirmó) |
+| DN-3 | ¿Se cancela un borrador? | Sí, oculto (la persona responsable agregó: motivo opcional) |
+| DN-4 | ¿Se cambia el reglamento de un torneo comenzado? | No (la persona responsable precisó: desde la fecha de inicio) |
 | DN-5 | ¿Filtro de datos personales en el reglamento? | Sí (confirmado) |
 | DN-6 | ¿La variable apaga el filtro del reglamento? | No (confirmado) |
 
-Supuestos propios (no decididos por Adriel; **no son dudas abiertas**): **S1** cancelar, descalificar y publicar son irreversibles; **S2** sin control de edición simultánea salvo el del reglamento (gana la última); **S3** las horas del formulario son UTC, como las del resto del sitio; **S4** el límite de 60 acciones por hora y el tope de 30 torneos son valores propuestos, sin medición; **S5** el rechazo de `<` y `>` en el reglamento (por "texto plano, sin HTML", `reglamentos-y-asistente.md` 2.1) y el largo del motivo (10 a 300) son valores propuestos; **S6** el aviso de reglamento actualizado se muestra solo a participantes de una inscripción `activa` y se registra al abrir la página pública del reglamento vigente (`RN-PA-12`).
+Supuestos propios (no decididos por la persona responsable; **no son dudas abiertas**): **S1** cancelar, descalificar y publicar son irreversibles; **S2** sin control de edición simultánea salvo el del reglamento (gana la última); **S3** las horas del formulario son UTC, como las del resto del sitio; **S4** el límite de 60 acciones por hora y el tope de 30 torneos son valores propuestos, sin medición; **S5** el rechazo de `<` y `>` en el reglamento (por "texto plano, sin HTML", `reglamentos-y-asistente.md` 2.1) y el largo del motivo (10 a 300) son valores propuestos; **S6** el aviso de reglamento actualizado se muestra solo a participantes de una inscripción `activa` y se registra al abrir la página pública del reglamento vigente (`RN-PA-12`).
 
 ### 12.2 Qué recortar si no entra en 2,3 jornadas
 
@@ -716,5 +716,5 @@ Usar cuentas de prueba (`admin-demo@ejemplo.test` y un jugador) y los torneos de
 99. Con 29 torneos que cuentan y 5 borradores cancelados en la base: crear da 302 (el tope no los cuenta); con 30 que cuentan, 409 `tope_torneos`. Un torneo publicado y luego cancelado **sí** cuenta (con 30 que cuentan, entre ellos uno publicado cancelado, crear da 409).
 100. Un borrador sin reglamento, con `estado` y `publicado_en` indicados explícitos, queda `borrador` y `publicado_en` nulo; una inserción de prueba que no los indique (limitación conocida de 11.1) crearía un torneo `activo` y publicado: el panel nunca la hace (se comprueba creando por el panel y mirando la fila).
 
-### En el sitio publicado (manual, a cargo de Adriel y de la conversación principal)
+### En el sitio publicado (manual, a cargo de la persona responsable y de la conversación principal)
 85. Con las cuentas de prueba: crear un torneo, pegar un reglamento ficticio, ver la vista previa, guardar, publicarlo, editarlo, cambiar el reglamento, cancelarlo con motivo y descalificar un equipo de `duelo-dupla-2v2` con el jugador de prueba, mirando el resultado desde la cuenta del jugador. Usar solo datos ficticios.

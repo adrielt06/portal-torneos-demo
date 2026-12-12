@@ -1,6 +1,6 @@
 # Contrato: perfil e historial
 
-Estado: **aprobado por Adriel** el 10 de diciembre de 2026 ("Sí, apruebo"), sobre un resumen del contrato. Antes había respondido las preguntas de la sección 11: historial sin resultados, cambio de apodo bloqueado según el plazo del reglamento, solo el apodo editable y 7 días de espera entre un cambio de apodo y el siguiente.
+Estado: **aprobado por la persona responsable** el 10 de diciembre de 2026 ("Sí, apruebo"), sobre un resumen del contrato. Antes había respondido las preguntas de la sección 11: historial sin resultados, cambio de apodo bloqueado según el plazo del reglamento, solo el apodo editable y 7 días de espera entre un cambio de apodo y el siguiente.
 
 Proyecto: Portal de Torneos — demo académica. Todos los datos de este documento son ficticios.
 
@@ -304,7 +304,7 @@ Además: `fecha_inicio` está cargada en todos los torneos; el límite de 10 por
 - `reglamentos-y-asistente.md` 2.1: sumar la columna a `torneos`; `fecha_inicio` ya no es solo informativa.
 - Cuando exista el panel del administrador: al crear o editar un torneo tiene que poder cargarse el plazo, y cambiar `fecha_inicio` mueve el bloqueo. Si permite cancelar un torneo o descalificar un equipo, hay que decidir si eso destraba el apodo y sumar esas situaciones al historial.
 
-## 11. Respuestas de Adriel (10 de diciembre de 2026)
+## 11. Respuestas de la persona responsable (10 de diciembre de 2026)
 
 | Tema | Respuesta |
 |---|---|

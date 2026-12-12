@@ -1,6 +1,6 @@
 # Contrato: panel de uso del asistente
 
-Estado: **aprobado por Adriel el 4 de diciembre de 2026** (D-084), con las tres elecciones resueltas abajo.
+Estado: **aprobado por la persona responsable el 4 de diciembre de 2026** (D-084), con las tres elecciones resueltas abajo.
 
 Proyecto: Portal de Torneos — demo académica. Todos los datos de ejemplo son ficticios; los correos usan `@ejemplo.test`.
 
@@ -43,7 +43,7 @@ Reglas de cálculo:
 - Una neurona o un token nulo es "no informado": **nunca se estima ni se toma como 0 en la mediana**; en las sumas simplemente no aporta, y por eso se muestra "N consultas sin dato".
 - Las filas `reservada` interrumpidas cuentan en las llamadas (igual que en el tope) y no aportan a `ms`.
 - Solo cifras agregadas. **No se muestra** ninguna fila individual, pregunta, respuesta, HMAC, usuario de otras cuentas ni IP. El límite por IP vive en la caché y **no se muestra**.
-- Decidido por Adriel: "Mi cuenta" es solo la cuenta del administrador que mira (los topes son por cuenta).
+- Decidido por la persona responsable: "Mi cuenta" es solo la cuenta del administrador que mira (los topes son por cuenta).
 
 ## 3. Alertas
 
@@ -64,8 +64,8 @@ Se muestran arriba, en una lista con texto, **no solo con color**. Se calculan a
 - Un tope efectivo de 0 se trata como alcanzado (100 %), sin dividir por cero.
 - **Las alertas de estado (disyuntor, apagado por clave, apagado manual) no se pueden ocultar ni recortar** (`PLAN.md` 2.10): son las ya definidas en `asistente-proteccion.md` 3.5, que este contrato solo ordena junto a las demás.
 - Se muestra la causa **real** (`apagado_por_clave`), que es la que el 503 público disfraza; esta página es solo para administradores.
-- Decidido por Adriel: umbrales de 80 % (aviso) y 100 % (crítica) de cada tope, y aviso de neuronas altas al 40 % del cupo de referencia (4.000 de 10.000) (D-094, 2026-12-05).
-- Decidido por Adriel: se muestra la comparación con el cupo de referencia de 10.000 neuronas, con la aclaración visible "Límite de Cloudflare: 10.000 por día. El consumo es un cálculo del sitio; el dato oficial está en el panel de Cloudflare." (el límite está documentado por Cloudflare; lo que no es oficial es la suma del campo `neuronas`, observado y no documentado). Texto ajustado por Adriel el 4 de diciembre de 2026.
+- Decidido por la persona responsable: umbrales de 80 % (aviso) y 100 % (crítica) de cada tope, y aviso de neuronas altas al 40 % del cupo de referencia (4.000 de 10.000) (D-094, 2026-12-05).
+- Decidido por la persona responsable: se muestra la comparación con el cupo de referencia de 10.000 neuronas, con la aclaración visible "Límite de Cloudflare: 10.000 por día. El consumo es un cálculo del sitio; el dato oficial está en el panel de Cloudflare." (el límite está documentado por Cloudflare; lo que no es oficial es la suma del campo `neuronas`, observado y no documentado). Texto ajustado por la persona responsable el 4 de diciembre de 2026.
 
 ## 4. Accesibilidad y teléfono
 

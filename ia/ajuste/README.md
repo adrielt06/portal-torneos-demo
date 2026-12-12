@@ -4,12 +4,12 @@ La demo usa Gemma 4 en Cloudflare. Esto es solo una prueba en la PC: Llama ajust
 
 ## Origen de los datos
 
-- `ejemplos.md`: 20 ejemplos y 4 reglamentos ficticios, **escritos por Adriel** (no se edita). Distintos de los reglamentos del sitio y de la evaluación.
-- `variaciones.py` solo **combina** lo que escribió Adriel, sin texto nuevo: reordena los artículos (manteniendo sus números), agrega al final artículos de otros reglamentos de Adriel como distractores (renumerados; la respuesta y las citas no cambian) y repite cada ejemplo con combinaciones distintas. No cambia cifras ni redacta preguntas o respuestas. Salida: `datos/entrenamiento.jsonl`, 150 filas, semilla fija.
-- `instrucciones.txt`: copia de las instrucciones de la demo (`PedidoAsistente.php`). El mensaje del usuario tiene la misma forma que arma `PedidoAsistente`. Los artículos de Adriel no tienen título, así que quedan sin título; la versión del reglamento es el valor fijo "1".
+- `ejemplos.md`: 20 ejemplos y 4 reglamentos ficticios, **escritos por la persona responsable** (no se edita). Distintos de los reglamentos del sitio y de la evaluación.
+- `variaciones.py` solo **combina** lo que escribió la persona responsable, sin texto nuevo: reordena los artículos (manteniendo sus números), agrega al final artículos de otros reglamentos de la persona responsable como distractores (renumerados; la respuesta y las citas no cambian) y repite cada ejemplo con combinaciones distintas. No cambia cifras ni redacta preguntas o respuestas. Salida: `datos/entrenamiento.jsonl`, 150 filas, semilla fija.
+- `instrucciones.txt`: copia de las instrucciones de la demo (`PedidoAsistente.php`). El mensaje del usuario tiene la misma forma que arma `PedidoAsistente`. Los artículos de la persona responsable no tienen título, así que quedan sin título; la versión del reglamento es el valor fijo "1".
 - Ninguna pregunta de `ia/evaluacion/` se usa ni se lee.
 
-## Pasos (los corre Adriel; nada se ejecuta solo)
+## Pasos (los corre la persona responsable; nada se ejecuta solo)
 
 1. Generar los datos, desde `E:\dev\portal-torneos-demo`: `python ia\ajuste\variaciones.py`. Revisar una muestra de `datos/entrenamiento.jsonl`.
 2. Abrir `ajuste_colab.ipynb` en Colab **gratuito**, entorno GPU (T4). Si pide pagar o no hay placa, se cancela y se informa.
