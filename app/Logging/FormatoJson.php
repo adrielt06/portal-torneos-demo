@@ -31,6 +31,8 @@ final class FormatoJson implements FormatterInterface
         'inscripcion.salir' => ['resultado', 'motivo', 'usuario', 'torneo'],
         // Contrato panel-administrador.md, sección 9. Nunca textos de torneos, reglamentos ni motivos.
         'admin.torneo' => ['accion', 'resultado', 'motivo', 'usuario', 'torneo'],
+        // Contrato publicaciones.md, sección 11. Nunca título, texto, fecha, torneo, clave ni número de la publicación.
+        'admin.publicacion' => ['accion', 'resultado', 'motivo', 'usuario', 'tipo'],
         // Contrato perfil-e-historial.md, sección 6. Nunca apodos ni correos.
         'perfil.apodo' => ['resultado', 'motivo', 'usuario'],
         'estado.consulta' => ['base', 'ms', 'reutilizado'],

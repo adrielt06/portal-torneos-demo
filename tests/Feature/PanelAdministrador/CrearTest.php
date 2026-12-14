@@ -47,14 +47,14 @@ class CrearTest extends CasoDePanel
         $this->assertSame(2, (int) $f->titulares_por_equipo);
         $this->assertTrue((bool) $f->permite_suplente);
         $this->assertSame(8, (int) $f->cupo_equipos);
-        $this->assertSame('2027-09-10 18:00:00', substr((string) $f->cierre_inscripcion, 0, 19), 'La hora del formulario se guarda como UTC');
+        $this->assertSame('2027-09-10 21:00:00', \Carbon\Carbon::parse((string) $f->cierre_inscripcion)->utc()->format('Y-m-d H:i:s'), 'El formulario trae hora de Argentina: 18:00 se guarda como 21:00 UTC');
         $this->assertSame($clave, (string) $f->clave_envio);
         $this->assertSame(0, DB::table('reglamentos')->where('torneo_id', $f->id)->count(), 'Sin reglamento');
         $this->assertSame(0, DB::table('inscripciones')->where('torneo_id', $f->id)->count());
         $this->assertNotNull($admin);
     }
 
-    public function test_criterio_09_el_formulario_de_creacion_trae_un_uuid_v4_nuevo_por_carga_y_avisa_que_las_horas_son_utc(): void
+    public function test_criterio_09_el_formulario_de_creacion_trae_un_uuid_v4_nuevo_por_carga_y_avisa_que_las_horas_son_de_argentina(): void
     {
         $this->entrarAdmin();
         $uno = $this->pagina200('/admin/torneos/nuevo');
@@ -66,7 +66,8 @@ class CrearTest extends CasoDePanel
         $claveB = $b[1] !== '' ? $b[1] : $b[2];
         $this->assertMatchesRegularExpression('/^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i', $claveA);
         $this->assertNotSame($claveA, $claveB, 'Una clave por carga de la página');
-        $this->assertStringContainsString('UTC', $this->textoVisible($uno));
+        $this->assertStringContainsString('hora de Argentina', $this->textoVisible($uno));
+        $this->assertStringNotContainsString('UTC', $this->textoVisible($uno), 'El formulario no muestra UTC');
         $this->assertStringContainsString('Usá nombres inventados', $this->textoVisible($uno));
     }
 
@@ -262,8 +263,15 @@ class CrearTest extends CasoDePanel
     public function test_criterio_18_un_cierre_en_el_pasado_o_con_formato_ajeno_da_cierre_invalido(): void
     {
         $this->entrarAdmin();
-        foreach (['2026-12-06T10:00', '2026-12-07T11:59', '10/09/2027', '2027-09-10 18:00', 'mañana'] as $cierre) {
-            $this->assertErrorRedirigido($this->crearUnico(['cierre_inscripcion' => $cierre]), 'cierre_invalido');
+        // Hora de Argentina (UTC-3): ahora es 2026-12-07 12:00 UTC = 09:00 de Argentina.
+        // 08:59 es un minuto antes del instante actual; 09:00 es el instante exacto (no es futuro).
+        foreach (['2026-12-06T10:00', '2026-12-07T08:59', '2026-12-07T09:00', '10/09/2027', '2027-09-10 18:00', 'mañana'] as $cierre) {
+            $pagina = $this->assertErrorRedirigido($this->crearUnico(['cierre_inscripcion' => $cierre]), 'cierre_invalido');
+            $this->assertStringContainsString(
+                'El cierre de inscripciones tiene que ser una fecha y hora futuras (hora de Argentina), o quedar vacío.',
+                $this->textoVisible((string) $pagina->getContent()),
+                "Mensaje de cierre_invalido para '{$cierre}'"
+            );
         }
         $this->assertSame(0, $this->cantidadDeTorneos());
     }
@@ -275,7 +283,7 @@ class CrearTest extends CasoDePanel
         $this->assertErrorRedirigido($this->crearUnico(['fecha_inicio' => '2027-09-15', 'cierre_inscripcion' => '2027-09-16T10:00']), 'cierre_posterior_al_inicio');
         $this->assertSame(0, $this->cantidadDeTorneos());
 
-        $this->assertSame(302, $this->crearUnico(['fecha_inicio' => '2027-09-15', 'cierre_inscripcion' => '2027-09-15T00:00'])->getStatusCode(), 'Igual al inicio 00:00 UTC es correcto');
+        $this->assertSame(302, $this->crearUnico(['fecha_inicio' => '2027-09-15', 'cierre_inscripcion' => '2027-09-15T00:00'])->getStatusCode(), 'Igual al inicio 00:00 de Argentina es correcto');
         $this->assertSame(1, $this->cantidadDeTorneos());
     }
 

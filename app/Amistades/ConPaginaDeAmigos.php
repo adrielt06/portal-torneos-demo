@@ -15,7 +15,8 @@ use Throwable;
  * armar la página, responder errores (302 con mensaje, o la misma página con el estado) y registrar el evento.
  *
  * Variables de la vista amistades.index: amigos, recibidas, enviadas, bloqueados (listas de
- * ['id' => número de la fila, 'apodo' => ...]), codigoAmigo (el propio), error (null o
+ * ['id' => número de la fila, 'apodo' => ...]; en amigos y recibidas además 'equipos_compartidos' =>
+ * list<string> de nombres de torneos con inscripción activa compartida que aún no empezó), codigoAmigo (el propio), error (null o
  * ['codigo' => data-error, 'mensaje' => ...]), aviso (null o texto para data-aviso) y anterior
  * (valores escritos: apodo, codigo).
  */

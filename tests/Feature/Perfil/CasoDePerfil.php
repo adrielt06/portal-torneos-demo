@@ -33,12 +33,13 @@ abstract class CasoDePerfil extends CasoDeAmistades
 
     protected function mensajeBloqueo(string $torneo, int $dias, string $fecha): string
     {
-        return "No podés cambiar tu apodo: estás inscripto en {$torneo} y su reglamento permitía cambiarlo hasta {$dias} días antes del inicio. El plazo venció el {$fecha} a las 00:00 (UTC).";
+        return "No podés cambiar tu apodo: estás inscripto en {$torneo} y su reglamento permitía cambiarlo hasta {$dias} días antes del inicio. El plazo venció el {$fecha} a las 00:00 (hora de Argentina).";
     }
 
+    /** $hora es la hora de Argentina (UTC-3, sin horario de verano). */
     protected function mensajeEspera(string $fecha, string $hora): string
     {
-        return "Cambiaste tu apodo hace poco. Podés volver a cambiarlo desde el {$fecha} a las {$hora} (UTC).";
+        return "Cambiaste tu apodo hace poco. Podés volver a cambiarlo desde el {$fecha} a las {$hora} (hora de Argentina).";
     }
 
     // ---- Pedidos ----

@@ -733,11 +733,11 @@ class ReglamentoTest extends CasoDePanel
         $this->assertSame(200, $this->vistaPrevia($this->torneo, self::TEXTO_VALIDO)->getStatusCode(), 'La vista previa sigue disponible');
     }
 
-    public function test_criterio_49_desde_la_fecha_de_inicio_a_las_00_00_utc_guardar_da_409_torneo_comenzado_un_segundo_antes_es_correcto(): void
+    public function test_criterio_49_desde_la_fecha_de_inicio_a_las_00_00_de_argentina_guardar_da_409_torneo_comenzado_un_segundo_antes_es_correcto(): void
     {
         $activo = $this->torneoPanel(['inicio' => '2026-12-17', 'reglamento' => false]);
         $borrador = $this->torneoPanel(['inicio' => '2026-12-17'], 'borrador');
-        $inicio = Carbon::parse('2026-12-17 00:00:00', 'UTC');
+        $inicio = Carbon::parse('2026-12-17 00:00:00', 'America/Argentina/Buenos_Aires');
         $this->travelTo($inicio->copy()->subSecond());
         $this->olvidarSesiones();
         $this->entrarAdmin();
@@ -758,7 +758,7 @@ class ReglamentoTest extends CasoDePanel
     {
         $this->entrarAdmin();
         $torneo = $this->torneoPanel(['inicio' => '2026-12-17']);
-        $this->travelTo(Carbon::parse('2026-12-17 00:00:00', 'UTC'));
+        $this->travelTo(Carbon::parse('2026-12-17 00:00:00', 'America/Argentina/Buenos_Aires'));
         $this->olvidarSesiones();
         $this->entrarAdmin();
 

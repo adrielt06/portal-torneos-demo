@@ -6,6 +6,7 @@ use App\Asistente\Consulta\ClienteAsistente;
 use App\Models\Reglamento;
 use App\Models\RespuestaGuardada;
 use App\Models\Torneo;
+use App\Support\HoraArgentina;
 
 /**
  * Lectura de las respuestas guardadas (contrato asistente-proteccion.md, sección 4).
@@ -37,7 +38,7 @@ final class Respaldo
     }
 
     /**
-     * Forma de 4.3: `pregunta`, `respuesta`, `generada_en` (AAAA-MM-DD, UTC), `modelo`,
+     * Forma de 4.3: `pregunta`, `respuesta`, `generada_en` (AAAA-MM-DD, día de Argentina), `modelo`,
      * `reglamento_version`, `torneo` (slug) y `citas` (orden por número de artículo; cada una con
      * `torneo`, `reglamento_version`, `articulo`, `titulo`, `texto_literal` y `enlace`).
      *
@@ -92,7 +93,7 @@ final class Respaldo
             $lista[] = [
                 'pregunta' => (string) $fila->pregunta,
                 'respuesta' => (string) $fila->respuesta,
-                'generada_en' => $fila->generada_en->copy()->utc()->format('Y-m-d'),
+                'generada_en' => HoraArgentina::dia($fila->generada_en),
                 'modelo' => (string) $fila->modelo,
                 'reglamento_version' => $version,
                 'torneo' => $slug,

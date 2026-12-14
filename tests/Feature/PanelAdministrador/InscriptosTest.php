@@ -31,7 +31,7 @@ class InscriptosTest extends CasoDePanel
 
         $this->assertStringContainsString('Los Ficticios', $texto);
         $this->assertStringContainsString('Activa', $texto);
-        $this->assertStringContainsString('07/12/2026 12:00 (UTC)', $texto, 'Fecha y hora de la inscripción en UTC');
+        $this->assertStringContainsString('07/12/2026 09:00 (hora de Argentina)', $texto, 'Fecha y hora de la inscripción en hora de Argentina');
         foreach ([['CapitanUno', 'capit[aá]n'], ['TitularUno', 'titular'], ['SuplenteUno', 'suplente']] as [$apodo, $rol]) {
             $this->assertMatchesRegularExpression("/({$apodo}\\W{1,6}{$rol}|{$rol}\\W{1,6}{$apodo})/iu", $texto, "Apodo y rol de {$apodo}");
         }
@@ -80,7 +80,7 @@ class InscriptosTest extends CasoDePanel
         $this->assertStringContainsString('Descalificada', $filaLibre);
         $this->assertStringContainsString('Motivo marcador libre R1.', $filaLibre);
         $this->assertStringContainsString('AdminQueDescalificaP3', $filaLibre, 'Otro administrador sí ve la cuenta que descalificó');
-        $this->assertStringContainsString('07/12/2026 12:00', $filaLibre, 'Fecha de la descalificación');
+        $this->assertStringContainsString('07/12/2026 09:00 (hora de Argentina)', $filaLibre, 'Fecha de la descalificación en hora de Argentina');
         $this->assertMatchesRegularExpression('/libre/iu', $filaLibre);
         $this->assertStringContainsString('Motivo marcador ocupado R2.', $filaOcupada);
         $this->assertMatchesRegularExpression('/ocupado/iu', $filaOcupada);

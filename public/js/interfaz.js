@@ -72,6 +72,38 @@
         window.scrollBy(0, bloque.getBoundingClientRect().top - dato.alto);
     }());
 
+    // Formulario de publicaciones: muestra solo los campos del tipo elegido y cuenta los caracteres del texto.
+    // Sin este código se ven todos los campos, cada uno con su ayuda, y el contador queda con el valor inicial.
+    (function formularioPublicacion() {
+        var form = document.querySelector('[data-formulario-publicacion]');
+        if (!form) { return; }
+
+        var tipo = form.querySelector('[data-tipo]');
+        var condicionales = form.querySelectorAll('[data-solo-tipo]');
+        function aplicarTipo() {
+            if (!tipo) { return; }
+            Array.prototype.forEach.call(condicionales, function (campo) {
+                campo.hidden = tipo.value !== campo.getAttribute('data-solo-tipo');
+            });
+        }
+        if (tipo) {
+            tipo.addEventListener('change', aplicarTipo);
+            aplicarTipo();
+        }
+
+        var texto = form.querySelector('[data-contador]');
+        var salida = texto ? document.getElementById(texto.getAttribute('data-contador')) : null;
+        if (texto && salida) {
+            var maximo = salida.getAttribute('data-maximo');
+            var contar = function () {
+                var n = texto.value.replace(/\r\n/g, '\n').length;
+                salida.textContent = n.toLocaleString('es-AR') + ' de ' + Number(maximo).toLocaleString('es-AR') + ' caracteres.';
+            };
+            texto.addEventListener('input', contar);
+            contar();
+        }
+    }());
+
     // Escape oculta la explicación visible (sin quitar el foco) o cierra el panel abierto y devuelve el foco a su ícono.
     document.addEventListener('keydown', function (e) {
         if (e.key !== 'Escape') { return; }

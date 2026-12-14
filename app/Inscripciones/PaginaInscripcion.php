@@ -19,7 +19,7 @@ use Illuminate\Support\Facades\DB;
  *
  * equipo: inscripcion_id, nombre (null en torneos individuales), individual, mi_rol, soy_capitan,
  *   reglamento_version, integrantes (lista de apodo y rol), puede_dar_de_baja, puede_salir.
- * formulario: clave_envio (UUID v4 nuevo en cada carga), cierre_texto (dd/mm/aaaa HH:mm (UTC)),
+ * formulario: clave_envio (UUID v4 nuevo en cada carga), cierre_texto (dd/mm/aaaa HH:mm (hora de Argentina)),
  *   cupo_libre (int o null sin cupo), es_equipo, titulares_por_equipo, amigos_requeridos,
  *   permite_suplente, amigos (lista de id y apodo; el id es el número de usuario del amigo), faltan_amigos,
  *   reglamento_version, reglamento_url.

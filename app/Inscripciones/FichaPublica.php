@@ -15,7 +15,7 @@ use Illuminate\Support\Facades\DB;
  *
  * Variable de la vista torneos.mostrar: inscripcionPublica con estado (abiertas, cupo_completo,
  * cerradas o no_habilitadas; se calcula en cada pedido, sin caché), con_sesion, mostrar_inscribirme,
- * mostrar_ver_inscripcion, mostrar_ingreso (bool), cierre_texto (dd/mm/aaaa HH:mm (UTC) o null), inscriptos (int), cupo (int o null),
+ * mostrar_ver_inscripcion, mostrar_ingreso (bool), cierre_texto (dd/mm/aaaa HH:mm (hora de Argentina) o null), inscriptos (int), cupo (int o null),
  * individual (bool; en la vista "participantes" en vez de "equipos"), lista (por inscripción activa, en orden
  * de creación: nombre, null si es individual, e integrantes con apodo y rol), lista_truncada (bool),
  * yo_inscripto (bool, solo con sesión) y url_inscripcion (/torneos/{slug}/inscripcion).

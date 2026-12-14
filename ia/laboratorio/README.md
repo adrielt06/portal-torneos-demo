@@ -2,6 +2,10 @@
 
 Esto es el laboratorio, no la demo. La demo usa Gemma 4 en Cloudflare; Llama nunca la reemplaza.
 
+Built with Llama
+
+Llama 3.2 is licensed under the Llama 3.2 Community License, Copyright © Meta Platforms, Inc. All Rights Reserved.
+
 ## Qué hace
 
 `php artisan ia:laboratorio {modelo=llama3.2:3b} {--grupo=practica}` le hace al modelo de Ollama las preguntas de `ia/evaluacion/<grupo>.json`. Usa el mismo pedido (`PedidoAsistente`: instrucciones, reglamento y pregunta) y el mismo validador (`ValidadorConsulta`) que la demo. Mide milisegundos, tokens de entrada y salida, tokens por segundo y tiempo de carga, y guarda `ia/laboratorio/resultados/<modelo>-<grupo>-<fecha>.json` con una fila por pregunta y un resumen.

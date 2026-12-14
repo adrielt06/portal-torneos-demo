@@ -49,7 +49,7 @@ final class PanelDeUso
 
     /**
      * @return array{
-     *   ahoraUtc: string, ahoraAr: string,
+     *   ahoraAr: string,
      *   topes: list<array{titulo: string, valor: int, tope: int, porcentaje: int, nivel: string}>,
      *   consultasHoy: int, neuronas: string, neuronasPorcentaje: int, tokensEntrada: string, tokensSalida: string,
      *   sinDato: int, latenciaMs: ?string, fallas: array<string, int>, alertas: list<array{nivel: string, texto: string}>
@@ -109,7 +109,6 @@ final class PanelDeUso
         $neuronas = $hoy->neuronas === null ? 0.0 : (float) $hoy->neuronas;
 
         return [
-            'ahoraUtc' => $v->ahora->format('Y-m-d H:i').' UTC',
             'ahoraAr' => $v->ahora->setTimezone('America/Argentina/Buenos_Aires')->format('Y-m-d H:i').' (hora de Argentina)',
             'topes' => $topes,
             'consultasHoy' => (int) $hoy->consultas,

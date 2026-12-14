@@ -23,6 +23,8 @@
                 <ul class="menu">
                     <li><a href="{{ route('inicio') }}" @if (request()->routeIs('inicio')) aria-current="page" @endif>Inicio</a></li>
                     <li><a href="{{ url('/torneos') }}" @if (request()->is('torneos', 'torneos/*')) aria-current="page" @endif>Torneos</a></li>
+                    <li><a href="{{ route('noticias') }}" @if (request()->routeIs('noticias')) aria-current="page" @endif>Noticias</a></li>
+                    <li><a href="{{ route('calendario') }}" @if (request()->routeIs('calendario')) aria-current="page" @endif>Calendario</a></li>
                     <li><a href="{{ route('reglas') }}" @if (request()->routeIs('reglas')) aria-current="page" @endif>Reglas de uso</a></li>
                     <li><a href="{{ route('estado') }}" @if (request()->routeIs('estado')) aria-current="page" @endif>Estado</a></li>
                     @php
@@ -41,6 +43,7 @@
                     @if ($verAdmin)
                         <li><a href="{{ route('admin.asistente') }}" @if (request()->routeIs('admin.asistente*')) aria-current="page" @endif><svg class="icono" width="18" height="18" aria-hidden="true"><use href="#i-panel"/></svg>Administración</a></li>
                         <li><a href="{{ url('/admin/torneos') }}" @if (request()->is('admin/torneos', 'admin/torneos/*')) aria-current="page" @endif>Administrar torneos</a></li>
+                        <li><a href="{{ route('admin.publicaciones.index') }}" @if (request()->is('admin/publicaciones', 'admin/publicaciones/*')) aria-current="page" @endif>Publicaciones</a></li>
                     @endif
                 </ul>
             </nav>

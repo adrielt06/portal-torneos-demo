@@ -34,10 +34,42 @@ class DatosYLogsTest extends CasoDeAmistades
         return array_map(fn (string $archivo) => require $archivo, $archivos);
     }
 
+    /** Migración 2026_12_14_000100: pasa los cierres de ejemplo de 00:00 UTC a 00:00 de Argentina (03:00Z). */
+    private function migracionDeHoraArgentina(): object
+    {
+        $encontrados = glob(base_path('database/migrations/2026_12_14_000100_*.php')) ?: [];
+        $this->assertNotEmpty($encontrados, 'No existe la migración 2026_12_14_000100_*.php.');
+        sort($encontrados);
+
+        return require $encontrados[0];
+    }
+
+    /** Las migraciones de ejemplo y, al final, la del cambio a hora de Argentina (estado final del sitio). */
     private function cargarEjemplos(): void
     {
         foreach ($this->migracionesDeEjemplo() as $migracion) {
             $migracion->up();
+        }
+        $this->migracionDeHoraArgentina()->up();
+    }
+
+    /** Cierres de ejemplo tal como estaban antes del cambio: 00:00 UTC. */
+    private const CIERRES_ANTERIORES = [
+        'copa-shooter-tactico-5v5' => '2027-02-28 00:00:00',
+        'liga-futbol-virtual-1v1' => '2027-04-11 00:00:00',
+        'torneo-cartas-digital' => '2027-05-09 00:00:00',
+        'duelo-dupla-2v2' => '2027-06-05 00:00:00',
+    ];
+
+    private function cierreDe(string $slug): string
+    {
+        return Carbon::parse(DB::table('torneos')->where('slug', $slug)->value('cierre_inscripcion'))->utc()->format('Y-m-d H:i:s');
+    }
+
+    private function dejarCierresComoAntes(): void
+    {
+        foreach (self::CIERRES_ANTERIORES as $slug => $cierre) {
+            DB::table('torneos')->where('slug', $slug)->update(['cierre_inscripcion' => Carbon::parse($cierre, 'UTC')]);
         }
     }
 
@@ -52,10 +84,11 @@ class DatosYLogsTest extends CasoDeAmistades
     private function valoresEsperados(): array
     {
         return [
-            'copa-shooter-tactico-5v5' => [5, true, 8, '2027-02-28 00:00:00'],
-            'liga-futbol-virtual-1v1' => [1, false, 16, '2027-04-11 00:00:00'],
-            'torneo-cartas-digital' => [1, false, null, '2027-05-09 00:00:00'],
-            'duelo-dupla-2v2' => [2, false, 1, '2027-06-05 00:00:00'],
+            // Cierres a las 00:00 de Argentina = 03:00Z.
+            'copa-shooter-tactico-5v5' => [5, true, 8, '2027-02-28 03:00:00'],
+            'liga-futbol-virtual-1v1' => [1, false, 16, '2027-04-11 03:00:00'],
+            'torneo-cartas-digital' => [1, false, null, '2027-05-09 03:00:00'],
+            'duelo-dupla-2v2' => [2, false, 1, '2027-06-05 03:00:00'],
         ];
     }
 
@@ -76,6 +109,52 @@ class DatosYLogsTest extends CasoDeAmistades
         $this->cargarEjemplos();
         $this->cargarEjemplos();
         $this->assertSame($antes, $this->volcadoDeTorneos(), 'Correr la carga dos veces más no cambia nada');
+        $this->assertSame(4, DB::table('torneos')->count());
+    }
+
+    public function test_hora_de_argentina_la_migracion_2026_12_14_pasa_los_cuatro_cierres_de_00_00_utc_a_03_00_utc_del_mismo_dia(): void
+    {
+        $this->cargarEjemplos();
+        $this->dejarCierresComoAntes();
+        $this->assertSame('2027-02-28 00:00:00', $this->cierreDe('copa-shooter-tactico-5v5'), 'Control: el estado de partida es 00:00Z');
+
+        $this->migracionDeHoraArgentina()->up();
+
+        foreach (self::CIERRES_ANTERIORES as $slug => $anterior) {
+            $this->assertSame(substr($anterior, 0, 10).' 03:00:00', $this->cierreDe($slug), "{$slug}: mismo día, 03:00Z");
+        }
+        $this->assertSame(4, DB::table('torneos')->count());
+    }
+
+    public function test_hora_de_argentina_la_migracion_no_toca_un_cierre_que_cambio_el_administrador(): void
+    {
+        $this->cargarEjemplos();
+        $this->dejarCierresComoAntes();
+        $cambiadoA = Carbon::parse('2027-09-09 12:00:00', 'UTC');
+        $tambien = Carbon::parse('2027-04-11 00:00:01', 'UTC');
+        DB::table('torneos')->where('slug', 'liga-futbol-virtual-1v1')->update(['cierre_inscripcion' => $cambiadoA]);
+        DB::table('torneos')->where('slug', 'duelo-dupla-2v2')->update(['cierre_inscripcion' => $tambien]);
+
+        $this->migracionDeHoraArgentina()->up();
+
+        $this->assertSame('2027-09-09 12:00:00', $this->cierreDe('liga-futbol-virtual-1v1'), 'Cierre cambiado: no se toca');
+        $this->assertSame('2027-04-11 00:00:01', $this->cierreDe('duelo-dupla-2v2'), 'Un segundo después de 00:00Z ya no es el valor original: no se toca');
+        $this->assertSame('2027-02-28 03:00:00', $this->cierreDe('copa-shooter-tactico-5v5'), 'Los no cambiados sí pasan a 03:00Z');
+        $this->assertSame('2027-05-09 03:00:00', $this->cierreDe('torneo-cartas-digital'));
+    }
+
+    public function test_hora_de_argentina_correr_la_migracion_dos_veces_no_vuelve_a_mover_los_cierres(): void
+    {
+        $this->cargarEjemplos();
+        $this->dejarCierresComoAntes();
+        $this->migracionDeHoraArgentina()->up();
+        $despuesDeLaPrimera = $this->volcadoDeTorneos();
+
+        $this->migracionDeHoraArgentina()->up();
+        $this->migracionDeHoraArgentina()->up();
+
+        $this->assertSame($despuesDeLaPrimera, $this->volcadoDeTorneos(), 'Correrla de nuevo no cambia nada');
+        $this->assertSame('2027-02-28 03:00:00', $this->cierreDe('copa-shooter-tactico-5v5'), 'No pasa a 06:00Z');
         $this->assertSame(4, DB::table('torneos')->count());
     }
 

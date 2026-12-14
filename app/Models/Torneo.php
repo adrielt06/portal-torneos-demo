@@ -10,8 +10,10 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Database\Eloquent\Relations\HasOne;
 
-// Torneo ficticio de videojuegos. Los datos de ejemplo se cargan con una migración de datos;
-// la aplicación no crea ni edita torneos.
+// Torneo ficticio de videojuegos. Los datos de ejemplo se cargan con una migración de datos y la
+// persona administradora crea y edita torneos desde el panel. Al crear, el código debe indicar
+// siempre el estado y publicado_en (ver booted): la base tiene valores por defecto solo para las
+// migraciones viejas y no deben usarse desde la aplicación.
 #[Fillable(['slug', 'nombre', 'disciplina', 'descripcion', 'fecha_inicio'])]
 class Torneo extends Model
 {
@@ -35,6 +37,25 @@ class Torneo extends Model
     protected $table = 'torneos';
 
     protected $dateFormat = 'Y-m-d H:i:sP';
+
+    /**
+     * Evita que el código se olvide de indicar el estado al crear un torneo. Solo controla la
+     * creación; las ediciones no pasan por acá. publicado_en puede ser nulo, pero la clave tiene
+     * que estar indicada.
+     */
+    protected static function booted(): void
+    {
+        static::creating(function (Torneo $torneo) {
+            $atributos = $torneo->getAttributes();
+
+            if (! array_key_exists('estado', $atributos) || ! in_array($atributos['estado'], self::ESTADOS, true)) {
+                throw new \LogicException('Al crear un torneo hay que indicar un estado válido (borrador, activo o cancelado).');
+            }
+            if (! array_key_exists('publicado_en', $atributos)) {
+                throw new \LogicException('Al crear un torneo hay que indicar publicado_en (nulo si es un borrador).');
+            }
+        });
+    }
 
     /**
      * Get the attributes that should be cast.

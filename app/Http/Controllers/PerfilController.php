@@ -11,6 +11,7 @@ use App\Models\User;
 use App\Perfil\BloqueoApodo;
 use App\Perfil\CambioDeApodo;
 use App\Perfil\Historial;
+use App\Support\HoraArgentina;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Http\Response;
@@ -112,9 +113,9 @@ class PerfilController extends Controller
         return view('perfil.index', [
             'apodo' => $cuenta->apodo,
             'correo' => $cuenta->correo,
-            'fechaAlta' => $cuenta->created_at?->copy()->utc()->format('d/m/Y'),
+            'fechaAlta' => $cuenta->created_at === null ? null : HoraArgentina::fecha($cuenta->created_at),
             'reglasVersion' => $cuenta->reglas_uso_version,
-            'reglasFecha' => $cuenta->reglas_uso_aceptadas_en?->copy()->utc()->format('d/m/Y'),
+            'reglasFecha' => $cuenta->reglas_uso_aceptadas_en === null ? null : HoraArgentina::fecha($cuenta->reglas_uso_aceptadas_en),
             'bloqueo' => BloqueoApodo::de($cuenta)?->paraPagina(),
             'historial' => Historial::para($yo),
             'error' => $error,

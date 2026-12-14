@@ -53,7 +53,7 @@
 
     <section class="panel-uso" aria-labelledby="titulo-alertas">
         <h2 id="titulo-alertas">Alertas</h2>
-        <p class="panel-nota">Calculado el {{ $panel['ahoraUtc'] }} ({{ $panel['ahoraAr'] }}). Recargá la página para actualizar.</p>
+        <p class="panel-nota">Calculado el {{ $panel['ahoraAr'] }}. Recargá la página para actualizar.</p>
         @if (count($panel['alertas']) === 0)
             <p role="status">Sin alertas.</p>
         @endif
@@ -79,10 +79,10 @@
 
     <section class="panel-uso" aria-labelledby="titulo-uso-hoy">
         <h2 id="titulo-uso-hoy">Uso de hoy</h2>
-        <p class="panel-nota">Desde las 21:00 de ayer (hora de Argentina). Se reinicia a las 21:00 (hora de Argentina).</p>
+        <p class="panel-nota">Desde las últimas 21:00 (hora de Argentina). Se reinicia a las 21:00 (hora de Argentina).</p>
         <div class="panel-caja">
             <table>
-                <caption class="panel-nota">Cifras de hoy (día UTC)</caption>
+                <caption class="panel-nota">Cifras de hoy (desde las últimas 21:00, hora de Argentina)</caption>
                 <thead><tr><th scope="col">Cifra</th><th scope="col">Valor</th></tr></thead>
                 <tbody>
                     <tr class="nivel-{{ $topeSitioDia['nivel'] }}"><th scope="row">Llamadas del sitio hoy</th><td>{{ $topeSitioDia['valor'] }} de {{ $topeSitioDia['tope'] }}, {{ $topeSitioDia['porcentaje'] }} %, {{ $nivelTexto[$topeSitioDia['nivel']] }}</td></tr>
@@ -100,7 +100,7 @@
 
     <section class="panel-uso" aria-labelledby="titulo-uso-mes">
         <h2 id="titulo-uso-mes">Uso del mes</h2>
-        <p class="panel-nota">Mes calendario UTC: empieza el día 1 a las 00:00 UTC.</p>
+        <p class="panel-nota">El mes del asistente empieza a las 21:00 (hora de Argentina) del último día del mes anterior.</p>
         <div class="panel-caja">
             <table>
                 <caption class="panel-nota">Cifras del mes</caption>
@@ -162,7 +162,7 @@
         <dl class="admin-datos">
             <div><dt>Fallas seguidas:</dt><dd>{{ $lectura->fallasSeguidas }}</dd></div>
             <div><dt>Última falla:</dt><dd>{{ $lectura->ultimaCategoriaError === null ? 'ninguna' : ($categorias[$lectura->ultimaCategoriaError] ?? $lectura->ultimaCategoriaError) }}</dd></div>
-            <div><dt>Último cambio:</dt><dd>{{ $lectura->cambiadoEn?->format('Y-m-d H:i:s') ?? 'sin cambios' }} (UTC)@if ($lectura->motivoCambio !== null), motivo: {{ $motivos[$lectura->motivoCambio] ?? $lectura->motivoCambio }}@endif</dd></div>
+            <div><dt>Último cambio:</dt><dd>{{ $cambiadoEnTexto ?? 'sin cambios' }}@if ($lectura->motivoCambio !== null), motivo: {{ $motivos[$lectura->motivoCambio] ?? $lectura->motivoCambio }}@endif</dd></div>
         </dl>
     </section>
 

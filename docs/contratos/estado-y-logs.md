@@ -14,9 +14,12 @@ Proyecto: Portal de Torneos — demo académica. Todos los datos de este documen
 | Páginas de error (403, 404, 409, 419, 422, 429, 500, 503) | HTML | No | No | No |
 | `/`, `/registro`, `/ingreso`, `/salida`, `/admin/prueba-ia` | HTML | Sí | Sí | Sí |
 | `GET /torneos`, `GET /torneos/{slug}`, `GET /torneos/{slug}/reglamento/{version}` *(aprobado el 2 de diciembre de 2026, `reglamentos-y-asistente.md`)* | HTML | Grupo web (se leen sin iniciar sesión) | Sí | Sí |
+| `GET /noticias`, `GET /calendario` *(aprobado el 14 de diciembre de 2026, `publicaciones.md`)* | HTML | Grupo web (se leen sin iniciar sesión) | Sí | Sí |
+| `GET` y `POST /admin/publicaciones...` *(aprobado el 14 de diciembre de 2026, `publicaciones.md`)* | HTML (formularios, no JSON) | Sí, rol `administrador` | Sí | Sí |
 | `GET` y `POST /asistente/consentimiento` *(aprobado el 2 de diciembre de 2026)* | HTML | Sí | Sí | Sí |
 | `POST /asistente/consultas` *(aprobado el 2 de diciembre de 2026)* | JSON | Sí | Sí | Sí |
 | `GET /perfil`, `POST /perfil/apodo` *(aprobado el 10 de diciembre de 2026, `perfil-e-historial.md`)* | HTML (formulario, no JSON) | Sí | Sí | Sí |
+| `GET` y `POST /admin/torneos...` *(panel del administrador, `panel-administrador.md`, sección 3: R-PA-01 a R-PA-12)* | HTML (formularios, no JSON) | Sí, rol `administrador` | Sí | Sí |
 | `GET /admin/asistente`, `POST /admin/asistente/apagar`, `POST /admin/asistente/encender` *(aprobado el 3 de diciembre de 2026, `asistente-proteccion.md`, 3.5)* | HTML (formularios, no JSON) | Sí, rol `administrador` | Sí | Sí |
 
 Ninguna de estas rutas llama a la IA, salvo `POST /asistente/consultas` *(aprobado el 2 de diciembre de 2026, `reglamentos-y-asistente.md`)* y la prueba temporal de `/admin/prueba-ia` (ver `prueba-ia.md`), que queda apagada de forma permanente. Las rutas sin sesión quedan **fuera del grupo web**: sin middleware de sesión, cookies cifradas, CSRF ni limitador de velocidad (ese limitador usa la caché, que está en PostgreSQL).
@@ -34,7 +37,7 @@ Ruta JSON de esta versión (aparece en `docs/openapi.yaml`). La otra es `POST /a
 
 Página pública en HTML, no incluida en `openapi.yaml` (no hay versión JSON).
 
-Muestra: nombre del sitio; "Sitio: En línea"; "Base de datos: Disponible" o "No disponible"; hora UTC de la revisión. **No muestra** nombre ni dirección de la base, usuario, versiones de software, mensajes de error, cantidad de cuentas, commit ni variables.
+Muestra: nombre del sitio; "Sitio: En línea"; "Base de datos: Disponible" o "No disponible"; hora de la revisión en hora de Argentina, con el formato `dd/mm/aaaa HH:mm:ss (hora de Argentina)` (cambio del 14/12/2026; los logs siguen en UTC). **No muestra** nombre ni dirección de la base, usuario, versiones de software, mensajes de error, cantidad de cuentas, commit ni variables.
 
 Reglas:
 
@@ -98,6 +101,7 @@ En local y en CI (`APP_ENV` distinto de `production`), se puede usar `http`, con
 | `sesion.registro`, `sesion.ingreso`, `sesion.salida` | `resultado`, `motivo`, `usuario` (número, solo con éxito) | Ver `sesion.md` |
 | `estado.consulta` | `base` (`ok` o `falla`), `ms`, `reutilizado` | Al abrir `/estado` |
 | `perfil.apodo` *(aprobado el 10 de diciembre de 2026, `perfil-e-historial.md`)* | `resultado` (`ok`, `rechazado`, `bloqueado`, `fallido`), `motivo` (`sin_cambios`, `apodo_invalido`, `apodo_tomado`, `apodo_bloqueado`, `apodo_espera`, `limite_usuario`), `usuario` (número propio). Sin apodos ni correos | Cada `POST /perfil/apodo` que llega al límite por hora. Las rutas `GET /perfil` y `POST /perfil/apodo` exigen sesión; ver la página no genera evento propio |
+| `admin.publicacion` *(aprobado el 14 de diciembre de 2026, `publicaciones.md`, sección 11)* | `accion` (`crear`, `editar`, `ocultar`, `mostrar`), `resultado` (`ok`, `rechazado`, `fallido`), `motivo` (código: el `data-error`, `repetida` o `sin_cambios`), `usuario` (número del administrador), `tipo` (`noticia`, `evento` o `aviso`). Sin título, texto, fecha, torneo, clave de envío ni número de la publicación | Cada POST de `/admin/publicaciones...` que llega al límite por hora. No emiten los 419, los 302 sin sesión ni los 403; los GET no generan evento |
 | `error.excepcion` | `clase`, `archivo` (solo el nombre), `linea` | Excepción no controlada |
 | `ia.prueba`, `ia.prueba_rechazada` | Ver `prueba-ia.md` | Prueba temporal (apagada de forma permanente) |
 | `asistente.consulta` *(aprobado el 2 de diciembre de 2026)* | Ver `reglamentos-y-asistente.md`, sección 11.3: `modo`, `por_admin`, `estado`, `resultado`, `http`, `ms`, tokens, `neuronas`, contadores, sin texto de la pregunta ni de la respuesta | Al terminar la llamada a Cloudflare del asistente |
@@ -107,6 +111,7 @@ En local y en CI (`APP_ENV` distinto de `production`), se puede usar `http`, con
 | `asistente.encendido` *(aprobado el 3 de diciembre de 2026)* | `motivo` (`manual`) | Al reencender desde el interruptor |
 | `asistente.interruptor` *(aprobado el 3 de diciembre de 2026)* | `accion` (`apagar` o `encender`), `cambio` (booleano: `false` si ya estaba así) | Cada POST aceptado de `/admin/asistente/apagar` o `/encender`. **Sin usuario** |
 | `asistente.consentimiento` *(aprobado el 2 de diciembre de 2026)* | `resultado`, `version`; sin usuario | Al enviar el formulario de consentimiento |
+| `admin.torneo` *(panel del administrador, `panel-administrador.md`, sección 9; no se repiten acá los valores)* | `accion`, `resultado` (`ok`, `rechazado`, `fallido`), `motivo` (código de error, nunca texto escrito por la persona), `usuario` (número del administrador), `torneo` (el `slug`) | Cada POST de `/admin/torneos...` que llega al límite. Nunca lleva nombre, descripción ni reglamento del torneo, motivos de cancelación o descalificación, apodos ni nombres de equipo |
 
 Ejemplo:
 
@@ -199,7 +204,7 @@ Regla: la aplicación debe confiar solo en los intermediarios que correspondan y
 1. `GET /salud` devuelve 200, `application/json` y `{"estado":"ok"}`, sin `Set-Cookie`.
 2. Con la base inalcanzable, `/salud` sigue devolviendo 200.
 3. Durante `GET /salud` hay cero consultas a la base y no se crea ninguna fila de sesión ni de caché. No escribe líneas de log.
-4. `GET /estado` con la base disponible devuelve 200 con "Disponible" y la hora UTC, sin `Set-Cookie`.
+4. `GET /estado` con la base disponible devuelve 200 con "Disponible" y la hora con el formato `dd/mm/aaaa HH:mm:ss (hora de Argentina)`, sin `Set-Cookie`.
 5. Con la base inalcanzable, `GET /estado` devuelve 503 con `Retry-After: 30`, "No disponible" y sin texto de excepción, dirección ni nombre de base.
 6. Dos aperturas de `/estado` en 15 s hacen una sola consulta. `/estado` no contiene versiones, rutas internas, variables ni números de cuentas.
 7. Ningún pedido a `/salud`, `/estado` ni `/reglas-de-uso` llama al cliente de IA (el simulado registra cero llamadas).

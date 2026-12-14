@@ -87,11 +87,11 @@ Todos los textos se recortan y los espacios internos repetidos se reducen a uno.
 | `nombre` | sí | 3 a 80 caracteres: letras Unicode, números, espacios y `_ . - : ( )` |
 | `disciplina` | sí | 3 a 60 caracteres, mismo conjunto |
 | `descripcion` | sí | 10 a 300 caracteres, texto libre sin caracteres de control. Se guarda tal cual y se escapa al mostrar (no se rechaza `<` ni `>`) |
-| `fecha_inicio` | sí | `AAAA-MM-DD`, fecha real. Debe ser **posterior a hoy (UTC)** y no más de 730 días adelante. En la edición, ver `RN-PA-05` |
+| `fecha_inicio` | sí | `AAAA-MM-DD`, fecha real. Debe ser **posterior a hoy (día de Argentina)** y no más de 730 días adelante. En la edición, ver `RN-PA-05` |
 | `titulares_por_equipo` | sí | Entero de 1 a 10 (1 = individual) |
 | `permite_suplente` | no | `1` o ausente. Con `titulares_por_equipo` = 1 solo vale ausente |
 | `cupo_equipos` | no | Vacío (sin cupo) o entero de 1 a 256 |
-| `cierre_inscripcion` | no | Vacío (inscripciones no habilitadas) o `AAAA-MM-DDTHH:MM`, **en UTC** (la pantalla lo dice). No puede ser posterior a `fecha_inicio` 00:00 UTC. En la creación debe ser futuro |
+| `cierre_inscripcion` | no | Vacío (inscripciones no habilitadas) o `AAAA-MM-DDTHH:MM`, **en hora de Argentina** (la pantalla lo dice con "(hora de Argentina)"; se guarda en `timestamptz`). No puede ser posterior a `fecha_inicio` 00:00 de Argentina. En la creación debe ser futuro |
 | `clave_envio` | solo al crear | UUID v4 (idempotencia, sección 7) |
 
 El `slug` lo genera el servidor al crear (minúsculas, sin tildes, guiones; hasta 60 caracteres; ver `RN-PA-02`) y **no se edita**. Los límites son los de las restricciones de la tabla `torneos` (`amistades-e-inscripcion.md`, 5.1).
@@ -157,13 +157,13 @@ Mientras está en `borrador` el torneo **no existe para el público**: no aparec
 Los cuatro torneos de ejemplo se pueden editar, cargarles una versión nueva de reglamento y cancelar como cualquier otro. Nada los marca como especiales.
 
 ### RN-PA-05 Editar
-Se aplica a un torneo `borrador`, o `activo` y no comenzado (ahora < `fecha_inicio` 00:00 UTC). El `slug` no cambia. Dentro de la transacción, con el torneo bloqueado:
+Se aplica a un torneo `borrador`, o `activo` y no comenzado (ahora < `fecha_inicio` 00:00 de Argentina). El `slug` no cambia. Dentro de la transacción, con el torneo bloqueado:
 
 1. **Torneo cancelado** → `torneo_cancelado`. **Torneo `activo` comenzado** → `torneo_comenzado`. Nada se edita en ninguno de los dos casos. (Un `borrador` no se considera "comenzado": se puede corregir su fecha; la nueva `fecha_inicio` debe cumplir la regla de 4.1.)
 2. **Estructura** (`titulares_por_equipo` y `permite_suplente`): solo se pueden cambiar si el torneo **no tiene ninguna fila de inscripción** (en cualquier estado, incluidas bajas y descalificadas). Si ya tiene y el valor enviado difiere del guardado: `estructura_bloqueada`. Si es igual, no hay error. Un borrador nunca tiene filas.
 3. **Cupo** (`cupo_equipos`): si el nuevo valor es menor que la cantidad de equipos que **ocupan lugar** (activas, más las descalificadas que no liberaron el lugar, `RN-PA-07`): `cupo_menor_a_inscriptos` (con el número). **Editar el cupo nunca da de baja ni quita a nadie.** Subir el cupo o vaciarlo reabre los lugares (si el plazo está abierto, la ficha vuelve sola de "Cupo completo" a "Inscripciones abiertas"; el estado se calcula en cada pedido). Bajarlo hasta igualar los lugares ocupados es válido y deja el cupo completo.
 4. **Cierre** (`cierre_inscripcion`): puede quedar en el pasado (es la forma de cerrar las inscripciones ahora) y puede vaciarse (inscripciones no habilitadas; las inscripciones existentes no se tocan). No puede ser posterior al inicio (`cierre_posterior_al_inicio`).
-5. **Fecha de inicio:** debe seguir siendo posterior a hoy (UTC) y no más de 730 días adelante; si el cierre guardado quedaría posterior al nuevo inicio: `cierre_posterior_al_inicio`.
+5. **Fecha de inicio:** debe seguir siendo posterior a hoy (día de Argentina) y no más de 730 días adelante; si el cierre guardado quedaría posterior al nuevo inicio: `cierre_posterior_al_inicio`.
 6. Si ningún valor cambió: no se escribe nada y se avisa "No hay cambios para guardar." (302, sin error).
 7. Las inscripciones existentes **no se modifican** en ningún caso: ni su estado, ni sus integrantes, ni el reglamento aceptado.
 
@@ -234,7 +234,7 @@ Aplica a R-PA-10 (vista previa) y R-PA-11 (guardar). Las reglas de cada reglamen
 No escribe nada, no abre transacción de escritura y no se guarda el texto pegado.
 
 **Guardar (R-PA-11).** Con el torneo bloqueado:
-1. Torneo cancelado → `torneo_cancelado`. Si ya se alcanzó la fecha de inicio (ahora ≥ `fecha_inicio` 00:00 UTC), sea `activo` o `borrador` → `torneo_comenzado` (D-115, ampliación: el reglamento no se cambia una vez alcanzada la fecha de inicio; un borrador con fecha vencida primero corrige la fecha en "Editar"). La vista previa sigue disponible.
+1. Torneo cancelado → `torneo_cancelado`. Si ya se alcanzó la fecha de inicio (ahora ≥ `fecha_inicio` 00:00 de Argentina), sea `activo` o `borrador` → `torneo_comenzado` (D-115, ampliación: el reglamento no se cambia una vez alcanzada la fecha de inicio; un borrador con fecha vencida primero corrige la fecha en "Editar"). La vista previa sigue disponible.
 2. Se repite el análisis. Con algún error: **422** con la misma página de vista previa (`data-error="reglamento_invalido"`); no se guarda nada.
 3. Si el contenido (números, títulos y textos canónicos) es **igual** al del reglamento vigente: no se escribe nada, "No hay cambios para guardar." (302, sin error). Esto cubre el doble clic.
 4. Si `version_base` ≠ versión vigente guardada (0 si no hay): 409 `reglamento_desactualizado`.
@@ -307,7 +307,7 @@ Todos los mensajes llevan un `data-error` con el código indicado, como en `amis
 | `titulares_por_equipo` fuera de 1 a 10 | 302 | `titulares_invalido` | "El equipo debe tener entre 1 y 10 titulares." |
 | Suplente con equipo de 1 titular | 302 | `suplente_no_permitido` | "Un torneo individual no admite suplente." |
 | `cupo_equipos` fuera de 1 a 256 | 302 | `cupo_invalido` | "El cupo debe ser un número entre 1 y 256, o dejarlo vacío." |
-| `cierre_inscripcion` inválido o (al crear) en el pasado | 302 | `cierre_invalido` | "El cierre de inscripciones tiene que ser una fecha y hora futuras (en UTC), o quedar vacío." |
+| `cierre_inscripcion` inválido o (al crear) en el pasado | 302 | `cierre_invalido` | "El cierre de inscripciones tiene que ser una fecha y hora futuras (hora de Argentina), o quedar vacío." |
 | Cierre posterior al inicio | 302 | `cierre_posterior_al_inicio` | "El cierre de inscripciones no puede ser posterior al inicio del torneo." |
 | Ya existe ese `slug` | 409 | `slug_repetido` | "Ya hay un torneo con un nombre muy parecido. Elegí otro nombre." |
 | 30 torneos en total | 409 | `tope_torneos` | "La demo ya tiene el máximo de 30 torneos. No se pueden crear más." |
@@ -361,7 +361,7 @@ Orden de los errores 302: `motivo_invalido`, `motivo_con_datos_personales`, `con
 | Ruta | 200 muestra |
 |---|---|
 | R-PA-01 | Tabla de **todos** los torneos, por fecha de inicio (la más nueva primero): nombre, disciplina, fecha de inicio, estado (`Borrador`, `Activo`, `Comenzado`, `Cancelado`), equipos que ocupan lugar / cupo (o "sin cupo"), `Reglamento: sí (versión N) / no`. Acciones: Editar (borrador o activo no comenzado), Reglamento, **Publicar torneo** (solo borrador; deshabilitado con explicación si no hay reglamento), Inscriptos, Cancelar (formulario con motivo y casilla de confirmación; solo si no está cancelado) y botón "Crear torneo". Sin paginación: máximo 30 filas |
-| R-PA-02 | Formulario con `clave_envio` nuevo (UUID v4 por carga), aviso "Usá nombres inventados" y las horas indicadas como UTC |
+| R-PA-02 | Formulario con `clave_envio` nuevo (UUID v4 por carga), aviso "Usá nombres inventados" y las horas indicadas como "(hora de Argentina)" |
 | R-PA-04 | Formulario con los valores actuales. Si el torneo está cancelado o `activo` comenzado: solo lectura con el motivo y sin botón de guardar (si está cancelado, muestra el motivo de la cancelación). Si hay inscripciones, los campos de estructura se muestran bloqueados con la explicación |
 | R-PA-06 | Ver sección 8 |
 | R-PA-09 | Cuadro de texto (con el reglamento de la versión vigente reconstruido en el formato de 4.3.1, o vacío), la versión vigente y `version_base` en un campo oculto, la guía de sintaxis con el ejemplo, el aviso "Usá un reglamento inventado: no pegues el de una organización real", los límites (25 artículos, 2.500 palabras) y los botones "Vista previa", "Guardar reglamento" (deshabilitado hasta tener una vista previa sin errores) y "Publicar torneo" (si es borrador con reglamento). Si el torneo está cancelado o ya alcanzó la fecha de inicio: solo lectura (la vista previa sigue disponible) |
@@ -420,7 +420,7 @@ El segundo pedido de un doble clic espera el bloqueo del torneo y ve el resultad
 
 Lista de inscripciones del torneo, de la más antigua a la más nueva (`creada_en`, `id`), hasta **300**; si hay más, se indica "Se muestran los primeros 300" (sin paginación).
 
-**Se muestra** por equipo: nombre del equipo (o "Individual"), estado (`Activa` o `Descalificada`), fecha y hora de la inscripción (`dd/mm/aaaa HH:mm (UTC)`), versión del reglamento aceptado (y si no es la vigente, "vigente: M"), y la lista de integrantes con **apodo y rol** (capitán, titular, suplente). En una inscripción descalificada, además: fecha de la descalificación, **apodo de la cuenta administradora** que descalificó (otro administrador sí lo ve), el motivo (escapado) y si el lugar quedó libre u ocupado. Encabezado: equipos que ocupan lugar / cupo, cantidad de descalificados y cantidad de equipos que se dieron de baja (solo el número; los equipos dados de baja **no se listan**, porque ya no tienen integrantes). Si el torneo está cancelado, el encabezado muestra la fecha, el apodo de la cuenta administradora y el motivo de la cancelación. La fila de una inscripción activa lleva el formulario de descalificar (si el torneo no está cancelado), con `motivo`, `confirmar` y el número de inscripción como parte de la ruta.
+**Se muestra** por equipo: nombre del equipo (o "Individual"), estado (`Activa` o `Descalificada`), fecha y hora de la inscripción (`dd/mm/aaaa HH:mm (hora de Argentina)`), versión del reglamento aceptado (y si no es la vigente, "vigente: M"), y la lista de integrantes con **apodo y rol** (capitán, titular, suplente). En una inscripción descalificada, además: fecha de la descalificación, **apodo de la cuenta administradora** que descalificó (otro administrador sí lo ve), el motivo (escapado) y si el lugar quedó libre u ocupado. Encabezado: equipos que ocupan lugar / cupo, cantidad de descalificados y cantidad de equipos que se dieron de baja (solo el número; los equipos dados de baja **no se listan**, porque ya no tienen integrantes). Si el torneo está cancelado, el encabezado muestra la fecha, el apodo de la cuenta administradora y el motivo de la cancelación. La fila de una inscripción activa lleva el formulario de descalificar (si el torneo no está cancelado), con `motivo`, `confirmar` y el número de inscripción como parte de la ruta.
 
 **No se muestra ni se envía al navegador (D-118):** **ningún correo**, fecha de nacimiento, edad, contraseña, código de amigo, número de usuario de las personas inscriptas, amistades, bloqueos, contador del asistente, IP. El administrador ve **solo apodos**. El apodo se escapa al mostrarlo. El único número de usuario que sale del servidor es el de la inscripción, como parte de la ruta del formulario de descalificar.
 
@@ -483,7 +483,7 @@ Contador atómico de ventana fija en la caché de Laravel sobre PostgreSQL (el m
 | `reglamento_lecturas` (**tabla nueva**, D-120) | `usuario_id bigint` (clave foránea a `users`, `ON DELETE CASCADE`) y `reglamento_id bigint` (clave foránea a `reglamentos`), no nulos, **clave primaria `(usuario_id, reglamento_id)`**. Sin más columnas. Se inserta con `ON CONFLICT DO NOTHING` |
 | `reglamentos` | Sin columnas nuevas. **Revisar** que no haya ninguna regla o disparador que impida pasar `vigente` de verdadero a falso en una versión ya publicada (es lo único que se modifica) |
 
-**Límite conocido (aceptado por la conversación principal, no por la persona responsable; 11/12):** en la base, `torneos.estado` tiene `DEFAULT 'activo'` y `publicado_en` tiene `DEFAULT CURRENT_TIMESTAMP`, para no romper las migraciones de datos viejas. Una inserción que no indique esos campos crearía un torneo `activo` y publicado. **El panel siempre los indica explícitos** (`borrador` y `publicado_en` nulo al crear). Esto reemplaza lo que decía el contrato de que el valor por defecto no se usaba.
+**Validación en el modelo (pedida por la persona responsable el 14/12; reemplaza el límite conocido del 11/12):** en la base, `torneos.estado` tiene `DEFAULT 'activo'` y `publicado_en` tiene `DEFAULT CURRENT_TIMESTAMP`. Se conservan por compatibilidad con las migraciones de datos viejas. El modelo `Torneo` rechaza con una excepción, antes de escribir, toda creación que no indique de forma explícita `estado` (uno de `borrador`, `activo` o `cancelado`) y `publicado_en` (admite nulo). Una inserción directa por SQL o `DB::table` no pasa por esa validación; la aplicación no la usa para crear torneos fuera de las migraciones. **El panel siempre indica ambos campos** (`borrador` y `publicado_en` nulo al crear).
 
 Las filas existentes quedan intactas. Cambiar un `CHECK` o un índice implica quitarlo y volver a crearlo: es la única operación no puramente aditiva y hay que probarla con datos.
 
@@ -538,7 +538,7 @@ Recomendaciones originales (histórico, ya reemplazadas por las resoluciones de 
 | DN-5 | ¿Filtro de datos personales en el reglamento? | Sí (confirmado) |
 | DN-6 | ¿La variable apaga el filtro del reglamento? | No (confirmado) |
 
-Supuestos propios (no decididos por la persona responsable; **no son dudas abiertas**): **S1** cancelar, descalificar y publicar son irreversibles; **S2** sin control de edición simultánea salvo el del reglamento (gana la última); **S3** las horas del formulario son UTC, como las del resto del sitio; **S4** el límite de 60 acciones por hora y el tope de 30 torneos son valores propuestos, sin medición; **S5** el rechazo de `<` y `>` en el reglamento (por "texto plano, sin HTML", `reglamentos-y-asistente.md` 2.1) y el largo del motivo (10 a 300) son valores propuestos; **S6** el aviso de reglamento actualizado se muestra solo a participantes de una inscripción `activa` y se registra al abrir la página pública del reglamento vigente (`RN-PA-12`).
+Supuestos propios (no decididos por la persona responsable; **no son dudas abiertas**): **S1** cancelar, descalificar y publicar son irreversibles; **S2** sin control de edición simultánea salvo el del reglamento (gana la última); **S3** (reemplazado el 14/12/2026 por decisión de la persona responsable) las horas del formulario y las que muestra el sitio son de Argentina, con la leyenda "(hora de Argentina)"; se guardan en `timestamptz` y los logs siguen en UTC; **S4** el límite de 60 acciones por hora y el tope de 30 torneos son valores propuestos, sin medición; **S5** el rechazo de `<` y `>` en el reglamento (por "texto plano, sin HTML", `reglamentos-y-asistente.md` 2.1) y el largo del motivo (10 a 300) son valores propuestos; **S6** el aviso de reglamento actualizado se muestra solo a participantes de una inscripción `activa` y se registra al abrir la página pública del reglamento vigente (`RN-PA-12`).
 
 ### 12.2 Qué recortar si no entra en 2,3 jornadas
 
@@ -613,7 +613,7 @@ Usar cuentas de prueba (`admin-demo@ejemplo.test` y un jugador) y los torneos de
 15. `fecha_inicio` = hoy, ayer, `2027-02-30`, `abc` o a más de 730 días: `fecha_invalida`; mañana: correcto.
 16. `titulares_por_equipo` 0, 11, `x`: `titulares_invalido`. 1 con `permite_suplente=1`: `suplente_no_permitido`.
 17. `cupo_equipos` 0, 257, `x`: `cupo_invalido`; vacío, 1 y 256: correcto.
-18. `cierre_inscripcion` en el pasado o con formato `10/09/2027`: `cierre_invalido`; posterior al inicio 00:00 UTC: `cierre_posterior_al_inicio`; vacío: correcto (inscripciones no habilitadas).
+18. `cierre_inscripcion` en el pasado o con formato `10/09/2027`: `cierre_invalido`; posterior al inicio 00:00 de Argentina: `cierre_posterior_al_inicio`; vacío: correcto (inscripciones no habilitadas).
 19. Con 30 torneos que cuentan en la base (borradores, publicados y publicados cancelados), crear da 409 `tope_torneos`; 2 creaciones simultáneas con 29 torneos dejan exactamente 30. Los borradores cancelados no cuentan (caso 99).
 20. `slug`, `estado`, `publicado_en`, `cancelado_en`, `cancelado_por` y `creado_en` enviados en el pedido se ignoran.
 21. Más de 60 POST en una hora (sin contar vistas previas) desde la misma cuenta administrador dan 429 con `Retry-After` en el 61; la vista previa tiene su propio tope de 120.
@@ -648,7 +648,7 @@ Usar cuentas de prueba (`admin-demo@ejemplo.test` y un jugador) y los torneos de
 46. Guardar un texto distinto: versión 2 `vigente`, la 1 con `vigente = false`, **los artículos de la 1 intactos**; nunca hay dos vigentes.
 47. Guardar con un `version_base` viejo: 409 `reglamento_desactualizado`; sin cambios. Con 20 versiones: 409 `tope_versiones`.
 48. Con inscriptos: sus inscripciones conservan la versión aceptada y no se piden de nuevo (no hay casilla ni bloqueo); ven el aviso de `RN-PA-12` (casos 86 a 90). Una inscripción nueva con el formulario de la versión 1: 409 `reglamento_cambiado`. Las consultas viejas al asistente siguen citando la versión 1; las nuevas, la 2.
-49. Guardar el reglamento de un torneo cancelado: 409 `torneo_cancelado`. Con el reloj en la fecha de inicio 00:00 UTC o después (torneo `activo` **o borrador**): 409 `torneo_comenzado`; un segundo antes, correcto. La vista previa sigue dando 200 después de la fecha de inicio.
+49. Guardar el reglamento de un torneo cancelado: 409 `torneo_cancelado`. Con el reloj en la fecha de inicio 00:00 de Argentina o después (torneo `activo` **o borrador**): 409 `torneo_comenzado`; un segundo antes, correcto. La vista previa sigue dando 200 después de la fecha de inicio.
 50. Los logs de la vista previa y del guardado no contienen el texto del reglamento, títulos ni fragmentos (se prueba con un texto marcador).
 
 ### Publicar
@@ -714,7 +714,8 @@ Usar cuentas de prueba (`admin-demo@ejemplo.test` y un jugador) y los torneos de
 97. Las palabras cuentan solo los primeros 25 artículos: con 25 artículos de 2.400 palabras en total y artículos sobrantes que sumarían más de 2.500, no hay `demasiadas_palabras`; con los primeros 25 en 2.501, sí.
 98. Un texto con 2.500 líneas `Artículo N:` (menos de 40.000 caracteres) se analiza en un tiempo comparable al de uno con 30 (no crece con el total); el resultado es `demasiados_articulos` con 2.500 como total real. Con 5.000 líneas se supera el tope de 40.000 caracteres: `reglamento_muy_largo`, sin analizar *(cambiado el 12/12)*.
 99. Con 29 torneos que cuentan y 5 borradores cancelados en la base: crear da 302 (el tope no los cuenta); con 30 que cuentan, 409 `tope_torneos`. Un torneo publicado y luego cancelado **sí** cuenta (con 30 que cuentan, entre ellos uno publicado cancelado, crear da 409).
-100. Un borrador sin reglamento, con `estado` y `publicado_en` indicados explícitos, queda `borrador` y `publicado_en` nulo; una inserción de prueba que no los indique (limitación conocida de 11.1) crearía un torneo `activo` y publicado: el panel nunca la hace (se comprueba creando por el panel y mirando la fila).
+100. Un borrador sin reglamento, con `estado` y `publicado_en` indicados explícitos, queda `borrador` y `publicado_en` nulo; una inserción directa por SQL o `DB::table` que no los indique (fuera de la validación del modelo, 11.1) crearía un torneo `activo` y publicado: el panel nunca la hace (se comprueba creando por el panel y mirando la fila).
+101. Una creación con el modelo `Torneo` que no indique `estado` (o indique uno fuera de `borrador`, `activo` y `cancelado`), o que no indique la clave `publicado_en` (aunque sea nula), da una excepción antes de escribir: no se crea ninguna fila. Con `estado` válido y `publicado_en` presente (nulo o con fecha), la creación sigue normal.
 
 ### En el sitio publicado (manual, a cargo de la persona responsable y de la conversación principal)
 85. Con las cuentas de prueba: crear un torneo, pegar un reglamento ficticio, ver la vista previa, guardar, publicarlo, editarlo, cambiar el reglamento, cancelarlo con motivo y descalificar un equipo de `duelo-dupla-2v2` con el jugador de prueba, mirando el resultado desde la cuenta del jugador. Usar solo datos ficticios.

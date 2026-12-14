@@ -21,7 +21,7 @@
         </div>
         <div>
             <dt>Hora de la revisión:</dt>
-            <dd>{{ $hora_utc }} UTC</dd>
+            <dd>{{ $hora_argentina }} (hora de Argentina)</dd>
         </div>
     </dl>
 

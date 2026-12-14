@@ -622,7 +622,7 @@ class InscripcionTest extends CasoDeAmistades
         $respuesta->assertOk();
         $html = (string) $respuesta->getContent();
         $texto = $this->textoVisible($html);
-        $this->assertStringContainsString('Inscripciones abiertas hasta 08/12/2026 12:00 (UTC)', $texto);
+        $this->assertStringContainsString('Inscripciones abiertas hasta 08/12/2026 09:00 (hora de Argentina)', $texto); // cierra a las 12:00Z
         $this->assertStringContainsString('1 de 8 equipos inscriptos', $texto, 'Las dadas de baja no cuentan');
         $this->assertStringContainsString('Capitana Publica', $texto);
         $this->assertStringContainsString('Amigo Publico', $texto);

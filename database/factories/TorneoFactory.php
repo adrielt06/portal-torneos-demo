@@ -23,7 +23,8 @@ class TorneoFactory extends Factory
             'disciplina' => 'Videojuego genérico',
             'descripcion' => 'Torneo ficticio creado solo para las pruebas automáticas.',
             'fecha_inicio' => '2027-06-01',
-            // Sin valor por defecto en la base: se indican siempre. Por defecto, torneo ya publicado.
+            // El modelo exige indicar ambos al crear (no depende del valor por defecto de la base).
+            // Por defecto, torneo ya publicado.
             'estado' => Torneo::ESTADO_ACTIVO,
             'publicado_en' => now(),
         ];

@@ -4,6 +4,7 @@ namespace App\Http\Controllers;
 
 use App\Estado\ConectorSinReintento;
 use App\Logging\Registro;
+use App\Support\HoraArgentina;
 use Illuminate\Http\Response;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\ConfigurationUrlParser;
@@ -44,7 +45,7 @@ class EstadoController extends Controller
             $html = view('estado', [
                 'nombre' => config('app.name'),
                 'base_disponible' => $revision['base'],
-                'hora_utc' => gmdate('Y-m-d H:i:s', $revision['ts']),
+                'hora_argentina' => HoraArgentina::conSegundos($revision['ts']),
             ])->render();
         } catch (Throwable) {
             return new Response('Estado no disponible.', $estado, $cabeceras + ['Content-Type' => 'text/plain; charset=UTF-8']);

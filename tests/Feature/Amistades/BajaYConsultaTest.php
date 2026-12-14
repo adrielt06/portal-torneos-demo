@@ -97,7 +97,7 @@ class BajaYConsultaTest extends CasoDeAmistades
         $this->assertSame($antes, $this->fotoDeLasTablas());
     }
 
-    public function test_criterio_56_con_fecha_inicio_alcanzada_la_baja_da_torneo_comenzado_y_el_limite_es_a_las_00_00_utc(): void
+    public function test_criterio_56_con_fecha_inicio_alcanzada_la_baja_da_torneo_comenzado_y_el_limite_es_a_las_00_00_de_argentina(): void
     {
         $torneo = $this->torneo(['titulares' => 1, 'cupo' => 4, 'inicio' => '2026-12-08', 'cierre' => Carbon::parse('2026-12-01 00:00:00', 'UTC')]);
         $primera = $this->usuario();
@@ -105,11 +105,12 @@ class BajaYConsultaTest extends CasoDeAmistades
         $antes = $this->equipoDirecto($torneo, $primera);
         $despues = $this->equipoDirecto($torneo, $segunda);
 
-        $this->travelTo(Carbon::parse('2026-12-07 23:59:59', 'UTC'));
+        // Inicio: 08/12/2026 00:00 de Argentina = 03:00Z.
+        $this->travelTo(Carbon::parse('2026-12-08 02:59:59', 'UTC'));
         $this->como($primera);
         $this->assertExito($this->accion("/inscripciones/{$antes}/baja", ['confirmar' => '1']), '/mis-inscripciones', Mensajes::BAJA_OK);
 
-        $this->travelTo(Carbon::parse('2026-12-08 00:00:00', 'UTC'));
+        $this->travelTo(Carbon::parse('2026-12-08 03:00:00', 'UTC'));
         $this->como($segunda);
         $respuesta = $this->accion("/inscripciones/{$despues}/baja", ['confirmar' => '1']);
 

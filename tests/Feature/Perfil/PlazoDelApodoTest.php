@@ -2,11 +2,12 @@
 
 namespace Tests\Feature\Perfil;
 
+use Illuminate\Support\Facades\DB;
 use Tests\Feature\Amistades\Mensajes;
 
 /**
  * Criterios 28 a 38 de perfil-e-historial.md: bloqueo del apodo según el plazo del reglamento (reloj controlado).
- * HORA_BASE es 2026-12-07 12:00 UTC: un torneo que empieza en 2 días con plazo 3 venció el 06/12/2026.
+ * El inicio es fecha_inicio a las 00:00 de Argentina (03:00Z). HORA_BASE es 2026-12-07 12:00 UTC (09:00 de Argentina): un torneo que empieza en 2 días con plazo 3 venció el 06/12/2026.
  */
 class PlazoDelApodoTest extends CasoDePerfil
 {
@@ -19,15 +20,16 @@ class PlazoDelApodoTest extends CasoDePerfil
         $this->equipoDirecto($torneo, $enElLimite);
         $foto = $this->fotoDeCuenta($enElLimite);
 
-        $this->irA('2027-04-08 23:59:59');
+        // Límite: 09/04/2027 00:00 de Argentina = 03:00Z.
+        $this->irA('2027-04-09 02:59:59');
         $this->assertCambiado($antesDelLimite, 'Llego A Tiempo');
 
-        $this->irA('2027-04-09 00:00:00');
+        $this->irA('2027-04-09 03:00:00');
         $this->assertBloqueado($this->cambiar($enElLimite, 'Llego Tarde'), 'Liga Plazo Tres', 3, '09/04/2027');
         $this->assertSame($foto, $this->fotoDeCuenta($enElLimite));
     }
 
-    public function test_criterio_29_con_plazo_7_el_limite_es_7_dias_antes_del_inicio_a_las_00_utc(): void
+    public function test_criterio_29_con_plazo_7_el_limite_es_7_dias_antes_del_inicio_a_las_00_hora_de_argentina(): void
     {
         $torneo = $this->torneoConPlazo(7, '2027-05-10', 'Cartas Plazo Siete');
         $antesDelLimite = $this->persona('Antes Limite');
@@ -35,10 +37,11 @@ class PlazoDelApodoTest extends CasoDePerfil
         $this->equipoDirecto($torneo, $antesDelLimite);
         $this->equipoDirecto($torneo, $enElLimite);
 
-        $this->irA('2027-05-02 23:59:59');
+        // Límite: 03/05/2027 00:00 de Argentina = 03:00Z.
+        $this->irA('2027-05-03 02:59:59');
         $this->assertCambiado($antesDelLimite, 'Llego A Tiempo');
 
-        $this->irA('2027-05-03 00:00:00');
+        $this->irA('2027-05-03 03:00:00');
         $this->assertBloqueado($this->cambiar($enElLimite, 'Llego Tarde'), 'Cartas Plazo Siete', 7, '03/05/2027');
         $this->assertSame('En Limite', $this->apodoDe($enElLimite));
     }
@@ -157,11 +160,12 @@ class PlazoDelApodoTest extends CasoDePerfil
         $persona = $this->persona('Lucia Prueba');
         $this->equipoDirecto($torneo, $persona);
 
-        $this->irA('2027-04-11 23:59:59');
+        // Inicio: 12/04/2027 00:00 de Argentina = 03:00Z.
+        $this->irA('2027-04-12 02:59:59');
         $this->assertBloqueado($this->cambiar($persona, 'Otro Apodo'), 'Liga Plazo Tres', 3, '09/04/2027');
         $this->assertSame('Lucia Prueba', $this->apodoDe($persona));
 
-        $this->irA('2027-04-12 00:00:00');
+        $this->irA('2027-04-12 03:00:00');
         $this->assertConFormulario($this->perfilDe($persona));
         $this->assertCambiado($persona, 'Otro Apodo');
 
@@ -177,9 +181,10 @@ class PlazoDelApodoTest extends CasoDePerfil
         $persona = $this->usuario(['apodo' => 'Lucia Prueba', 'apodo_cambiado_en' => '2027-04-10 08:00:00+00']);
         $this->equipoDirecto($torneo, $persona);
 
-        $this->irA('2027-04-12 00:00:00');
+        $this->irA('2027-04-12 03:00:00');
 
-        $this->assertEnEspera($this->cambiar($persona, 'Otro Apodo'), '17/04/2027', '08:00');
+        // Cambió el 10/04 a las 08:00Z (05:00 de Argentina): puede volver el 17/04 a las 05:00.
+        $this->assertEnEspera($this->cambiar($persona, 'Otro Apodo'), '17/04/2027', '05:00');
         $this->assertSame('Lucia Prueba', $this->apodoDe($persona));
     }
 
@@ -196,6 +201,35 @@ class PlazoDelApodoTest extends CasoDePerfil
         $ajeno = $this->cambiar($persona, 'Mateo Prueba');
         $this->assertBloqueado($ajeno, 'Liga Plazo Tres', 3, '06/12/2026');
         $this->assertStringNotContainsString(self::TOMADO, (string) $ajeno->getContent());
+        $this->assertSame($antes, $this->fotoDeCuenta($persona));
+    }
+
+    public function test_criterio_49_un_torneo_cancelado_no_bloquea_el_apodo_y_otro_activo_dentro_de_su_plazo_si(): void
+    {
+        $aCancelar = $this->torneoConPlazo(3, $this->dentroDe(2), 'Torneo Que Se Cancela');
+        $persona = $this->persona('Lucia Prueba');
+        $this->equipoDirecto($aCancelar, $persona);
+        $this->assertBloqueado($this->cambiar($persona, 'Primer Intento'), 'Torneo Que Se Cancela', 3, '06/12/2026');
+        $this->assertSame('Lucia Prueba', $this->apodoDe($persona));
+
+        DB::table('torneos')->where('id', $aCancelar->id)->update(['estado' => 'cancelado', 'cancelado_en' => $this->ahora(), 'cancelado_motivo' => 'Se cancela por un motivo ficticio.']);
+
+        $this->assertConFormulario($this->perfilDe($persona));
+        $this->assertCambiado($persona, 'Ya Puedo Cambiar');
+    }
+
+    public function test_criterio_49_con_un_torneo_cancelado_y_otro_activo_dentro_de_su_plazo_el_cambio_sigue_bloqueado_por_el_activo(): void
+    {
+        $cancelado = $this->torneoConPlazo(3, $this->dentroDe(2), 'Torneo Cancelado');
+        $activo = $this->torneoConPlazo(7, $this->dentroDe(5), 'Torneo Activo En Plazo');
+        $persona = $this->persona('Lucia Prueba');
+        $this->equipoDirecto($cancelado, $persona);
+        $this->equipoDirecto($activo, $persona);
+        DB::table('torneos')->where('id', $cancelado->id)->update(['estado' => 'cancelado', 'cancelado_en' => $this->ahora(), 'cancelado_motivo' => 'Se cancela por un motivo ficticio.']);
+        $antes = $this->fotoDeCuenta($persona);
+
+        // El cancelado no cuenta: el mensaje nombra al activo (inicio 12/12 menos 7 días = 05/12).
+        $this->assertBloqueado($this->cambiar($persona, 'Otro Apodo'), 'Torneo Activo En Plazo', 7, '05/12/2026');
         $this->assertSame($antes, $this->fotoDeCuenta($persona));
     }
 

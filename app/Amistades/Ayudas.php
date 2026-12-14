@@ -3,6 +3,7 @@
 namespace App\Amistades;
 
 use App\Limites\Contador;
+use App\Support\HoraArgentina;
 use Illuminate\Support\Carbon;
 
 /**
@@ -45,11 +46,11 @@ final class Ayudas
     }
 
     /**
-     * ¿Ya empezó el torneo? Empieza a las 00:00 UTC de fecha_inicio (texto AAAA-MM-DD).
+     * ¿Ya empezó el torneo? Empieza a las 00:00 de Argentina de fecha_inicio (texto AAAA-MM-DD).
      */
     public static function comenzado(string $fechaInicio): bool
     {
-        $inicio = Carbon::createFromFormat('!Y-m-d', substr($fechaInicio, 0, 10), 'UTC');
+        $inicio = HoraArgentina::inicioDelDia($fechaInicio);
 
         return Carbon::now()->getTimestamp() >= $inicio->getTimestamp();
     }
@@ -64,6 +65,6 @@ final class Ayudas
 
     public static function formatoCierre(int $marca): string
     {
-        return Carbon::createFromTimestampUTC($marca)->format('d/m/Y H:i').' (UTC)';
+        return HoraArgentina::completa($marca);
     }
 }

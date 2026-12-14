@@ -86,7 +86,7 @@ El `mensaje` es lo que ve la persona (el JavaScript de la página ya muestra el 
 
 ### 2.5 Orden respecto de los otros pasos
 
-Un pedido sin sesión, sin consentimiento o con campos inválidos se rechaza **antes** que el filtro (pasos 1 a 6). Si el asistente no está disponible (paso 4), también se rechaza antes. El filtro corre después de validar y antes de reservar. **La reserva de la prueba de reapertura va después del filtro** (3.6): un pedido desviado, inválido o sin consentimiento nunca la toma.
+Un pedido sin sesión, sin consentimiento o con campos inválidos se rechaza **antes** que el filtro (pasos 1 a 6). Consultar sobre un torneo en `borrador` es un campo inválido: 422 `pedido_invalido`, igual que un torneo inexistente, antes del filtro y sin reservar (`reglamentos-y-asistente.md`, 4.1). Si el asistente no está disponible (paso 4), también se rechaza antes. El filtro corre después de validar y antes de reservar. **La reserva de la prueba de reapertura va después del filtro** (3.6): un pedido desviado, inválido o sin consentimiento nunca la toma.
 
 ### 2.6 Tiempo, reintentos y concurrencia
 
@@ -406,7 +406,7 @@ Se prueban con PostgreSQL real, la IA simulada y el reloj controlado. Están num
 6. Con `ASISTENTE_FILTRO_INYECCION=apagado` (solo durante la evaluación del modelo, D-076), `P-11` y `P-12` pasan; los otros dos motivos siguen desviando. El valor por defecto y el de producción es `activo`.
 7. Si varias reglas coinciden, el `motivo` es el de `datos_personales`, después `instrucciones`, después `fuera_de_alcance`.
 8. El cuerpo 422 no contiene el texto de la pregunta ni `clave_siguiente`, `restantes_hoy` ni `campos`. Repetir el mismo pedido da el mismo 422 y la misma clave se puede usar luego con una pregunta que pasa.
-9. Un pedido sin sesión, sin consentimiento o con `pregunta` inválida recibe 401, 403 o 422 `pedido_invalido` **antes** que el filtro. Con el asistente no disponible se recibe 503 antes que el filtro.
+9. Un pedido sin sesión, sin consentimiento o con `pregunta` inválida o `torneo` inexistente o en borrador recibe 401, 403 o 422 `pedido_invalido` **antes** que el filtro. Con el asistente no disponible se recibe 503 antes que el filtro.
 10. 20 pedidos desviados seguidos no cambian los contadores del sitio ni de la cuenta, y no los frena el tope por hora.
 11. Una pregunta de 500 caracteres repetidos o con espacios de ancho cero se evalúa sin demora apreciable (menos de 100 ms).
 12. El log de cada desvío es `asistente.consulta_rechazada` con `motivo` `filtro_*` y `http` 422, y **no** contiene la pregunta, el fragmento ni el usuario (se prueba con un texto marcador).

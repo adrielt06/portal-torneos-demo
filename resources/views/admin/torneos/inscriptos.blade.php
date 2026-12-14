@@ -8,10 +8,10 @@
     Variables:
       $torneo  array: slug, nombre, estado ('borrador'|'activo'|'comenzado'|'cancelado'), ocupan (int), cupo (int o null),
                descalificados (int), bajas (int),
-               cancelacion (null o ['en' => 'dd/mm/aaaa HH:mm (UTC)', 'por' => apodo, 'motivo' => texto o null])
+               cancelacion (null o ['en' => 'dd/mm/aaaa HH:mm (hora de Argentina)', 'por' => apodo, 'motivo' => texto o null])
       $inscripciones  lista de arrays, de la más antigua a la más nueva, máximo 300, cada una con:
                id (int, solo para la ruta del formulario), equipo (texto o null = Individual), estado ('activa'|'descalificada'),
-               creada_en ('dd/mm/aaaa HH:mm (UTC)'), reglamento_version (int), reglamento_vigente (int o null),
+               creada_en ('dd/mm/aaaa HH:mm (hora de Argentina)'), reglamento_version (int), reglamento_vigente (int o null),
                integrantes [['apodo', 'rol' => 'capitan'|'titular'|'suplente']],
                descalificacion (null o ['en' => texto, 'por' => apodo, 'motivo' => texto, 'libero_cupo' => bool])
       $truncado (bool: hay más de 300)

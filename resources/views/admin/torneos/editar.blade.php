@@ -6,7 +6,7 @@
     GET /admin/torneos/{slug}/editar (R-PA-04) y las respuestas de error de POST (R-PA-05, incluidos los 409). Sin JavaScript.
     Variables:
       $torneo   array: slug, nombre, estado ('borrador'|'activo'|'comenzado'|'cancelado'), cancelado_motivo (texto o null),
-                cancelado_en (texto dd/mm/aaaa HH:mm (UTC) o null), tiene_inscripciones (bool)
+                cancelado_en (texto dd/mm/aaaa HH:mm (hora de Argentina) o null), tiene_inscripciones (bool)
       $valores  array con los valores a mostrar (lo escrito si hubo error; si no, lo guardado). Claves: nombre, disciplina,
                 descripcion, fecha_inicio (AAAA-MM-DD), titulares_por_equipo, permite_suplente (bool), cupo_equipos, cierre_inscripcion (AAAA-MM-DDTHH:MM)
       $aviso (texto o null), $error (null o ['codigo','mensaje']).

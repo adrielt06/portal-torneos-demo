@@ -12,10 +12,10 @@ use Illuminate\Support\Facades\DB;
  */
 class CupoCompletoTest extends CasoDeAmistades
 {
-    private const CIERRE_TEXTO = 'Inscripciones abiertas hasta 08/12/2026 12:00 (UTC)';
+    private const CIERRE_TEXTO = 'Inscripciones abiertas hasta 08/12/2026 09:00 (hora de Argentina)';
 
     /**
-     * Torneo con cupo 2, plazo abierto (cierra el 08/12/2026 12:00 UTC) y dos inscripciones activas.
+     * Torneo con cupo 2, plazo abierto (cierra el 08/12/2026 12:00Z = 09:00 de Argentina) y dos inscripciones activas.
      *
      * @return array{0: Torneo, 1: User, 2: User, 3: int, 4: int}
      */

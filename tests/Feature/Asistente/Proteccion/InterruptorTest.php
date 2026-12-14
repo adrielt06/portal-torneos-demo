@@ -290,7 +290,8 @@ class InterruptorTest extends CasoDeProteccion
         // El contrato no fija las palabras del estado: se comprueban los datos guardados que la página tiene que mostrar.
         $this->assertStringContainsString('estado', $texto, 'Hay una sección con el estado actual.');
         $this->assertMatchesRegularExpression('/fallas[^0-9]{0,30}3\b/u', $texto, 'Muestra las 3 fallas seguidas.');
-        $this->assertStringContainsString('2026-12-03 15:29', $texto, 'Muestra la hora del último cambio.');
+        // 15:29 UTC del 3 de diciembre = 12:29 de Argentina. Se compara el texto con mayúsculas originales.
+        $this->assertStringContainsString('03/12/2026 12:29 (hora de Argentina)', $this->textoVisible($html), 'Muestra la hora del último cambio.');
         $this->assertStringContainsString('clave', $texto, 'Muestra la alerta de apagado por clave.');
         $this->assertMatchesRegularExpression('#<form\b[^>]*action=["\'][^"\']*/admin/asistente/apagar["\']#i', $html, 'Botón de apagar');
         $this->assertMatchesRegularExpression('#<form\b[^>]*action=["\'][^"\']*/admin/asistente/encender["\']#i', $html, 'Botón de encender');

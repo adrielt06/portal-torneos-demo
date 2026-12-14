@@ -7,6 +7,7 @@ use App\Asistente\Servicio\ConfigAsistente;
 use App\Asistente\Servicio\Puntos\EstadoAsistente;
 use App\Http\Controllers\Controller;
 use App\Logging\Registro;
+use App\Support\HoraArgentina;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\View\View;
 
@@ -22,8 +23,10 @@ class AsistenteController extends Controller
     /**
      * Variables de la vista admin.asistente:
      *  - lectura (App\Asistente\Servicio\Estado\LecturaEstado): estado, fallasSeguidas, apagadoManual,
-     *    apagadoPorClave, ultimaCategoriaError, cambiadoEn (?CarbonImmutable, UTC), motivoCambio,
+     *    apagadoPorClave, ultimaCategoriaError, cambiadoEn (?CarbonImmutable), motivoCambio,
      *    causa() (real), motivoPublico(), segundosParaPrueba().
+     *  - cambiadoEnTexto (?string): cambiadoEn como dd/mm/aaaa HH:mm (hora de Argentina), o null.
+     *  - panel['ahoraAr']: hora actual en hora de Argentina.
      *  - disponible (bool): el asistente responde ahora (variable de despliegue encendida y sin causa).
      *  - habilitadoDespliegue (bool): ASISTENTE_HABILITADO.
      *  - alertaClave (bool): apagado_por_clave verdadero (alerta: reemplazar la clave y encender).
@@ -43,6 +46,7 @@ class AsistenteController extends Controller
         return view('admin.asistente', [
             'panel' => $panel,
             'lectura' => $lectura,
+            'cambiadoEnTexto' => $lectura->cambiadoEn === null ? null : HoraArgentina::completa($lectura->cambiadoEn),
             'disponible' => $habilitado && $lectura->causa() === null,
             'habilitadoDespliegue' => $habilitado,
             'alertaClave' => $lectura->apagadoPorClave,

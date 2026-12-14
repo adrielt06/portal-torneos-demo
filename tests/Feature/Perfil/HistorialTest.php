@@ -93,18 +93,19 @@ class HistorialTest extends CasoDePerfil
         $this->assertMatchesRegularExpression('/suplente/iu', $fila);
     }
 
-    public function test_criterio_20_un_segundo_antes_del_inicio_dice_por_jugarse_y_en_ese_instante_ya_comenzo(): void
+    public function test_criterio_20_un_segundo_antes_del_inicio_00_00_de_argentina_dice_por_jugarse_y_en_ese_instante_ya_comenzo(): void
     {
         $persona = $this->persona('Lucia Prueba');
         $torneo = $this->torneo(['inicio' => '2027-04-12']);
         $this->equipoDirecto($torneo, $persona);
 
-        $this->irA('2027-04-11 23:59:59');
+        // El inicio es 2027-04-12 00:00 de Argentina = 03:00Z.
+        $this->irA('2027-04-12 02:59:59');
         $fila = $this->filaDe($this->perfilDe($persona), $torneo);
         $this->assertStringContainsString('Por jugarse', $fila);
         $this->assertStringNotContainsString('Ya comenzó', $fila);
 
-        $this->irA('2027-04-12 00:00:00');
+        $this->irA('2027-04-12 03:00:00');
         $fila = $this->filaDe($this->perfilDe($persona), $torneo);
         $this->assertStringContainsString('Ya comenzó', $fila);
         $this->assertStringNotContainsString('Por jugarse', $fila);

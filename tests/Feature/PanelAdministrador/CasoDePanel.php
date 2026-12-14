@@ -160,7 +160,8 @@ abstract class CasoDePanel extends CasoDeAmistades
             'fecha_inicio' => Carbon::parse($f->fecha_inicio, 'UTC')->toDateString(),
             'titulares_por_equipo' => (string) $f->titulares_por_equipo,
             'cupo_equipos' => $f->cupo_equipos === null ? '' : (string) $f->cupo_equipos,
-            'cierre_inscripcion' => $f->cierre_inscripcion === null ? '' : Carbon::parse($f->cierre_inscripcion)->utc()->format('Y-m-d\TH:i'),
+            // El formulario muestra y recibe el cierre en hora de Argentina (D-134).
+            'cierre_inscripcion' => $f->cierre_inscripcion === null ? '' : Carbon::parse($f->cierre_inscripcion)->setTimezone('America/Argentina/Buenos_Aires')->format('Y-m-d\TH:i'),
         ];
         if ($f->permite_suplente) {
             $datos['permite_suplente'] = '1';

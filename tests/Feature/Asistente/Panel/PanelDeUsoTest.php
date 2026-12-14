@@ -303,7 +303,7 @@ class PanelDeUsoTest extends CasoDeProteccion
 
     // ---- Criterio 4: cortes del día y del mes en UTC ----
 
-    public function test_criterio_4_una_fila_de_las_23_59_59_utc_cuenta_en_el_dia_que_termina(): void
+    public function test_criterio_4_una_fila_de_las_20_59_59_de_argentina_cuenta_en_el_dia_que_termina(): void
     {
         $this->fila(['creada_en' => '2026-12-03 23:59:59', 'llamadas_enviadas' => 1]);
         $this->congelar('2026-12-03 23:59:59');
@@ -314,7 +314,7 @@ class PanelDeUsoTest extends CasoDeProteccion
         $this->afirmarCifra('1', $html, 'Consultas hoy');
     }
 
-    public function test_criterio_4_a_las_00_00_00_utc_esa_fila_ya_es_del_dia_anterior_y_la_nueva_cuenta_en_el_dia_nuevo(): void
+    public function test_criterio_4_a_las_21_00_00_de_argentina_esa_fila_ya_es_del_dia_anterior_y_la_nueva_cuenta_en_el_dia_nuevo(): void
     {
         $this->fila(['creada_en' => '2026-12-03 23:59:59', 'llamadas_enviadas' => 2]);
         $this->fila(['creada_en' => '2026-12-04 00:00:00', 'llamadas_enviadas' => 1]);
@@ -337,7 +337,7 @@ class PanelDeUsoTest extends CasoDeProteccion
         $this->afirmarCifra('0', $html, 'Consultas hoy');
     }
 
-    public function test_criterio_4_el_mes_cambia_solo_el_dia_1_a_las_00_00_utc(): void
+    public function test_criterio_4_el_mes_cambia_a_las_21_00_de_argentina_del_ultimo_dia_del_mes_anterior(): void
     {
         $this->fila(['creada_en' => '2026-11-30 23:59:59', 'llamadas_enviadas' => 2]);
         $this->fila(['creada_en' => '2026-11-15 10:00:00', 'llamadas_enviadas' => 1]);
@@ -351,7 +351,7 @@ class PanelDeUsoTest extends CasoDeProteccion
         $this->afirmarCifra('0', $despues, 'Llamadas del sitio este mes');
     }
 
-    public function test_criterio_4_una_fila_del_1_a_las_00_00_00_utc_cuenta_en_el_mes_nuevo(): void
+    public function test_criterio_4_una_fila_de_las_21_00_00_de_argentina_del_ultimo_dia_cuenta_en_el_mes_nuevo(): void
     {
         $this->fila(['creada_en' => '2026-11-30 23:59:59', 'llamadas_enviadas' => 2]);
         $this->fila(['creada_en' => '2026-12-01 00:00:00', 'llamadas_enviadas' => 1]);
@@ -368,8 +368,10 @@ class PanelDeUsoTest extends CasoDeProteccion
         $html = $this->abrir();
         $texto = $this->textoVisible($html);
 
-        $this->assertStringContainsString('Desde las 21:00 de ayer (hora de Argentina)', $texto);
-        $this->assertStringContainsString('Se reinicia a las 21:00 (hora de Argentina)', $texto);
+        $this->assertStringContainsString('Desde las últimas 21:00 (hora de Argentina). Se reinicia a las 21:00 (hora de Argentina).', $texto);
+        $this->assertStringContainsString('Cifras de hoy (desde las últimas 21:00, hora de Argentina)', $texto);
+        $this->assertStringContainsString('El mes del asistente empieza a las 21:00 (hora de Argentina) del último día del mes anterior.', $texto);
+        $this->assertStringNotContainsString('UTC', $texto, 'La página no muestra UTC');
     }
 
     // ---- Criterio 5: Mi cuenta ----
@@ -1019,7 +1021,7 @@ class PanelDeUsoTest extends CasoDeProteccion
         }
     }
 
-    public function test_criterio_15_funciona_sin_javascript_y_sin_recarga_automatica_y_muestra_la_hora_en_utc_y_en_argentina(): void
+    public function test_criterio_15_funciona_sin_javascript_y_sin_recarga_automatica_y_muestra_la_hora_solo_en_argentina_y_no_dice_utc(): void
     {
         $this->sembrar(5, ['usuario_id' => $this->otro()->id]);
 
@@ -1029,10 +1031,10 @@ class PanelDeUsoTest extends CasoDeProteccion
         $this->assertDoesNotMatchRegularExpression('#<meta[^>]*http-equiv=["\']refresh#i', $html, 'Sin recarga automática.');
         $this->assertDoesNotMatchRegularExpression('#\b(fetch|XMLHttpRequest|setInterval)\b#', $html, 'Las cifras no se cargan con JavaScript.');
         $this->afirmarCifra('5', $html, 'Llamadas del sitio hoy');
-        $this->assertStringContainsString('UTC', $texto);
-        $this->assertStringContainsString('Argentina', $texto);
-        $this->assertMatchesRegularExpression('/15:30/', $texto, 'Muestra la hora de cálculo (15:30 UTC).');
-        $this->assertMatchesRegularExpression('/12:30/', $texto, 'Y la misma hora en Argentina (UTC-3).');
+        $this->assertStringNotContainsString('UTC', $texto, 'La página no dice UTC.');
+        $this->assertStringContainsString('hora de Argentina', $texto);
+        $this->assertMatchesRegularExpression('/12:30/', $texto, 'La hora de cálculo es 12:30 de Argentina (15:30 UTC, UTC-3).');
+        $this->assertDoesNotMatchRegularExpression('/15:30/', $texto, 'La hora de cálculo no aparece en UTC.');
     }
 
     // ---- Criterio 16: 360 px ----

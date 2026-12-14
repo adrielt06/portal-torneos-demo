@@ -160,4 +160,19 @@
             @endif
         </div>
     @endif
+
+    @isset($avisos)
+    <section class="bloque lectura" aria-labelledby="avisos-titulo">
+        <h2 id="avisos-titulo">Avisos del torneo</h2>
+        @forelse ($avisos as $aviso)
+            <article class="aviso-torneo" aria-labelledby="aviso-{{ $loop->iteration }}-titulo">
+                <h3 id="aviso-{{ $loop->iteration }}-titulo">{{ $aviso['titulo'] }}</h3>
+                <p class="ayuda">{{ $aviso['fecha'] }} (hora de Argentina)</p>
+                <p class="texto-plano">{{ $aviso['texto'] }}</p>
+            </article>
+        @empty
+            <p role="status">Este torneo todavía no tiene avisos.</p>
+        @endforelse
+    </section>
+    @endisset
 @endsection

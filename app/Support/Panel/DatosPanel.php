@@ -3,6 +3,7 @@
 namespace App\Support\Panel;
 
 use App\Amistades\Ayudas;
+use App\Support\HoraArgentina;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
 
@@ -95,7 +96,7 @@ final class DatosPanel
                 'titulares_por_equipo' => (int) $t->titulares_por_equipo,
                 'permite_suplente' => (bool) $t->permite_suplente,
                 'cupo_equipos' => $t->cupo_equipos === null ? '' : (int) $t->cupo_equipos,
-                'cierre_inscripcion' => $cierre === null ? '' : Carbon::createFromTimestampUTC($cierre)->format('Y-m-d\TH:i'),
+                'cierre_inscripcion' => $cierre === null ? '' : HoraArgentina::paraCampo($cierre),
             ],
         ];
     }

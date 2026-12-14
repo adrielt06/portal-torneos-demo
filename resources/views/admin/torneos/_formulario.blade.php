@@ -73,7 +73,7 @@
 
         <div class="campo">
             <label for="fecha_inicio">Fecha de inicio (ficticia)</label>
-            <p class="ayuda" id="fecha_inicio-ayuda">Tiene que ser posterior a hoy y dentro de los próximos 2 años. Formato AAAA-MM-DD. El torneo empieza a las 00:00 UTC de ese día.</p>
+            <p class="ayuda" id="fecha_inicio-ayuda">Tiene que ser posterior a hoy y dentro de los próximos 2 años. Formato AAAA-MM-DD. El torneo empieza a las 00:00 (hora de Argentina) de ese día.</p>
             <input type="date" id="fecha_inicio" name="fecha_inicio" value="{{ $valores['fecha_inicio'] ?? '' }}" required
                    aria-invalid="{{ $invalido('fecha_inicio') }}" aria-describedby="{{ $describe('fecha_inicio', 'fecha_inicio-ayuda') }}">
         </div>
@@ -113,8 +113,8 @@
         </div>
 
         <div class="campo">
-            <label for="cierre_inscripcion">Cierre de inscripciones, en UTC (opcional)</label>
-            <p class="ayuda" id="cierre-ayuda">Fecha y hora en UTC (hora universal), no en hora de Argentina. Dejalo vacío para no habilitar inscripciones. No puede ser posterior al inicio del torneo. Al crear, tiene que ser futuro.</p>
+            <label for="cierre_inscripcion">Cierre de inscripciones, hora de Argentina (opcional)</label>
+            <p class="ayuda" id="cierre-ayuda">Fecha y hora de Argentina. Dejalo vacío para no habilitar inscripciones. No puede ser posterior al inicio del torneo. Al crear, tiene que ser futuro.</p>
             <input type="datetime-local" id="cierre_inscripcion" name="cierre_inscripcion" value="{{ $valores['cierre_inscripcion'] ?? '' }}"
                    aria-invalid="{{ $invalido('cierre_inscripcion') }}" aria-describedby="{{ $describe('cierre_inscripcion', 'cierre-ayuda') }}">
         </div>

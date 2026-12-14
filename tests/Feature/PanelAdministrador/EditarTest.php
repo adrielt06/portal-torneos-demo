@@ -234,7 +234,8 @@ class EditarTest extends CasoDePanel
     public function test_criterio_28_editar_un_activo_con_la_fecha_de_inicio_alcanzada_da_409_torneo_comenzado_un_segundo_antes_es_correcto(): void
     {
         $torneo = $this->torneoPanel(['inicio' => '2026-12-17']);
-        $inicio = Carbon::parse('2026-12-17 00:00:00', 'UTC');
+        // El inicio es 00:00 de Argentina del 17 (03:00 UTC), no 00:00 UTC.
+        $inicio = Carbon::parse('2026-12-17 00:00:00', 'America/Argentina/Buenos_Aires');
         $this->travelTo($inicio->copy()->subSecond());
         $this->olvidarSesiones();
         $this->entrarAdmin();
@@ -264,7 +265,8 @@ class EditarTest extends CasoDePanel
     public function test_criterio_29_mover_la_fecha_de_inicio_antes_del_cierre_guardado_da_cierre_posterior_al_inicio(): void
     {
         $this->entrarAdmin();
-        $torneo = $this->torneoPanel(['inicio' => '2027-02-20', 'cierre' => Carbon::parse('2027-01-20 00:00:00', 'UTC')]);
+        // Cierre a las 00:00 de Argentina del 20 (03:00 UTC), igual al inicio del 20 a las 00:00 de Argentina.
+        $torneo = $this->torneoPanel(['inicio' => '2027-02-20', 'cierre' => Carbon::parse('2027-01-20 00:00:00', 'America/Argentina/Buenos_Aires')]);
         $antes = $this->fotoDelPanel();
 
         $this->assertErrorRedirigido($this->editar($torneo, ['fecha_inicio' => '2027-01-10']), 'cierre_posterior_al_inicio');

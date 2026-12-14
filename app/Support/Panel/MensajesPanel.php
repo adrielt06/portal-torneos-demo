@@ -35,7 +35,7 @@ final class MensajesPanel
 
     public const CUPO_INVALIDO = 'El cupo debe ser un número entre 1 y 256, o dejarlo vacío.';
 
-    public const CIERRE_INVALIDO = 'El cierre de inscripciones tiene que ser una fecha y hora futuras (en UTC), o quedar vacío.';
+    public const CIERRE_INVALIDO = 'El cierre de inscripciones tiene que ser una fecha y hora futuras (hora de Argentina), o quedar vacío.';
 
     public const CIERRE_POSTERIOR = 'El cierre de inscripciones no puede ser posterior al inicio del torneo.';
 

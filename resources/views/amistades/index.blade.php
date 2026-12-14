@@ -58,8 +58,18 @@
                             <span class="solo-lectores nombre-cerrar"></span>
                             <span class="tip tip-abrir" aria-hidden="true">Bloquear</span>
                         </summary>
-                        <div class="panel" role="group" aria-labelledby="pt-r{{ $item['id'] }}">
-                            <p class="panel-titulo" id="pt-r{{ $item['id'] }}">¿Bloquear a {{ $item['apodo'] }}?</p>
+                        @php
+                            $eqR = array_values($item['equipos_compartidos'] ?? []);
+                            $nEqR = count($eqR);
+                            $notaR = $nEqR === 1 ? 'Sigue en tu equipo de '.$eqR[0] : ($nEqR > 1 ? 'Sigue en tus equipos de '.implode(', ', array_slice($eqR, 0, -1)).' y '.$eqR[$nEqR - 1] : '');
+                        @endphp
+                        <div class="panel" role="group" aria-labelledby="pt-r{{ $item['id'] }}" @if ($notaR !== '') aria-describedby="pn-r{{ $item['id'] }}" @endif>
+                            <div class="panel-texto">
+                                <p class="panel-titulo" id="pt-r{{ $item['id'] }}">¿Bloquear a {{ $item['apodo'] }}?</p>
+                                @if ($notaR !== '')
+                                    <p class="nota-equipo" id="pn-r{{ $item['id'] }}">{{ $notaR }}</p>
+                                @endif
+                            </div>
                             <form method="POST" action="{{ url('/amigos/solicitudes/'.$item['id'].'/bloquear') }}">@csrf<button type="submit" class="boton boton-peligro" aria-label="Sí, bloquear a {{ $item['apodo'] }}">Sí</button></form>
                             <button type="button" class="boton boton-secundario panel-cancelar" aria-label="Cancelar">No</button>
                         </div>
@@ -117,8 +127,18 @@
                             <span class="solo-lectores nombre-cerrar"></span>
                             <span class="tip tip-abrir" aria-hidden="true">Bloquear amigo</span>
                         </summary>
-                        <div class="panel" role="group" aria-labelledby="pt-b{{ $item['id'] }}">
-                            <p class="panel-titulo" id="pt-b{{ $item['id'] }}">¿Bloquear a {{ $item['apodo'] }}?</p>
+                        @php
+                            $eqB = array_values($item['equipos_compartidos'] ?? []);
+                            $nEqB = count($eqB);
+                            $notaB = $nEqB === 1 ? 'Sigue en tu equipo de '.$eqB[0] : ($nEqB > 1 ? 'Sigue en tus equipos de '.implode(', ', array_slice($eqB, 0, -1)).' y '.$eqB[$nEqB - 1] : '');
+                        @endphp
+                        <div class="panel" role="group" aria-labelledby="pt-b{{ $item['id'] }}" @if ($notaB !== '') aria-describedby="pn-b{{ $item['id'] }}" @endif>
+                            <div class="panel-texto">
+                                <p class="panel-titulo" id="pt-b{{ $item['id'] }}">¿Bloquear a {{ $item['apodo'] }}?</p>
+                                @if ($notaB !== '')
+                                    <p class="nota-equipo" id="pn-b{{ $item['id'] }}">{{ $notaB }}</p>
+                                @endif
+                            </div>
                             <form method="POST" action="{{ url('/amigos/'.$item['id'].'/bloquear') }}">@csrf<button type="submit" class="boton boton-peligro" aria-label="Sí, bloquear a {{ $item['apodo'] }}">Sí</button></form>
                             <button type="button" class="boton boton-secundario panel-cancelar" aria-label="Cancelar">No</button>
                         </div>

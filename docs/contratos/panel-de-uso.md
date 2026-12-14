@@ -72,7 +72,7 @@ Se muestran arriba, en una lista con texto, **no solo con color**. Se calculan a
 - HTML semántico: un `<h2>` por bloque ("Uso de hoy", "Uso del mes", "Fallas de hoy", "Alertas") y tablas con `<th scope>` para las cifras; sin gráficos obligatorios.
 - El estado de cada tope se dice con texto ("82 de 100, 82 %, aviso"), no solo con color ni solo con barras; si hay barra, es un complemento con `role="progressbar"`, `aria-valuenow`, `aria-valuemax` y etiqueta.
 - Las alertas críticas van en un bloque con `role="alert"`, las de aviso con `role="status"`.
-- Funciona **sin JavaScript** y sin recarga automática: la persona recarga la página para actualizar. Se muestra la hora de cálculo en UTC y en Argentina.
+- Funciona **sin JavaScript** y sin recarga automática: la persona recarga la página para actualizar. La hora de cálculo y los rótulos se muestran solo en hora de Argentina (decisión del 14/12/2026); las ventanas siguen calculándose en UTC.
 - En 360 px de ancho no hay desplazamiento horizontal de la página; las tablas se apilan o se desplazan dentro de su caja. Los botones existentes de apagar y encender mantienen su tamaño táctil.
 - Todo el texto dinámico se escapa.
 

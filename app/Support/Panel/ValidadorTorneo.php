@@ -4,6 +4,7 @@ namespace App\Support\Panel;
 
 use App\Amistades\ErrorDeRegla;
 use App\Asistente\Servicio\Claves;
+use App\Support\HoraArgentina;
 use Illuminate\Support\Carbon;
 use Normalizer;
 
@@ -88,7 +89,7 @@ final class ValidadorTorneo
             if ($cierre === null || ($creando && $cierre <= Carbon::now()->getTimestamp())) {
                 throw ErrorDeRegla::campo('cierre_invalido', MensajesPanel::CIERRE_INVALIDO);
             }
-            $inicio = Carbon::createFromFormat('!Y-m-d', $fecha, 'UTC')->getTimestamp();
+            $inicio = HoraArgentina::inicioDelDia($fecha)->getTimestamp();
             if ($cierre > $inicio) {
                 throw ErrorDeRegla::campo('cierre_posterior_al_inicio', MensajesPanel::CIERRE_POSTERIOR);
             }
@@ -150,7 +151,7 @@ final class ValidadorTorneo
         return preg_replace('/ {2,}/', ' ', mb_trim($valor));
     }
 
-    /** `AAAA-MM-DD`, fecha real, posterior a hoy (UTC) y a no más de 730 días. */
+    /** `AAAA-MM-DD`, fecha real, posterior a hoy (día de Argentina) y a no más de 730 días. */
     private static function fecha(mixed $valor): ?string
     {
         if (! is_string($valor) || preg_match('/\A([0-9]{4})-([0-9]{2})-([0-9]{2})\z/', $valor, $m) !== 1
@@ -158,21 +159,17 @@ final class ValidadorTorneo
             return null;
         }
 
-        $hoy = Carbon::now()->utc()->startOfDay();
+        // Solo se comparan días de calendario: "hoy" es el día de Argentina, en la escala de fechas sin hora.
+        $hoy = Carbon::createFromFormat('!Y-m-d', HoraArgentina::hoy(), 'UTC');
         $fecha = Carbon::createFromFormat('!Y-m-d', $valor, 'UTC');
 
         return $fecha->greaterThan($hoy) && $fecha->lessThanOrEqualTo($hoy->copy()->addDays(730)) ? $valor : null;
     }
 
-    /** `AAAA-MM-DDTHH:MM` en UTC a marca de tiempo; null si no es real. */
+    /** `AAAA-MM-DDTHH:MM` en hora de Argentina a marca de tiempo; null si no es real. */
     private static function cierre(mixed $valor): ?int
     {
-        if (! is_string($valor) || preg_match('/\A([0-9]{4})-([0-9]{2})-([0-9]{2})T([0-9]{2}):([0-9]{2})\z/', $valor, $m) !== 1
-            || ! checkdate((int) $m[2], (int) $m[3], (int) $m[1]) || (int) $m[1] < 1 || (int) $m[4] > 23 || (int) $m[5] > 59) {
-            return null;
-        }
-
-        return Carbon::create((int) $m[1], (int) $m[2], (int) $m[3], (int) $m[4], (int) $m[5], 0, 'UTC')->getTimestamp();
+        return HoraArgentina::interpretar($valor)?->getTimestamp();
     }
 
     /** Minúsculas, sin tildes, todo lo que no sea letra o número pasa a "-", hasta 60 caracteres. */

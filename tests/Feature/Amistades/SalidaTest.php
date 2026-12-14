@@ -150,18 +150,19 @@ class SalidaTest extends CasoDeAmistades
         $this->assertSame($antes, $this->fotoDeLasTablas());
     }
 
-    public function test_criterio_99_el_limite_es_la_medianoche_utc_del_dia_de_inicio_y_la_salida_se_permite_despues_del_cierre(): void
+    public function test_criterio_99_el_limite_es_la_medianoche_de_argentina_del_dia_de_inicio_y_la_salida_se_permite_despues_del_cierre(): void
     {
         $cierre = Carbon::parse('2026-12-01 00:00:00', 'UTC');
         $torneo = $this->torneo3v3(['inicio' => '2026-12-08', 'cierre' => $cierre]);
         $primero = $this->equipoCompleto($torneo, true);
         $segundo = $this->equipoCompleto($torneo, true);
 
-        $this->travelTo(Carbon::parse('2026-12-07 23:59:59', 'UTC'));
+        // Inicio: 08/12/2026 00:00 de Argentina = 03:00Z.
+        $this->travelTo(Carbon::parse('2026-12-08 02:59:59', 'UTC'));
         $this->como($primero['suplente']);
         $this->assertExito($this->salir($primero['inscripcion']), '/mis-inscripciones', Mensajes::SALIO);
 
-        $this->travelTo(Carbon::parse('2026-12-08 00:00:00', 'UTC'));
+        $this->travelTo(Carbon::parse('2026-12-08 03:00:00', 'UTC'));
         $this->como($segundo['suplente']);
         $this->assertConflicto($this->salir($segundo['inscripcion']), 'torneo_comenzado');
     }

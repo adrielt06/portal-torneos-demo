@@ -10,7 +10,7 @@ use App\Models\User;
  */
 class EsperaDelApodoTest extends CasoDePerfil
 {
-    /** Cuenta que cambió su apodo hace 2 días: puede volver a cambiar el 12/12/2026 a las 12:00. */
+    /** Cuenta que cambió su apodo hace 2 días: puede volver a cambiar el 12/12/2026 a las 09:00 de Argentina (12:00Z). */
     private function enEspera(string $apodo = 'Lucia Prueba'): User
     {
         return $this->usuario(['apodo' => $apodo, 'apodo_cambiado_en' => '2026-12-05 12:00:00+00']);
@@ -47,21 +47,22 @@ class EsperaDelApodoTest extends CasoDePerfil
         $this->assertCambiado($persona, 'Primer Cambio');
 
         $this->irA('2026-12-17 15:29:59');
-        $this->assertEnEspera($this->cambiar($persona, 'Segundo Cambio'), '17/12/2026', '15:30');
+        // 15:30Z = 12:30 de Argentina.
+        $this->assertEnEspera($this->cambiar($persona, 'Segundo Cambio'), '17/12/2026', '12:30');
         $this->assertSame('Primer Cambio', $this->apodoDe($persona));
         $this->assertSame('2026-12-10 15:30:00', $this->cambiadoEn($persona));
 
         $this->irA('2026-12-17 15:30:00');
         $this->assertCambiado($persona, 'Segundo Cambio');
         $this->assertSame('2026-12-17 15:30:00', $this->cambiadoEn($persona));
-        $this->assertEnEspera($this->cambiar($persona, 'Tercer Cambio'), '24/12/2026', '15:30');
+        $this->assertEnEspera($this->cambiar($persona, 'Tercer Cambio'), '24/12/2026', '12:30');
     }
 
     public function test_seccion_04_si_hay_segundos_la_hora_informada_se_redondea_al_minuto_siguiente(): void
     {
         $persona = $this->usuario(['apodo' => 'Lucia Prueba', 'apodo_cambiado_en' => '2026-12-05 10:00:01+00']);
 
-        $this->assertEnEspera($this->cambiar($persona, 'Otro Apodo'), '12/12/2026', '10:01');
+        $this->assertEnEspera($this->cambiar($persona, 'Otro Apodo'), '12/12/2026', '07:01'); // 10:00:01Z = 07:00:01 de Argentina
     }
 
     public function test_criterio_42_en_espera_la_pagina_no_muestra_el_formulario_muestra_el_mensaje_y_el_historial_se_ve(): void
@@ -72,7 +73,7 @@ class EsperaDelApodoTest extends CasoDePerfil
 
         $html = $this->perfilDe($persona);
 
-        $this->assertSinFormulario($html, 'apodo_espera', $this->mensajeEspera('12/12/2026', '12:00'));
+        $this->assertSinFormulario($html, 'apodo_espera', $this->mensajeEspera('12/12/2026', '09:00'));
         $this->assertStringContainsString('Por jugarse', $this->filaDe($html, $torneo));
     }
 
@@ -115,8 +116,8 @@ class EsperaDelApodoTest extends CasoDePerfil
         $this->assertCambiado($persona, 'Lucia');
 
         $this->assertSame(self::HORA_BASE, $this->cambiadoEn($persona));
-        $this->assertEnEspera($this->cambiar($persona, 'Otro Apodo'), '14/12/2026', '12:00');
-        $this->assertSame('Lucia', $this->apodoDe($persona));
+        $this->assertEnEspera($this->cambiar($persona, 'Otro Apodo'), '14/12/2026', '09:00');
+        $this->assertSame('Lucia',$this->apodoDe($persona));
     }
 
     public function test_criterio_45_en_espera_pedir_el_apodo_de_otra_cuenta_da_apodo_espera_y_no_apodo_tomado(): void
@@ -126,7 +127,7 @@ class EsperaDelApodoTest extends CasoDePerfil
 
         $respuesta = $this->cambiar($persona, 'Mateo Prueba');
 
-        $this->assertEnEspera($respuesta, '12/12/2026', '12:00');
+        $this->assertEnEspera($respuesta, '12/12/2026', '09:00');
         $this->assertStringNotContainsString(self::TOMADO, (string) $respuesta->getContent());
     }
 
@@ -151,6 +152,6 @@ class EsperaDelApodoTest extends CasoDePerfil
         $this->assertCambiado($a, 'Apodo Distinto');
 
         $this->assertCambiado($b, 'Apodo Liberado');
-        $this->assertEnEspera($this->cambiar($a, 'Apodo Tercero'), '14/12/2026', '12:00');
+        $this->assertEnEspera($this->cambiar($a, 'Apodo Tercero'), '14/12/2026', '09:00');
     }
 }

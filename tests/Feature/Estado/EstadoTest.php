@@ -13,7 +13,7 @@ use Tests\TestCase;
  */
 class EstadoTest extends TestCase
 {
-    public function test_estado_04_con_la_base_disponible_devuelve_200_con_disponible_y_la_hora_utc_sin_cookies(): void
+    public function test_estado_04_con_la_base_disponible_devuelve_200_con_disponible_y_la_hora_de_argentina_sin_cookies(): void
     {
         $this->archivoDeEstado();
         $this->congelar('2026-12-01 15:04:05');
@@ -27,7 +27,9 @@ class EstadoTest extends TestCase
         $this->assertStringContainsString('Sitio: En línea', $texto);
         $this->assertStringContainsString('Base de datos: Disponible', $texto);
         $this->assertStringNotContainsString('No disponible', $texto);
-        $this->assertStringContainsString('15:04', $texto, 'Hora UTC de la revisión');
+        // 15:04:05Z = 12:04:05 de Argentina.
+        $this->assertStringContainsString('01/12/2026 12:04:05 (hora de Argentina)', $texto, 'Hora de la revisión en hora de Argentina');
+        $this->assertStringNotContainsString('15:04', $texto, 'No se muestra la hora UTC');
         $this->assertSame([], $respuesta->baseResponse->headers->getCookies(), 'Sin Set-Cookie');
         $this->assertFalse($respuesta->headers->has('Set-Cookie'));
         $this->assertFalse($respuesta->headers->has('Retry-After'));

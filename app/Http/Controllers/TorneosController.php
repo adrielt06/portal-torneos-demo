@@ -14,6 +14,7 @@ use App\Models\ConsentimientoAsistente;
 use App\Models\Reglamento;
 use App\Models\Torneo;
 use App\Models\User;
+use App\Publicaciones\LecturaPublica;
 use App\RespuestasGuardadas\Respaldo;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\View\View;
@@ -147,6 +148,8 @@ class TorneosController extends Controller
             'asistenteDisponible' => $asistenteDisponible,
             'asistenteAviso' => $asistenteAviso,
             'respuestasGuardadas' => $respuestasGuardadas,
+            // Contrato publicaciones.md, R-PU-03: hasta 10 avisos visibles, también en versiones anteriores.
+            'avisos' => LecturaPublica::avisos((int) $torneo->getKey()),
         ]);
     }
 }

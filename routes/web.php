@@ -2,6 +2,7 @@
 
 use App\Http\Controllers\Admin\AsistenteController;
 use App\Http\Controllers\Admin\PruebaIaController;
+use App\Http\Controllers\Admin\PublicacionesAdminController;
 use App\Http\Controllers\Admin\TorneosAdminController;
 use App\Http\Controllers\AmistadesController;
 use App\Http\Controllers\BloqueosController;
@@ -11,6 +12,7 @@ use App\Http\Controllers\IngresoController;
 use App\Http\Controllers\InscripcionesController;
 use App\Http\Controllers\PaginasController;
 use App\Http\Controllers\PerfilController;
+use App\Http\Controllers\PublicacionesController;
 use App\Http\Controllers\RegistroController;
 use App\Http\Controllers\TorneosController;
 use App\Http\Middleware\SoloAdministrador;
@@ -36,6 +38,10 @@ Route::post('/salida', [IngresoController::class, 'salir'])->name('salida');
 Route::get('/torneos', [TorneosController::class, 'index'])->name('torneos.index');
 Route::get('/torneos/{slug}', [TorneosController::class, 'mostrar'])->name('torneos.mostrar');
 Route::get('/torneos/{slug}/reglamento/{version}', [TorneosController::class, 'reglamento'])->name('torneos.reglamento');
+
+// Noticias y calendario (contrato publicaciones.md): se leen sin sesión. Ninguna llama a la IA.
+Route::get('/noticias', [PublicacionesController::class, 'noticias'])->name('noticias');
+Route::get('/calendario', [PublicacionesController::class, 'calendario'])->name('calendario');
 
 // Consentimiento del asistente: exige sesión (sin sesión, 302 a /ingreso).
 Route::middleware('auth')->group(function () {
@@ -100,4 +106,14 @@ Route::middleware(['auth', SoloAdministrador::class])->prefix('admin')->group(fu
     Route::post('/torneos/{slug}/reglamento/vista-previa', [TorneosAdminController::class, 'vistaPrevia'])->name('admin.torneos.reglamento.vista-previa');
     Route::post('/torneos/{slug}/reglamento', [TorneosAdminController::class, 'guardarReglamento'])->name('admin.torneos.reglamento.guardar');
     Route::post('/torneos/{slug}/publicar', [TorneosAdminController::class, 'publicar'])->name('admin.torneos.publicar');
+
+    // Publicaciones: noticias, eventos y avisos (contrato publicaciones.md). {id} se valida en el controlador,
+    // después de contar el pedido en el límite (RN-PU-01).
+    Route::get('/publicaciones', [PublicacionesAdminController::class, 'index'])->name('admin.publicaciones.index');
+    Route::get('/publicaciones/nueva', [PublicacionesAdminController::class, 'nueva'])->name('admin.publicaciones.crear');
+    Route::post('/publicaciones', [PublicacionesAdminController::class, 'guardar'])->name('admin.publicaciones.guardar');
+    Route::get('/publicaciones/{id}/editar', [PublicacionesAdminController::class, 'editarFormulario'])->name('admin.publicaciones.editar');
+    Route::post('/publicaciones/{id}/editar', [PublicacionesAdminController::class, 'actualizar'])->name('admin.publicaciones.actualizar');
+    Route::post('/publicaciones/{id}/ocultar', [PublicacionesAdminController::class, 'ocultar'])->name('admin.publicaciones.ocultar');
+    Route::post('/publicaciones/{id}/mostrar', [PublicacionesAdminController::class, 'mostrar'])->name('admin.publicaciones.mostrar');
 });
