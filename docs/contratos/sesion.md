@@ -329,3 +329,112 @@ Texto original de las dudas, solo como registro:
 1. **`[RESPONSABLE]` ¿Se colapsan los espacios internos del apodo?** Hoy solo se recorta. Con "Ana  López" (dos espacios) y "Ana López", el navegador muestra lo mismo pero el índice sobre `lower(apodo)` los trata como distintos, y alguien podría hacerse pasar por otra persona; además, la solicitud de amistad por apodo exacto no encontraría al otro. **Recomendación: sí**, reducir toda secuencia de espacios a uno al registrar (y al buscar por apodo). Cambia: regla del campo `apodo` (sección 4), criterios 32 y 33 (agregar un caso) y la búsqueda del contrato de amistades. Los apodos ya guardados con espacios dobles seguirían como están; habría que comprobarlo en Neon antes (no verificado).
 2. **`[RESPONSABLE]` ¿Se ignoran las tildes al comparar?** ("José" y "Jose" serían el mismo apodo.) **Recomendación: no.** Con `lower()` alcanza, es simple y coincide con el índice; ignorar tildes exige la extensión `unaccent` o un campo calculado, y una migración más. Riesgo aceptado: apodos que se parecen ("José"/"Jose") pueden convivir. Si se elige que sí, cambian la migración, 4 (comparación), 33 y la búsqueda de amistades.
 3. **`[RESPONSABLE]` ¿Se reservan los apodos de las cuentas de prueba?** Hoy `demo:preparar` solo crea las cuentas con la tabla vacía y, una vez creadas, el índice ya impide que otra persona use esos apodos. **Recomendación: no agregar una reserva aparte.** El riesgo que queda es una base que se vacía y alguien se registra con uno de esos apodos antes de que corra `demo:preparar` (en el arranque eso no ocurre: el comando corre antes de aceptar visitas). Si se elige reservarlos, el registro rechazaría esos tres apodos con el mensaje de apodo en uso, y cambian la sección 4, el criterio 38 y `config/demo.php` como fuente de la lista.
+
+## 14. Filtro básico de palabras ofensivas en el apodo
+
+**Estado: aprobado por la persona responsable el 14 de diciembre de 2026, con la lista de 14.2.** La persona responsable decidió el 14 de diciembre de 2026 sumar un filtro básico, al registrarse y al cambiar el apodo desde el perfil. Es una versión básica: la mejora queda para el futuro. Sigue permitido cualquier otro apodo, también con letras de otros alfabetos (decisión anterior, no se reabre). La lista de 14.2 está aprobada.
+
+### 14.1 Quién llama y para qué
+
+Lo usan los dos formularios que guardan un apodo: `POST /registro` (esta página, sección 4) y `POST /perfil/apodo` (`perfil-e-historial.md`, sección 4). Los dos aplican **la misma regla** y los mismos mensajes. No hay servicio externo, ni red, ni base de datos: es una función pura sobre el texto del apodo.
+
+### 14.2 La lista
+
+Vive en `config/apodos.php`, como una lista fija de entradas en minúsculas y sin tildes. Cambiarla exige editar el archivo y publicar. 26 entradas (insultos fuertes y términos de odio comunes; ningún nombre de persona):
+
+| Idioma | Entradas |
+|---|---|
+| Español rioplatense (12) | `puto`, `puta`, `hijoputa`, `mierda`, `pelotudo`, `culiado`, `maricon`, `trolo`, `sudaca`, `negrata`, `retardado`, `subnormal` |
+| Inglés (11) | `fuck`, `fucker`, `motherfucker`, `shit`, `bitch`, `cunt`, `nigga`, `whore`, `slut`, `retard`, `tranny` |
+| Ambos (1) | `nazi` |
+| Inglés, sin reducir letras repetidas (2) | `nigger`, `faggot` |
+
+El archivo tiene dos listas: `entradas` (las 24 primeras) y `sin_reducir` (las 2 últimas).
+
+El archivo es público (repositorio abierto) y contiene esas palabras: es inevitable y no se disimula.
+
+**Entradas que se dejaron afuera a propósito** porque chocan con palabras o nombres comunes y dan falsos positivos: `concha` (caracol, nombre), `zorra` (el animal), `negro` (color, apellido), `forro` (género musical, funda), `boludo` (trato amistoso), `verga` (apellido, mástil), `dick`, `cock`, `kike` (apodo de "Enrique"), `rape` (pez y corte de pelo), `mongolico` (idioma), `kkk` (risa en portugués), `hdp` (sigla de un partido) y nombres de personas como `hitler`. `nigger` y `faggot` sí entran, pero se comparan **sin** la reducción de letras repetidas (14.3), porque reducidas quedan iguales a `niger` (el país) y `fagot` (el instrumento).
+
+### 14.3 Cómo se compara
+
+El apodo se guarda **como se escribió** (ya recortado y con los espacios en uno, sección 4). La normalización existe solo para comparar y no se guarda ni se muestra.
+
+**Forma comparable** de un texto, en este orden: (1) minúsculas; (2) sin tildes (la `ñ` pasa a `n`); (3) cambiar `0`→`o`, `1`→`i`, `3`→`e`, `4`→`a`, `5`→`s`, `7`→`t`, `@`→`a`, `$`→`s`; (4) borrar los dígitos que quedan (`2`, `6`, `8`, `9`); (5) reducir toda repetición de una misma letra a una sola (`puuuto` y `putto` quedan `puto`). Las letras de otros alfabetos no se tocan y nunca coinciden con la lista. Cada entrada de `config/apodos.php` se pasa por esta misma forma al cargarse, así que se escribe en su ortografía normal.
+
+**Lista `sin_reducir`.** Para esas dos entradas se usa la misma forma, pero sin el paso (5), tanto en la entrada como en el apodo: `N1gger` se rechaza; `Niger` y `Fagot` pasan. Límite conocido: agregar letras de más (`niggger`) lo esquiva.
+
+**Qué se compara.** Hay coincidencia (apodo rechazado) si la forma comparable es **igual a una entrada** (nunca "contiene") en alguno de estos dos casos:
+
+1. **Cada palabra del apodo.** Se corta, sobre el texto original, en cada espacio, en cada uno de los símbolos `. _ - ! ? * + & ~ ^` y en cada paso de una minúscula a una mayúscula (`MiMierda` da `Mi` y `Mierda`). Los símbolos `$` y `@` y los dígitos **no** cortan, porque cuentan como letras en el paso 3.
+2. **El apodo completo sin separadores**, sacando los espacios y los símbolos de la lista anterior (`p.u.t.a` da `puta`).
+
+**Choques revisados.** Ninguna entrada coincide, como palabra entera o como apodo completo, con una palabra o un nombre común en español o inglés que se haya podido pensar al escribir este contrato (por eso las exclusiones de 14.2). Como no se busca por fragmento, `Scunthorpe` (que contiene `cunt`) o `Nazareno` (que empieza con `naz`) pasan. La reducción a una sola letra no genera choque con ninguna de las 24 entradas de la lista `entradas`, salvo palabras raras que reducidas quedan iguales (por ejemplo `Putto`, la figura del arte, se leería como `puto`): se acepta como falso positivo conocido. La prueba automática verifica los 5 apodos inocentes de 14.6.
+
+Nota: `@` **no** es un carácter permitido del apodo (sección 4), así que el formato lo rechaza antes. Se deja en el paso 3 por si la lista de símbolos cambia.
+
+### 14.4 Respuestas y orden
+
+El filtro rechaza con el código `apodo_prohibido` y un mensaje neutro, **igual para todas las palabras y que no repite lo escrito ni la palabra de la lista**:
+
+> "Ese apodo no está permitido. Elegí otro."
+
+| Formulario | Respuesta | Dónde |
+|---|---|---|
+| `POST /registro` | 302 a `/registro`, el valor escrito se conserva (salvo contraseñas y fecha) | Error en el campo `apodo`, código `apodo_prohibido`. Los otros errores del formulario se muestran igual |
+| `POST /perfil/apodo` | 302 a `/perfil`, conserva lo escrito | `data-error="apodo_prohibido"` |
+
+No hay 500 ni 4xx distinto: es un error de validación como `apodo_invalido`.
+
+**Orden.** Va **después** de la validación de formato (si el formato es inválido, se informa solo el mensaje de formato) y **antes** de cualquier consulta a la base. Por eso un apodo prohibido nunca llega a mostrar "ya está en uso" ni a revelar si existe.
+- Registro: dentro del paso 2 (validar los campos), después de `apodo` válido y antes del paso 5 (insertar). El pedido ya cuenta en los topes de los pasos 0 y 1.
+- Perfil: entre el paso 5 (igual al actual: responde sin escribir) y el paso 6 (abrir la transacción). Se comprueba como el formato: si el apodo está prohibido y la cuenta está en espera de 7 días o en bloqueo por torneo, la respuesta es `apodo_prohibido` (302), no el 409. El pedido ya cuenta en el límite del paso 3. No guarda ni mueve la fecha del último cambio.
+
+### 14.5 Apodos existentes, datos y logs
+
+- **Apodos ya guardados no se tocan:** no hay migración ni revisión masiva. Una cuenta cuyo apodo ya está en la base sigue ingresando y viéndolo. Si envía el mismo apodo desde el perfil, recibe "Ese ya es tu apodo. No hubo cambios." (el paso 5 va antes del filtro). Si intenta otro apodo, o cambiar solo las mayúsculas del suyo, se evalúa como cualquier otro y se rechaza si está prohibido.
+- **Logs:** el rechazo se registra solo con el código: `sesion.registro` con `resultado: rechazado`, `motivo: apodo_prohibido`; `perfil.apodo` con `resultado: rechazado`, `motivo: apodo_prohibido`. **Nunca** el apodo, su forma comparable ni la entrada de la lista que coincidió. Hay que sumar `apodo_prohibido` a la lista de motivos de la sección 10 y de `perfil-e-historial.md`, sección 6.
+- **Idempotencia y reintentos:** la función no tiene estado y no usa servicios: el mismo apodo da siempre el mismo resultado. Repetir el pedido no crea ni cambia nada.
+- **Datos personales:** el apodo es un dato de la persona; no se agrega ningún dato nuevo, ni se guarda el motivo del rechazo.
+
+### 14.6 Ejemplos (ficticios)
+
+| Apodo escrito | Resultado | Por qué (entrada de la lista) |
+|---|---|---|
+| `Puto69` | Rechazado | `puto`; se borran los dígitos 6 y 9 |
+| `Sh1t_Master` | Rechazado | `shit`; `_` corta y `1`→`i` |
+| `Mi3rda` | Rechazado | `mierda`; `3`→`e` |
+| `p.u.t.a` | Rechazado | `puta`; apodo completo sin los puntos |
+| `Naaazi` | Rechazado | `nazi`; letras repetidas |
+| `N1gger` | Rechazado | `nigger`, de la lista `sin_reducir`; `1`→`i` |
+| `Niger` | Pasa | no se reducen las letras repetidas de `nigger` |
+| `Scunthorpe` | Pasa | contiene `cunt` pero no es una palabra de la lista |
+| `Nazareno_77` | Pasa | `nazareno` no es `nazi` |
+| `Shiitake Ninja` | Pasa | `shitake` no está en la lista |
+| `Concha Marina` | Pasa | `concha` no está en la lista (14.2) |
+| `Ana Pérez` | Pasa | ninguna palabra coincide |
+
+Ejemplo de pedido rechazado: `POST /registro` con `apodo=Puto69`, correo `ana@ejemplo.test` y el resto válido: `302` a `/registro`, error en `apodo`: "Ese apodo no está permitido. Elegí otro." Sin cuenta ni sesión.
+
+### 14.7 Límites conocidos y mejora futura
+
+- **Se esquiva** con otras letras (alfabetos distintos que se parecen, como `рuto` con una `р` cirílica), con números o símbolos no previstos como letras (`pvto`), con faltas de ortografía adrede o con palabras ofensivas no incluidas en la lista. También se rechaza por error un apodo de dos palabras que, juntas, forman una entrada (`Pu Ta`), y palabras raras que se reducen a una entrada (`Putto`).
+- **No detecta plurales, femeninos ni derivados** que no estén en la lista (`putos`, `pelotuda`, `fuckers`), ni la palabra pegada a otra sin mayúscula (`elputo`), ni letras de ancho completo (`ｐｕｔｏ`).
+- **No cubre nombres de equipo** ni otros textos del sitio: solo el apodo.
+- **Mejora futura (no decidida):** una lista más amplia y editable sin publicar, detección de letras de otros alfabetos parecidas a las latinas, un sistema de denuncias y moderación de apodos ya guardados.
+
+### 14.8 Criterios de aceptación (continúan los de arriba, que terminan en el 38)
+
+Cuentas ficticias. Apodos rechazados de 14.6: `Puto69`, `Sh1t_Master`, `Mi3rda`, `p.u.t.a`, `Naaazi`. Aceptados: `Scunthorpe`, `Nazareno_77`, `Shiitake Ninja`, `Concha Marina`, `Ana Pérez`.
+
+39. (14 dic.) `config/apodos.php` tiene las 26 entradas de 14.2 (24 en `entradas` y 2 en `sin_reducir`), ninguna es un nombre de persona, y cada una, escrita sola y también en mayúsculas, se rechaza con `apodo_prohibido`. `N1gger` también se rechaza; `Niger` y `Fagot` pasan.
+40. Registro: cada uno de los cinco apodos rechazados con el resto de los campos válidos da 302 a `/registro`, error en `apodo` "Ese apodo no está permitido. Elegí otro.", conserva lo escrito (salvo contraseñas y fecha), no crea cuenta, no inicia sesión y no devuelve 500. El mensaje no contiene lo escrito ni la palabra de la lista.
+41. Perfil: los mismos cinco apodos enviados con una cuenta que puede cambiar dan 302 a `/perfil` con `data-error="apodo_prohibido"` y el mismo mensaje. El apodo de la cuenta no cambia y la fecha del último cambio no se mueve.
+42. Los cinco apodos aceptados se pueden usar en el registro y en el cambio del perfil, y se guardan **tal como se escribieron** (mayúsculas, símbolos y dígitos incluidos).
+43. Orden: (a) un apodo de formato inválido que además contenga una palabra de la lista (por ejemplo `puto<b>`) da el mensaje de formato, no el de `apodo_prohibido`; (b) un apodo prohibido que ya tiene otra cuenta (insertada directo en la base) da `apodo_prohibido`, no `apodo_tomado`; (c) en el perfil, con la cuenta en espera de 7 días o con un torneo en período de bloqueo, un apodo prohibido da 302 `apodo_prohibido`, no 409.
+44. Apodos existentes: una cuenta con un apodo de la lista insertada directo en la base ingresa y ve su apodo en la cabecera y en `/perfil`; enviar ese mismo apodo responde "Ese ya es tu apodo. No hubo cambios."; cambiarlo a otro permitido funciona; cambiar solo sus mayúsculas da `apodo_prohibido`.
+45. Logs: cada rechazo genera `sesion.registro` o `perfil.apodo` con `resultado: rechazado`, `motivo: apodo_prohibido`, en JSON válido, y ningún log contiene el apodo, su forma comparable ni la entrada que coincidió.
+46. Topes: un rechazo por `apodo_prohibido` cuenta en los topes del registro (IP y sitio) y en el de 10 por hora del perfil, igual que cualquier otro pedido que llega a esos pasos. Repetir el mismo pedido da siempre el mismo resultado.
+
+### 14.9 Qué hay que revisar si se aprueba o cambia
+
+`backend` (regla compartida por los dos formularios, `config/apodos.php`, motivo nuevo de log), `frontend` (mostrar el mensaje en `/registro` y `/perfil`), `qa` (criterios 39 a 46 y 50 del perfil), `estado-y-logs.md` y `perfil-e-historial.md` (lista de motivos). Si cambia la lista o las reglas de comparación, revisar 14.3, 14.6 y los criterios 39 a 46.

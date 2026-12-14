@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers;
 
+use App\Cuentas\FiltroDeApodos;
 use App\Cuentas\ReglasCuenta;
 use App\Excepciones\ErrorDeSitio;
 use App\Limites\Contador;
@@ -116,6 +117,10 @@ class RegistroController extends Controller
      */
     private function motivo(array $errores): string
     {
+        if (($errores['apodo'] ?? null) === FiltroDeApodos::MENSAJE) {
+            return 'apodo_prohibido';
+        }
+
         if (count($errores) === 1) {
             if (($errores['fecha_nacimiento'] ?? null) === ReglasCuenta::MENSAJE_MENOR) {
                 return 'edad';

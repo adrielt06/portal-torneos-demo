@@ -167,6 +167,11 @@ final class ReglasCuenta
             $errores['correo'] = self::MENSAJE_CORREO;
         }
 
+        // Sección 14 del contrato: filtro de palabras, antes de cualquier consulta a la base.
+        if (! isset($errores['apodo']) && FiltroDeApodos::prohibido($apodo)) {
+            $errores['apodo'] = FiltroDeApodos::MENSAJE;
+        }
+
         // D-095: con el apodo tomado, si el correo también existe se informa solo el del correo.
         if (! isset($errores['apodo']) && self::apodoEnUso($apodo)) {
             if (! isset($errores['correo']) && DB::table('users')->where('correo', $correo)->exists()) {

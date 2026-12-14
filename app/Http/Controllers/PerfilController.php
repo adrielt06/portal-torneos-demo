@@ -4,6 +4,7 @@ namespace App\Http\Controllers;
 
 use App\Amistades\Ayudas;
 use App\Amistades\ErrorDeRegla;
+use App\Cuentas\FiltroDeApodos;
 use App\Cuentas\ReglasCuenta;
 use App\Excepciones\FallaDeBase;
 use App\Logging\Registro;
@@ -65,8 +66,18 @@ class PerfilController extends Controller
                 throw ErrorDeRegla::campo('apodo_invalido', ReglasCuenta::MENSAJE_APODO);
             }
 
-            // 5. Si es igual al actual, no se escribe. 6 a 9. Transacción y COMMIT.
-            $cambiado = $apodo !== $request->user()->apodo && CambioDeApodo::guardar($yo, $apodo);
+            // 5. Si es igual al actual, no se escribe (responde antes del filtro).
+            if ($apodo === $request->user()->apodo) {
+                $cambiado = false;
+            } else {
+                // Sección 14: filtro de palabras, antes de abrir la transacción (y antes del 409).
+                if (FiltroDeApodos::prohibido($apodo)) {
+                    throw ErrorDeRegla::campo('apodo_prohibido', FiltroDeApodos::MENSAJE);
+                }
+
+                // 6 a 9. Transacción y COMMIT.
+                $cambiado = CambioDeApodo::guardar($yo, $apodo);
+            }
         } catch (ErrorDeRegla $e) {
             $this->registrar('rechazado', $e->codigo, $yo);
 

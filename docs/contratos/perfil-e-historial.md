@@ -80,8 +80,9 @@ Formulario (`application/x-www-form-urlencoded`).
 | RN-PH-03 | Si el apodo normalizado es idéntico al actual, no se modifica nada y se informa |
 | RN-PH-04 | El apodo anterior queda libre de inmediato y otra cuenta puede tomarlo (quien lo dejó no puede recuperarlo antes de 7 días). No se guarda un historial de apodos |
 | RN-PH-05 | Amistades, bloqueos, código de amigo e inscripciones están ligados a la cuenta y no cambian. El apodo nuevo se ve en todos esos lugares, incluida la lista pública de inscriptos |
-| RN-PH-06 | No se puede cambiar el apodo mientras **al menos un** torneo con inscripción activa esté en su período de bloqueo: desde que vence su plazo hasta que comienza (4.1). Vale también para cambios de solo mayúsculas |
+| RN-PH-06 | No se puede cambiar el apodo mientras **al menos un** torneo con inscripción activa esté en su período de bloqueo: desde que vence su plazo hasta que comienza (4.1). Un torneo **cancelado** no bloquea, y una inscripción **descalificada** tampoco (solo cuentan las inscripciones activas). Vale también para cambios de solo mayúsculas |
 | RN-PH-07 | Entre un cambio de apodo y el siguiente pasan al menos 7 días (4.2). El primer cambio es libre. Se aplica **además** de RN-PH-06: para cambiar hay que cumplir las dos |
+| RN-PH-08 | *(propuesta, 14/12/2026)* Filtro básico de palabras ofensivas: regla completa en `sesion.md`, sección 14. Va después del paso 5 y antes del paso 6; da 302 a `/perfil` con `data-error="apodo_prohibido"` y "Ese apodo no está permitido. Elegí otro."; no guarda ni mueve la fecha del cambio. Motivo de log nuevo `apodo_prohibido` en `perfil.apodo` (sección 6) |
 
 **Orden:** (1) CSRF; (2) sesión; (3) contar el pedido en el límite; (4) normalizar y validar; (5) si es igual al actual, responder sin escribir; (6) abrir una transacción y bloquear la fila de la cuenta de la sesión; (7) comprobar el plazo del reglamento (4.1); (8) comprobar la espera de 7 días (4.2); (9) guardar el apodo y la fecha del cambio en la misma sentencia y cerrar la transacción; (10) recién después, log y respuesta. Si algo falla, no se guarda ninguno de los dos datos.
 
@@ -89,7 +90,7 @@ Formulario (`application/x-www-form-urlencoded`).
 
 **De dónde sale.** De una columna nueva, `torneos.dias_limite_apodo`: entero de 1 a 365, o vacío = ese torneo no limita. La aplicación **no interpreta el texto del reglamento**. Los valores copian lo que dicen hoy los reglamentos vigentes:
 
-| Torneo (reglamento vigente) | Qué dice | `dias_limite_apodo` | `fecha_inicio` | Bloqueado desde (00:00 UTC) |
+| Torneo (reglamento vigente) | Qué dice | `dias_limite_apodo` | `fecha_inicio` | Bloqueado desde (00:00, hora de Argentina) |
 |---|---|---|---|---|
 | `liga-futbol-virtual-1v1` (v3) | Artículo "Cuentas": hasta 3 días antes del inicio | 3 | 12/04/2027 | 09/04/2027 |
 | `torneo-cartas-digital` (v2) | Artículo "Cuentas y cambios de jugadores": hasta 7 días antes del inicio | 7 | 10/05/2027 | 03/05/2027 |
@@ -98,7 +99,7 @@ Formulario (`application/x-www-form-urlencoded`).
 
 Hace falta **una migración nueva** que agregue la columna (nula, con su restricción) y complete 3 y 7 en esos dos torneos, solo donde esté vacía. No modifica reglamentos ni borra filas. Si una versión nueva de un reglamento cambia el plazo, la columna se actualiza junto con ella: nada lo hace automáticamente.
 
-**Cuándo bloquea.** Inicio = `fecha_inicio` a las 00:00 UTC. Momento límite = inicio menos `dias_limite_apodo` días. Con el reloj UTC del servidor, bloquea **desde el momento límite (incluido) hasta el inicio (excluido)**. Antes del momento límite, y desde el inicio en adelante, se puede cambiar.
+**Cuándo bloquea.** Inicio = `fecha_inicio` a las 00:00 de Argentina. Momento límite = inicio menos `dias_limite_apodo` días. Con el reloj del servidor, bloquea **desde el momento límite (incluido) hasta el inicio (excluido)**. Antes del momento límite, y desde el inicio en adelante, se puede cambiar.
 
 | Situación de la cuenta en un torneo con plazo | ¿Bloquea? |
 |---|---|
@@ -112,13 +113,13 @@ Hace falta **una migración nueva** que agregue la columna (nula, con su restric
 
 **En la página.** Si está bloqueada, `GET /perfil` no muestra el formulario y muestra, con `data-estado="apodo_bloqueado"`, el mismo mensaje del error. Es informativo: el POST vuelve a comprobarlo.
 
-**Cómo se destraba.** Solo, cuando comienza el torneo. Antes, dando de baja la inscripción (o saliendo del equipo), según `amistades-e-inscripcion.md`.
+**Cómo se destraba.** Solo, cuando comienza el torneo. Antes, dando de baja la inscripción (o saliendo del equipo), según `amistades-e-inscripcion.md`. También se destraba si el torneo se cancela o la inscripción se descalifica (decisión de la persona responsable, 14/12/2026).
 
 ### 4.2 Espera de 7 días entre cambios
 
 **Dato nuevo.** `users.apodo_cambiado_en`: momento (`timestamptz`) del último cambio de apodo, vacío si nunca se cambió. Hace falta **una migración nueva** que agregue la columna, nula y sin valor por defecto. Las cuentas existentes y las nuevas quedan vacías, así que su primer cambio es libre. El registro no la completa.
 
-**Cuándo bloquea.** Con la columna vacía, no bloquea. Si no, se puede volver a cambiar cuando el reloj UTC del servidor llega a `apodo_cambiado_en` + 7 días (168 horas exactas); antes de ese instante, no.
+**Cuándo bloquea.** Con la columna vacía, no bloquea. Si no, se puede volver a cambiar cuando el reloj del servidor llega a `apodo_cambiado_en` + 7 días (168 horas exactas); antes de ese instante, no.
 
 **Qué actualiza la fecha.** Solo un cambio guardado, incluido uno de solo mayúsculas (S5). No la actualizan el apodo idéntico al actual ni ningún pedido rechazado (formato, apodo en uso, plazo, espera o límite).
 
@@ -135,9 +136,10 @@ Hace falta **una migración nueva** que agregue la columna (nula, con su restric
 | Correcto | 302 a `/perfil` | (aviso) | "Apodo actualizado." |
 | Igual al actual | 302 a `/perfil` | (aviso) | "Ese ya es tu apodo. No hubo cambios." |
 | Vacío o formato inválido | 302 a `/perfil`, conserva lo escrito | `apodo_invalido` | "El apodo debe tener entre 3 y 30 caracteres: letras, números, espacios o los símbolos . _ - ! ? * + $ & ~ ^" |
+| Palabra no permitida (`sesion.md`, sección 14) | 302 a `/perfil`, conserva lo escrito | `apodo_prohibido` | "Ese apodo no está permitido. Elegí otro." |
 | Lo usa otra cuenta | 302 a `/perfil`, conserva lo escrito | `apodo_tomado` | "Ese apodo ya está en uso. Elegí otro." |
-| Plazo vencido (4.1) | 409, mostrando `/perfil`; no cambia nada | `apodo_bloqueado` | "No podés cambiar tu apodo: estás inscripto en {torneo} y su reglamento permitía cambiarlo hasta {N} días antes del inicio. El plazo venció el dd/mm/aaaa a las 00:00 (UTC)." |
-| Espera de 7 días sin cumplir (4.2) | 409, mostrando `/perfil`; no cambia nada | `apodo_espera` | "Cambiaste tu apodo hace poco. Podés volver a cambiarlo desde el dd/mm/aaaa a las HH:mm (UTC)." (si hay segundos, se redondea al minuto siguiente) |
+| Plazo vencido (4.1) | 409, mostrando `/perfil`; no cambia nada | `apodo_bloqueado` | "No podés cambiar tu apodo: estás inscripto en {torneo} y su reglamento permitía cambiarlo hasta {N} días antes del inicio. El plazo venció el dd/mm/aaaa a las 00:00 (hora de Argentina)." |
+| Espera de 7 días sin cumplir (4.2) | 409, mostrando `/perfil`; no cambia nada | `apodo_espera` | "Cambiaste tu apodo hace poco. Podés volver a cambiarlo desde el dd/mm/aaaa a las HH:mm (hora de Argentina)." (si hay segundos, se redondea al minuto siguiente) |
 | CSRF ausente o vencido | 419 | | "La página caducó. Volvé a cargar el formulario e intentá de nuevo." |
 | Sin sesión (con CSRF válido) | 302 a `/ingreso` | | |
 | Límite superado | 429 con `Retry-After`, mostrando `/perfil` | `limite_usuario` | "Hiciste demasiados intentos. Probá de nuevo en N minutos." |
@@ -162,8 +164,9 @@ Responde 200. Incluye las inscripciones en las que la cuenta de la sesión es **
 | Equipo | Nombre del equipo, o "Individual" |
 | Mi rol | Capitán, titular o suplente |
 | Compañeros | Solo sus apodos actuales y su rol. Nada si es individual o está dada de baja |
-| Situación | "Dada de baja" si la inscripción está en `baja`; si no, "Ya comenzó" cuando el momento actual (UTC del servidor) es igual o posterior a `fecha_inicio` 00:00 UTC; si no, "Por jugarse" |
+| Situación | "Dada de baja" si la inscripción está en `baja`; "Descalificada" si está `descalificada` (con el motivo, solo a los integrantes de ese equipo); si no, "Ya comenzó" cuando el momento actual es igual o posterior a `fecha_inicio` 00:00 de Argentina; si no, "Por jugarse" |
 
+- **Estados del torneo (D-115 a D-117; reglas en `panel-administrador.md`, 11.2 punto 7):** un torneo `borrador` nunca tiene inscripciones y no aparece. Uno `activo` se muestra como arriba. Uno `cancelado` agrega la marca "Torneo cancelado" con el motivo, con prioridad visual sobre "Por jugarse"/"Ya comenzó". Una inscripción `descalificada` se muestra como "Descalificada" y no como activa; nada de esto se duplica acá.
 - **Orden:** por fecha de inicio, la más nueva primero; a igual fecha, la inscripción creada más recientemente.
 - **Tope:** las primeras 50 filas en ese orden, sin paginación.
 - **Vacío:** "Todavía no participaste en ningún torneo." con enlace a `/torneos`.
@@ -185,7 +188,7 @@ Responde 200. Incluye las inscripciones en las que la cuenta de la sesión es **
 
 No se crean tablas. Las columnas nuevas son dos: el plazo del torneo (4.1) y la fecha del último cambio de apodo (4.2). Nada sale del sistema. No se muestran la contraseña ni su hash, el número de usuario, ni correos ajenos.
 
-**Evento de log nuevo** (hay que agregarlo a la lista permitida de `estado-y-logs.md`): `perfil.apodo`, con `resultado` (`ok`, `rechazado`, `bloqueado`, `fallido`), `motivo` (`sin_cambios`, `apodo_invalido`, `apodo_tomado`, `apodo_bloqueado`, `apodo_espera`, `limite_usuario`) y `usuario` (número propio). Ver la página no genera evento propio.
+**Evento de log nuevo** (hay que agregarlo a la lista permitida de `estado-y-logs.md`): `perfil.apodo`, con `resultado` (`ok`, `rechazado`, `bloqueado`, `fallido`), `motivo` (`sin_cambios`, `apodo_invalido`, `apodo_prohibido`, `apodo_tomado`, `apodo_bloqueado`, `apodo_espera`, `limite_usuario`) y `usuario` (número propio). Ver la página no genera evento propio.
 
 ## 7. Ejemplos ficticios
 
@@ -202,8 +205,8 @@ Perfil de "Lucia Prueba" (`lucia.prueba@ejemplo.test`):
 | `apodo=  Lucia    Cometa  ` repetido después | 302, "Ese ya es tu apodo. No hubo cambios." |
 | `apodo=MATEO PRUEBA` (de otra cuenta) | 302, "Ese apodo ya está en uso. Elegí otro." |
 | `apodo=ab` | 302, mensaje de `apodo_invalido` |
-| Cambio pedido el 05/05/2027 estando inscripta en el torneo de cartas | 409: "No podés cambiar tu apodo: estás inscripto en Torneo de juego de cartas digital (ficticio) y su reglamento permitía cambiarlo hasta 7 días antes del inicio. El plazo venció el 03/05/2027 a las 00:00 (UTC)." |
-| Segundo cambio, habiendo hecho el primero el 10/12/2026 a las 15:30:00 UTC | 409: "Cambiaste tu apodo hace poco. Podés volver a cambiarlo desde el 17/12/2026 a las 15:30 (UTC)." |
+| Cambio pedido el 05/05/2027 estando inscripta en el torneo de cartas | 409: "No podés cambiar tu apodo: estás inscripto en Torneo de juego de cartas digital (ficticio) y su reglamento permitía cambiarlo hasta 7 días antes del inicio. El plazo venció el 03/05/2027 a las 00:00 (hora de Argentina)." |
+| Segundo cambio, habiendo hecho el primero el 10/12/2026 a las 15:30:00 (hora de Argentina) | 409: "Cambiaste tu apodo hace poco. Podés volver a cambiarlo desde el 17/12/2026 a las 15:30 (hora de Argentina)." |
 | Undécimo pedido en la hora | 429 con `Retry-After` |
 
 ## 8. Criterios de aceptación
@@ -237,7 +240,7 @@ Los nombres y las fechas de la sección 7 son ilustrativos; las pruebas crean su
 17. Sin inscripciones: "Todavía no participaste en ningún torneo." con enlace a `/torneos`.
 18. Con inscripciones en dos torneos, aparecen las dos con torneo, fecha, equipo o "Individual", rol y situación, en el orden de la sección 5.
 19. Un titular y un suplente ven la inscripción con su rol y los apodos de sus compañeros.
-20. Con reloj controlado: un segundo antes de `fecha_inicio` 00:00 UTC dice "Por jugarse"; en ese instante, "Ya comenzó".
+20. Con reloj controlado: un segundo antes de `fecha_inicio` 00:00 de Argentina dice "Por jugarse"; en ese instante, "Ya comenzó".
 21. Tras la baja del equipo, el capitán ve la fila "Dada de baja" sin compañeros; los demás integrantes no la ven.
 22. Quien salió de un equipo ya no lo ve.
 23. Con 51 inscripciones propias se muestran 50.
@@ -257,14 +260,14 @@ El estado "Ya comenzó" y el bloqueo del apodo no se pueden ver en el sitio hast
 ### Plazo del apodo (automáticas, con reloj controlado)
 
 28. Con inscripción activa en un torneo de plazo 3: un segundo antes del momento límite el cambio funciona; en ese instante da 409 `apodo_bloqueado`, sin cambios en la base.
-29. Con plazo 7, el límite es 7 días antes de `fecha_inicio` 00:00 UTC.
+29. Con plazo 7, el límite es 7 días antes de `fecha_inicio` 00:00 de Argentina.
 30. Estando bloqueada, `GET /perfil` no muestra el formulario y muestra el mensaje con el nombre del torneo, los días y la fecha.
 31. Con inscripción solo en un torneo sin plazo, el cambio funciona el día antes del inicio y también después.
 32. Con dos inscripciones, una en período de bloqueo y otra con el plazo sin vencer o ya comenzada: bloquea y nombra la que está en el período. Con las dos en el período, nombra la que venció primero.
 33. Tras dar de baja la inscripción antes del inicio, el cambio funciona. Quien salió de un equipo tampoco queda bloqueado.
 34. Un titular y un suplente quedan bloqueados igual que el capitán.
 35. Inscribirse después del momento límite, con las inscripciones todavía abiertas, bloquea de inmediato.
-36. Con inscripción activa: un segundo antes de `fecha_inicio` 00:00 UTC da 409 `apodo_bloqueado`; en ese instante y después, el cambio funciona y `/perfil` vuelve a mostrar el formulario (sin espera de 7 días pendiente). Con espera pendiente, desde el inicio responde `apodo_espera`.
+36. Con inscripción activa: un segundo antes de `fecha_inicio` 00:00 de Argentina da 409 `apodo_bloqueado`; en ese instante y después, el cambio funciona y `/perfil` vuelve a mostrar el formulario (sin espera de 7 días pendiente). Con espera pendiente, desde el inicio responde `apodo_espera`.
 37. Estando bloqueada: cambiar solo mayúsculas da 409; enviar el apodo idéntico responde "Ese ya es tu apodo. No hubo cambios."; pedir el apodo de otra cuenta da `apodo_bloqueado`, no `apodo_tomado`.
 38. El bloqueo de una cuenta no afecta a otra sin inscripciones. Los pedidos bloqueados cuentan en el tope de 10 por hora.
 39. Después de la migración, la liga tiene 3, cartas 7 y los otros dos torneos vacío; no cambian reglamentos ni inscripciones. La base rechaza 0 y 366.
@@ -280,6 +283,11 @@ El estado "Ya comenzó" y el bloqueo del apodo no se pueden ver en el sitio hast
 46. En espera y además con un torneo en período de bloqueo: `apodo_bloqueado`. Con la espera cumplida y el torneo todavía en ese período, sigue `apodo_bloqueado`.
 47. Dos cambios simultáneos de la misma cuenta a apodos distintos: uno se guarda y el otro da `apodo_espera`; ningún 500.
 48. La espera de una cuenta no afecta a otra, y otra cuenta puede tomar el apodo que quedó libre.
+49. Con inscripción activa en un torneo dentro de su plazo, el cambio da 409 `apodo_bloqueado`. Al cancelar ese torneo, el cambio se acepta. Si además hay otro torneo activo dentro de su plazo, el cambio sigue bloqueado por ese otro.
+
+### Filtro de palabras ofensivas (propuesta)
+
+50. Valen los criterios 39 a 46 de `sesion.md`, sección 14.8, aplicados a `POST /perfil/apodo` (`apodo_prohibido`, orden respecto de `apodo_espera` y `apodo_bloqueado`, apodo existente sin tocar, log sin el apodo).
 
 ## 9. Supuestos (por confirmar)
 
@@ -298,11 +306,11 @@ Además: `fecha_inicio` está cargada en todos los torneos; el límite de 10 por
 - `base-de-datos`: migraciones nuevas con `torneos.dias_limite_apodo` y sus dos valores (4.1) y con `users.apodo_cambiado_en` (4.2).
 - `backend`: dos rutas, cambio de apodo con el control de plazo y de espera, consulta del historial, límite y evento.
 - `frontend`: página `/perfil` (incluidos los estados bloqueado y en espera), enlace en el menú, mensajes.
-- `qa`: criterios 1 a 48.
+- `qa`: criterios 1 a 50.
 - `estado-y-logs.md`: agregar las rutas y el evento `perfil.apodo`.
 - `sesion.md`: aclarar que el apodo se puede cambiar desde el perfil, con el plazo de 4.1.
 - `reglamentos-y-asistente.md` 2.1: sumar la columna a `torneos`; `fecha_inicio` ya no es solo informativa.
-- Cuando exista el panel del administrador: al crear o editar un torneo tiene que poder cargarse el plazo, y cambiar `fecha_inicio` mueve el bloqueo. Si permite cancelar un torneo o descalificar un equipo, hay que decidir si eso destraba el apodo y sumar esas situaciones al historial.
+- Cuando exista el panel del administrador: al crear o editar un torneo tiene que poder cargarse el plazo, y cambiar `fecha_inicio` mueve el bloqueo. El panel ya permite cancelar un torneo y descalificar un equipo: el historial ya muestra esas situaciones (sección 5). **Resuelta (decisión de la persona responsable, 14/12/2026):** un torneo cancelado o una inscripción descalificada no bloquean el cambio de apodo (RN-PH-06; criterio 49). Falta que `panel-administrador.md` lo diga.
 
 ## 11. Respuestas de la persona responsable (10 de diciembre de 2026)
 

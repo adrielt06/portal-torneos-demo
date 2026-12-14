@@ -18,7 +18,7 @@
   @php
       $roles = ['capitan' => 'Capitán', 'titular' => 'Titular', 'suplente' => 'Suplente'];
       $situaciones = ['baja' => 'Dada de baja', 'comenzado' => 'Ya comenzó', 'por_jugarse' => 'Por jugarse', 'descalificada' => 'Descalificada'];
-      $errorDeCampo = ! empty($error) && in_array($error['codigo'], ['apodo_invalido', 'apodo_tomado'], true);
+      $errorDeCampo = ! empty($error) && in_array($error['codigo'], ['apodo_invalido', 'apodo_prohibido', 'apodo_tomado'], true);
       $escrito = $anterior['apodo'] ?? '';
       $escrito = is_string($escrito) ? $escrito : '';
   @endphp
