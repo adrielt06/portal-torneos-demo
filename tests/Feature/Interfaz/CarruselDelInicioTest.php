@@ -209,6 +209,22 @@ class CarruselDelInicioTest extends CasoDeAmistades
         }
     }
 
+    public function test_carrusel_del_inicio_no_muestra_un_torneo_cancelado_aunque_haya_estado_publicado_y_si_el_activo_publicado(): void
+    {
+        $activo = Torneo::factory()->create(['nombre' => $this->nombreUnico('Copa Activa Destacada')]);
+        $cancelado = Torneo::factory()->cancelado()->create(['nombre' => $this->nombreUnico('Copa Cancelada Destacada')]);
+        $this->assertNotNull($cancelado->publicado_en, 'Premisa de la prueba: el cancelado estuvo publicado');
+
+        $html = $this->inicio();
+        $carrusel = $this->carrusel($html);
+        $slugs = $this->slugsEnlazados($carrusel);
+
+        $this->assertContains($activo->slug, $slugs, 'El torneo activo publicado sí aparece en el carrusel del inicio');
+        $this->assertNotContains($cancelado->slug, $slugs, 'Un cancelado publicado no está en el carrusel del inicio (sección 11.2, punto 1)');
+        $this->assertStringNotContainsString($cancelado->nombre, $this->normal($carrusel->textContent), 'Su nombre no aparece en el carrusel');
+        $this->assertStringNotContainsString('/torneos/'.$cancelado->slug, $html, 'Ningún enlace del inicio lo apunta');
+    }
+
     public function test_lista_publica_oculta_borradores_y_muestra_un_cancelado_publicado_con_la_marca(): void
     {
         $borrador = Torneo::factory()->borrador()->create(['nombre' => $this->nombreUnico('Copa Borrador')]);

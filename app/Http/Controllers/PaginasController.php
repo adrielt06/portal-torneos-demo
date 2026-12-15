@@ -15,7 +15,7 @@ class PaginasController extends Controller
     public function inicio(): View
     {
         try {
-            $torneos = Torneo::query()->whereNotNull('publicado_en')->with('reglamentoVigente')->orderBy('nombre')->get();
+            $torneos = Torneo::query()->whereNotNull('publicado_en')->where('estado', '!=', Torneo::ESTADO_CANCELADO)->with('reglamentoVigente')->orderBy('nombre')->get();
         } catch (\Throwable) {
             // Si la base no responde, el inicio se muestra igual, sin torneos.
             $torneos = collect();
