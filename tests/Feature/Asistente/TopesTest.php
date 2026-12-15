@@ -547,6 +547,29 @@ class TopesTest extends CasoDeAsistente
         $this->assertSame(4, $respuesta->json('restantes_hoy'), 'El día nuevo arranca con 5 disponibles');
     }
 
+    public function test_decision_15_12_el_tope_del_jugador_agotado_a_las_20_50_de_argentina_sigue_a_las_20_59_y_vuelve_a_las_21_01(): void
+    {
+        $ar = 'America/Argentina/Buenos_Aires';
+        $usuario = $this->jugadorConsentido();
+
+        $this->travelTo(Carbon::parse('2026-12-10 20:50:00', $ar));
+        $this->assertSame('2026-12-10 23:50:00', now()->utc()->format('Y-m-d H:i:s'));
+        for ($i = 0; $i < 5; $i++) {
+            $this->pregunta($usuario)->assertOk();
+            $this->assertCount(1, $this->llamadas, 'Cada una de las 5 del día llega al simulado');
+        }
+
+        $this->travelTo(Carbon::parse('2026-12-10 20:59:00', $ar));
+        $this->afirmar429($this->pregunta($usuario), 'limite_cuenta_dia', self::MSG_LIMITE_DIA);
+
+        $this->travelTo(Carbon::parse('2026-12-10 21:01:00', $ar));
+        $this->assertSame('2026-12-11 00:01:00', now()->utc()->format('Y-m-d H:i:s'));
+        $respuesta = $this->pregunta($usuario);
+        $respuesta->assertOk();
+        $this->assertSame(4, $respuesta->json('restantes_hoy'), 'A las 21:01 de Argentina arranca un día nuevo con 5 disponibles');
+        $this->assertCount(1, $this->llamadas, 'La de las 21:01 llegó al simulado');
+    }
+
     public function test_criterio_31_el_mensual_no_se_reinicia_a_medianoche_del_dia_siguiente_y_si_el_dia_1_a_las_00_00_utc(): void
     {
         $otro = $this->jugador()->id;
