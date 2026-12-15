@@ -25,7 +25,7 @@ Todas salen de `consultas_asistente` y `estado_asistente`, con los **topes efect
 
 | Cifra | Cómo se calcula | Se compara con |
 |---|---|---|
-| Llamadas del sitio hoy | Suma de `llamadas_enviadas` con `creada_en` en el día UTC actual (cuenta reintentos y fallas, como el tope) | Tope diario del sitio (250 por defecto; cambio del 8/12/2026, antes 500) |
+| Llamadas del sitio hoy | Suma de `llamadas_enviadas` con `creada_en` en el día UTC actual, que se renueva a las 21:00 de Argentina (00:00 UTC) (cuenta reintentos y fallas, como el tope) | Tope diario del sitio (250 por defecto; cambio del 8/12/2026, antes 500) |
 | Llamadas del sitio este mes | Igual, con el mes calendario UTC | Tope mensual del sitio (7.500) (cambio del 8/12/2026, antes 15.000) |
 | Consultas hoy | Cantidad de filas de hoy (informativa: una consulta con reintento son 2 llamadas) | Sin tope |
 | Mi cuenta: intentos esta hora | Filas de la cuenta de **quien mira** (`usuario_id`) en la hora UTC actual | Tope de administrador por hora (30) |
@@ -38,7 +38,7 @@ Todas salen de `consultas_asistente` y `estado_asistente`, con los **topes efect
 
 Reglas de cálculo:
 
-- **Zona horaria y corte del día: los mismos que los topes** (sección 7 del contrato madre): ventanas fijas en **UTC**, el día empieza a las 00:00 UTC y el mes el día 1 a las 00:00 UTC. Se usa `Ventanas::ahora()` para que el reloj controlado de las pruebas valga también acá. Junto a cada título de "hoy" se muestra el texto "Desde las 21:00 de ayer (hora de Argentina)" y "Se reinicia a las 21:00 (hora de Argentina)".
+- **Zona horaria y corte del día: los mismos que los topes** (sección 7 del contrato madre): ventanas fijas en **UTC**, el día empieza a las 00:00 UTC (21:00 de Argentina del día anterior) y el mes el día 1 a las 00:00 UTC (21:00 de Argentina del último día del mes anterior). Los conteos diarios se renuevan así a las 21:00 de Argentina. Se usa `Ventanas::ahora()` para que el reloj controlado de las pruebas valga también acá. Junto a cada título de "hoy" se muestra el texto "Desde las 21:00 de ayer (hora de Argentina)" y "Se reinicia a las 21:00 (hora de Argentina)".
 - Si no hay datos: ceros, la latencia dice "Sin datos" (nunca 0) y no hay error.
 - Una neurona o un token nulo es "no informado": **nunca se estima ni se toma como 0 en la mediana**; en las sumas simplemente no aporta, y por eso se muestra "N consultas sin dato".
 - Las filas `reservada` interrumpidas cuentan en las llamadas (igual que en el tope) y no aportan a `ms`.
@@ -92,7 +92,7 @@ Si cualquiera de las consultas falla, la página responde 503 con el mensaje de 
 
 ## 7. Ejemplo ficticio
 
-Hoy, 15:40 UTC, con topes por defecto: 82 llamadas del sitio hoy (4 son reintentos), 61 consultas, 410 llamadas este mes, 3.912,50 neuronas (2 consultas sin dato), 187.400 tokens de entrada y 21.300 de salida, mediana de 6.840 ms, fallas: 3 `timeout`, 1 `http_5xx`, el resto en 0. Estado: `cerrado`, 1 falla seguida.
+Hoy, 12:40 (hora de Argentina; 15:40 UTC), con topes por defecto: 82 llamadas del sitio hoy (4 son reintentos), 61 consultas, 410 llamadas este mes, 3.912,50 neuronas (2 consultas sin dato), 187.400 tokens de entrada y 21.300 de salida, mediana de 6.840 ms, fallas: 3 `timeout`, 1 `http_5xx`, el resto en 0. Estado: `cerrado`, 1 falla seguida.
 
 Alertas: "Sin alertas de cupo: el sitio usó 82 de 250 llamadas hoy (33 %)". Sin alertas críticas. (cambio del 8/12/2026)
 
