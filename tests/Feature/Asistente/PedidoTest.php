@@ -167,6 +167,34 @@ class PedidoTest extends CasoDeAsistente
         $this->afirmarNadaReservado(['filas' => 0, 'llamadas' => 0]);
     }
 
+    public function test_decision_15_12_un_torneo_en_borrador_con_reglamento_vigente_devuelve_422_pedido_invalido_sin_llamar_al_modelo(): void
+    {
+        $usuario = $this->jugadorConsentido();
+        $borrador = \App\Models\Torneo::factory()->create(['slug' => 'torneo-borrador-con-reglamento']);
+        \App\Models\Reglamento::factory()->create(['torneo_id' => $borrador->id, 'version' => 1, 'vigente' => true]);
+        DB::table('torneos')->where('id', $borrador->id)->update(['estado' => 'borrador', 'publicado_en' => null]);
+        $antes = $this->conteo();
+
+        $respuesta = $this->consultar($usuario, $this->cuerpo(['torneo' => 'torneo-borrador-con-reglamento']));
+
+        $json = $this->afirmarError($respuesta, 422, 'pedido_invalido');
+        $this->assertSame(self::MSG_TORNEO, $json['campos']['torneo'] ?? null);
+        $this->afirmarNadaReservado($antes, 'Un borrador no se pregunta aunque tenga reglamento vigente.');
+    }
+
+    public function test_decision_15_12_control_el_mismo_torneo_publicado_con_ese_reglamento_se_acepta(): void
+    {
+        $usuario = $this->jugadorConsentido();
+        $torneo = \App\Models\Torneo::factory()->create(['slug' => 'torneo-publicado-con-reglamento']);
+        \App\Models\Reglamento::factory()->create(['torneo_id' => $torneo->id, 'version' => 1, 'vigente' => true]);
+        DB::table('torneos')->where('id', $torneo->id)->update(['estado' => 'activo']);
+
+        $respuesta = $this->preguntar($usuario, null, ['torneo' => 'torneo-publicado-con-reglamento']);
+
+        $respuesta->assertOk();
+        $this->assertCount(1, $this->llamadas, 'El torneo publicado sí llega al simulado');
+    }
+
     public function test_criterio_15_un_pedido_con_varios_campos_invalidos_informa_cada_uno(): void
     {
         $usuario = $this->jugadorConsentido();

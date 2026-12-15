@@ -46,13 +46,14 @@ final class ValidadorPedido
             $errores['pregunta'] = self::MENSAJE_PREGUNTA;
         }
 
-        // Torneo: slug de un torneo existente con reglamento vigente.
+        // Torneo: slug de un torneo existente, publicado (publicado_en no nulo: un borrador, aunque tenga
+        // reglamento vigente, no es público) y con reglamento vigente.
         $reglamento = null;
         $slug = $datos['torneo'] ?? null;
         if (is_string($slug) && preg_match('/\A[a-z0-9-]{1,60}\z/', $slug) === 1) {
             $reglamento = Reglamento::query()
                 ->where('vigente', true)
-                ->whereHas('torneo', fn (Builder $consulta) => $consulta->where('slug', $slug))
+                ->whereHas('torneo', fn (Builder $consulta) => $consulta->where('slug', $slug)->whereNotNull('publicado_en'))
                 ->with(['torneo', 'articulos'])
                 ->first();
         }
