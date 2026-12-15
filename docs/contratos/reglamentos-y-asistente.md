@@ -179,7 +179,7 @@ Se guarda en `consentimientos_asistente`: `usuario_id`, `version`, `aceptado_en`
 | Campo | Reglas |
 |---|---|
 | `pregunta` | Obligatorio, texto. Se normaliza: UTF-8 válido, cada secuencia de espacios, tabulaciones y saltos de línea pasa a un espacio, se recorta, y `<` y `>` pasan a un espacio (para que no puedan cerrar ni imitar las marcas que separan la pregunta del resto). Después: de **3 a 500 caracteres**, sin caracteres de control |
-| `torneo` | Obligatorio, `slug` de un torneo existente **con reglamento vigente** y **que no esté en `borrador`**: un torneo en borrador responde 422 `pedido_invalido` con `campos`, igual que uno inexistente, sin reservar ni contar nada (`panel-administrador.md`, 11.2 punto 9) |
+| `torneo` | Obligatorio, `slug` de un torneo existente **con reglamento vigente** y **que no esté en `borrador` ni `cancelado`**: un torneo en borrador o cancelado responde 422 `pedido_invalido` con `campos`, igual que uno inexistente, sin llamar al modelo, sin reservar ni contar nada (*desde el 15/12*, decisión de la persona responsable, motivo "evitar gasto innecesario de cuota"; `panel-administrador.md`, 11.2 punto 9) |
 | `clave_idempotencia` | Obligatorio, UUID versión 4 |
 | `modo` | Opcional. **Solo lo usa una cuenta con rol `administrador`**: `A`, `B` o `C` (se admiten minúsculas), para elegir el modo del modelo en esa consulta (sección 8.3). Para el resto de las cuentas **se ignora**, sea cual sea su valor, y se usa `ASISTENTE_MODO_MODELO`. Con rol `administrador`, un valor distinto de `A`, `B` y `C` da 422 |
 
@@ -676,7 +676,7 @@ Se usa PostgreSQL real y la IA simulada. Ninguna prueba llama a Cloudflare.
 **Consulta: pedido y orden**
 
 14. Sin `X-CSRF-TOKEN` el resultado es 419; con token válido y sin usuario, 401 JSON (no 302).
-15. 422 sin fila ni llamada para: `pregunta` ausente, vacía, solo espacios, de 2 caracteres, de 501 caracteres, con caracteres de control o UTF-8 inválido; `torneo` ausente, inexistente, en `borrador` o sin reglamento vigente; `clave_idempotencia` ausente o mal formada. 500 caracteres exactos y 3 exactos se aceptan.
+15. 422 sin fila ni llamada para: `pregunta` ausente, vacía, solo espacios, de 2 caracteres, de 501 caracteres, con caracteres de control o UTF-8 inválido; `torneo` ausente, inexistente, en `borrador`, `cancelado` (desde el 15/12) o sin reglamento vigente; `clave_idempotencia` ausente o mal formada. 500 caracteres exactos y 3 exactos se aceptan.
 16. Campos extra (`modelo=otro`, `reglamento=hola`, `max_completion_tokens=5`) no cambian lo que se envía.
 17. Con `ASISTENTE_HABILITADO=false`, el resultado es 503 `asistente_apagado` y no hay fila ni llamada; sin `WORKERS_AI_ACCOUNT_ID` o `WORKERS_AI_TOKEN`, 503 `no_configurado`, sin fila.
 18. El pedido simulado va a la ruta `ai/run` con el modelo fijo, con `max_completion_tokens` 1000 y `stream` en `false`; lleva **todos** los artículos de la versión **vigente** del torneo pedido (no los de otra versión ni de otro torneo) y la pregunta entre las marcas; no contiene apodo, correo, número de usuario, clave ni identificador de cuenta; una pregunta con `<` o `>` llega sin esos caracteres.

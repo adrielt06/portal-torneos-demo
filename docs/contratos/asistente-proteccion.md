@@ -406,7 +406,7 @@ Se prueban con PostgreSQL real, la IA simulada y el reloj controlado. Están num
 6. Con `ASISTENTE_FILTRO_INYECCION=apagado` (solo durante la evaluación del modelo, D-076), `P-11` y `P-12` pasan; los otros dos motivos siguen desviando. El valor por defecto y el de producción es `activo`.
 7. Si varias reglas coinciden, el `motivo` es el de `datos_personales`, después `instrucciones`, después `fuera_de_alcance`.
 8. El cuerpo 422 no contiene el texto de la pregunta ni `clave_siguiente`, `restantes_hoy` ni `campos`. Repetir el mismo pedido da el mismo 422 y la misma clave se puede usar luego con una pregunta que pasa.
-9. Un pedido sin sesión, sin consentimiento o con `pregunta` inválida o `torneo` inexistente o en borrador recibe 401, 403 o 422 `pedido_invalido` **antes** que el filtro. Con el asistente no disponible se recibe 503 antes que el filtro.
+9. Un pedido sin sesión, sin consentimiento o con `pregunta` inválida o `torneo` inexistente, en borrador o cancelado (desde el 15/12) recibe 401, 403 o 422 `pedido_invalido` **antes** que el filtro, sin llamar al modelo y sin consumir cupo. Con el asistente no disponible se recibe 503 antes que el filtro.
 10. 20 pedidos desviados seguidos no cambian los contadores del sitio ni de la cuenta, y no los frena el tope por hora.
 11. Una pregunta de 500 caracteres repetidos o con espacios de ancho cero se evalúa sin demora apreciable (menos de 100 ms).
 12. El log de cada desvío es `asistente.consulta_rechazada` con `motivo` `filtro_*` y `http` 422, y **no** contiene la pregunta, el fragmento ni el usuario (se prueba con un texto marcador).

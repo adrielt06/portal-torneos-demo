@@ -182,6 +182,21 @@ class PedidoTest extends CasoDeAsistente
         $this->afirmarNadaReservado($antes, 'Un borrador no se pregunta aunque tenga reglamento vigente.');
     }
 
+    public function test_decision_15_12_un_torneo_cancelado_que_estuvo_publicado_con_reglamento_vigente_devuelve_422_pedido_invalido_sin_llamar_al_modelo(): void
+    {
+        $usuario = $this->jugadorConsentido();
+        $cancelado = \App\Models\Torneo::factory()->create(['slug' => 'torneo-cancelado-con-reglamento']);
+        \App\Models\Reglamento::factory()->create(['torneo_id' => $cancelado->id, 'version' => 1, 'vigente' => true]);
+        DB::table('torneos')->where('id', $cancelado->id)->update(['estado' => 'cancelado', 'publicado_en' => now()->subDay(), 'cancelado_en' => now(), 'cancelado_motivo' => 'Cancelado por la organización (ficticio).']);
+        $antes = $this->conteo();
+
+        $respuesta = $this->consultar($usuario, $this->cuerpo(['torneo' => 'torneo-cancelado-con-reglamento']));
+
+        $json = $this->afirmarError($respuesta, 422, 'pedido_invalido');
+        $this->assertSame(self::MSG_TORNEO, $json['campos']['torneo'] ?? null, 'Mismo mensaje que un borrador');
+        $this->afirmarNadaReservado($antes, 'Un torneo cancelado no se pregunta aunque haya estado publicado y tenga reglamento vigente.');
+    }
+
     public function test_decision_15_12_control_el_mismo_torneo_publicado_con_ese_reglamento_se_acepta(): void
     {
         $usuario = $this->jugadorConsentido();

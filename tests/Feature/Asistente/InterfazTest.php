@@ -47,6 +47,33 @@ class InterfazTest extends CasoDeAsistente
         $this->markTestSkipped('No se encontró código JavaScript propio en la página ni en archivos públicos enlazados (puede ser un archivo compilado con otro nombre o sin compilar): las revisiones de texto del criterio 55/56/58 no se pudieron hacer. Falta el nombre público del archivo.');
     }
 
+    // ---- Decisión 15/12: torneo cancelado ----
+
+    public function test_decision_15_12_la_ficha_de_un_torneo_cancelado_no_muestra_la_caja_del_asistente_y_dice_que_no_esta_disponible(): void
+    {
+        $usuario = $this->jugadorConsentido();
+        $cancelado = \App\Models\Torneo::factory()->create(['slug' => 'torneo-cancelado-ficha']);
+        \App\Models\Reglamento::factory()->create(['torneo_id' => $cancelado->id, 'version' => 1, 'vigente' => true]);
+        \Illuminate\Support\Facades\DB::table('torneos')->where('id', $cancelado->id)->update(['estado' => 'cancelado', 'publicado_en' => now()->subDay(), 'cancelado_en' => now(), 'cancelado_motivo' => 'Cancelado por la organización (ficticio).']);
+
+        $html = $this->pagina($usuario, 'torneo-cancelado-ficha');
+
+        $this->assertDoesNotMatchRegularExpression('#<(textarea|input)\b[^>]*maxlength=["\']500["\']#i', $html, 'Sin campo de pregunta en un torneo cancelado');
+        $this->assertStringContainsString('no está disponible', $this->textoVisible($html));
+    }
+
+    public function test_decision_15_12_control_la_ficha_de_un_torneo_activo_publicado_con_reglamento_muestra_la_caja_del_asistente(): void
+    {
+        $usuario = $this->jugadorConsentido();
+        $activo = \App\Models\Torneo::factory()->create(['slug' => 'torneo-activo-ficha']);
+        \App\Models\Reglamento::factory()->create(['torneo_id' => $activo->id, 'version' => 1, 'vigente' => true]);
+        \Illuminate\Support\Facades\DB::table('torneos')->where('id', $activo->id)->update(['estado' => 'activo']);
+
+        $html = $this->pagina($usuario, 'torneo-activo-ficha');
+
+        $this->assertMatchesRegularExpression('#<(textarea|input)\b[^>]*maxlength=["\']500["\']#i', $html, 'La caja aparece en un torneo activo');
+    }
+
     // ---- Criterio 54 ----
 
     public function test_criterio_54_sin_sesion_la_caja_dice_que_hay_que_ingresar_con_enlace_a_ingreso_y_no_ofrece_el_formulario(): void

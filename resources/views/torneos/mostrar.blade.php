@@ -156,7 +156,14 @@
             </section>
 
             @if ($esVigente)
-                @include('asistente.caja')
+                @php
+                    $asistenteNoDisponible = isset($inscripcionPublica) && ($inscripcionPublica['estado'] ?? null) === 'cancelado';
+                @endphp
+                @if ($asistenteNoDisponible)
+                    <p class="mensaje" role="note">El asistente no está disponible porque el torneo está cancelado.</p>
+                @else
+                    @include('asistente.caja')
+                @endif
             @endif
         </div>
     @endif

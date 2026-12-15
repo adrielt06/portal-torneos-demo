@@ -5,6 +5,7 @@ namespace App\Asistente\Servicio;
 use App\Asistente\Consulta\Modo;
 use App\Asistente\Consulta\PedidoAsistente;
 use App\Models\Reglamento;
+use App\Models\Torneo;
 use Illuminate\Database\Eloquent\Builder;
 
 /**
@@ -47,13 +48,13 @@ final class ValidadorPedido
         }
 
         // Torneo: slug de un torneo existente, publicado (publicado_en no nulo: un borrador, aunque tenga
-        // reglamento vigente, no es público) y con reglamento vigente.
+        // reglamento vigente, no es público), no cancelado (aunque haya estado publicado) y con reglamento vigente.
         $reglamento = null;
         $slug = $datos['torneo'] ?? null;
         if (is_string($slug) && preg_match('/\A[a-z0-9-]{1,60}\z/', $slug) === 1) {
             $reglamento = Reglamento::query()
                 ->where('vigente', true)
-                ->whereHas('torneo', fn (Builder $consulta) => $consulta->where('slug', $slug)->whereNotNull('publicado_en'))
+                ->whereHas('torneo', fn (Builder $consulta) => $consulta->where('slug', $slug)->whereNotNull('publicado_en')->where('estado', '!=', Torneo::ESTADO_CANCELADO))
                 ->with(['torneo', 'articulos'])
                 ->first();
         }
