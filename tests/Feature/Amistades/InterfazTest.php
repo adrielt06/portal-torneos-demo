@@ -216,8 +216,8 @@ class InterfazTest extends CasoDeAmistades
     /**
      * Dos controles «No» por panel, sin X:
      * (a) sin JavaScript: el <span class="texto-no"> dentro del summary del ícono (el summary cierra el panel;
-     *     el CSS le pone el nombre «Cancelar», así que no lleva aria-label ni el span lo dice como texto accesible);
-     * (b) con JavaScript: un <button type="button"> dentro del panel, nombre «Cancelar», texto visible «No».
+     *     el CSS le pone el nombre «No, cancelar», así que no lleva aria-label ni el span lo dice como texto accesible);
+     * (b) con JavaScript: un <button type="button"> dentro del panel, nombre «No, cancelar», texto visible «No».
      */
     private function afirmarCancelar(DOMElement $panel, string $que): void
     {
@@ -231,17 +231,18 @@ class InterfazTest extends CasoDeAmistades
             }
         }
         $this->assertCount(1, $spansNo, "El summary de «{$que}» lleva el «No» sin JavaScript (span.texto-no)");
-        $this->assertSame('true', $spansNo[0]->getAttribute('aria-hidden'), 'El «No» del summary es aria-hidden: el nombre «Cancelar» lo pone el CSS');
+        $this->assertSame('true', $spansNo[0]->getAttribute('aria-hidden'), 'El «No» del summary es aria-hidden: el nombre «No, cancelar» lo pone el CSS');
         $this->assertSame('', $this->normal($propio->getAttribute('aria-label')), 'El summary no lleva aria-label');
 
         $botonesCancelar = [];
         foreach ($this->todos($panel, 'button') as $boton) {
-            if ($this->nombre($boton) === 'Cancelar') {
+            if ($this->nombre($boton) === 'No, cancelar') {
                 $botonesCancelar[] = $boton;
             }
         }
-        $this->assertCount(1, $botonesCancelar, "El panel de «{$que}» tiene un botón «Cancelar» (con JavaScript)");
-        $this->assertSame('No', $this->normal($botonesCancelar[0]->textContent), 'El botón «Cancelar» se ve como «No»');
+        $this->assertCount(1, $botonesCancelar, "El panel de «{$que}» tiene un botón «No, cancelar» (con JavaScript)");
+        $this->assertSame('No', $this->normal($botonesCancelar[0]->textContent), 'El botón «No, cancelar» se ve como «No»');
+        $this->assertStringContainsString('No', $this->nombre($botonesCancelar[0]), 'El nombre accesible del botón contiene el texto visible «No» (WCAG 2.5.3)');
         $this->assertSame('button', strtolower($botonesCancelar[0]->getAttribute('type')), 'El «No» no es un submit (RI-16)');
 
         foreach (['button', 'a', 'summary'] as $etiqueta) {

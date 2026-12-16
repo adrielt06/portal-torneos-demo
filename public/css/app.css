@@ -1855,9 +1855,9 @@ textarea[readonly] {
     display: inline;
 }
 
-/* Abierto, el summary es el botón "No" y el lector de pantalla lo lee como "Cancelar" (también sin JavaScript). */
+/* Abierto, el summary es el botón "No" y el lector de pantalla lo lee como "No, cancelar" (también sin JavaScript). */
 .accion-panel[open] > summary .nombre-cerrar::after {
-    content: "Cancelar";
+    content: "No, cancelar";
 }
 
 .accion-panel[open] > summary {

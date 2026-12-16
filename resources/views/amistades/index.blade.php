@@ -71,7 +71,7 @@
                                 @endif
                             </div>
                             <form method="POST" action="{{ url('/amigos/solicitudes/'.$item['id'].'/bloquear') }}">@csrf<button type="submit" class="boton boton-peligro" aria-label="Sí, bloquear a {{ $item['apodo'] }}">Sí</button></form>
-                            <button type="button" class="boton boton-secundario panel-cancelar" aria-label="Cancelar">No</button>
+                            <button type="button" class="boton boton-secundario panel-cancelar" aria-label="No, cancelar">No</button>
                         </div>
                     </details>
                 </div>
@@ -116,7 +116,7 @@
                         <div class="panel" role="group" aria-labelledby="pt-e{{ $item['id'] }}">
                             <p class="panel-titulo" id="pt-e{{ $item['id'] }}">¿Eliminar a {{ $item['apodo'] }}?</p>
                             <form method="POST" action="{{ url('/amigos/'.$item['id'].'/eliminar') }}">@csrf<button type="submit" class="boton boton-peligro" aria-label="Sí, eliminar a {{ $item['apodo'] }}">Sí</button></form>
-                            <button type="button" class="boton boton-secundario panel-cancelar" aria-label="Cancelar">No</button>
+                            <button type="button" class="boton boton-secundario panel-cancelar" aria-label="No, cancelar">No</button>
                         </div>
                     </details>
                     <details class="accion-panel" name="panel-a{{ $item['id'] }}">
@@ -140,7 +140,7 @@
                                 @endif
                             </div>
                             <form method="POST" action="{{ url('/amigos/'.$item['id'].'/bloquear') }}">@csrf<button type="submit" class="boton boton-peligro" aria-label="Sí, bloquear a {{ $item['apodo'] }}">Sí</button></form>
-                            <button type="button" class="boton boton-secundario panel-cancelar" aria-label="Cancelar">No</button>
+                            <button type="button" class="boton boton-secundario panel-cancelar" aria-label="No, cancelar">No</button>
                         </div>
                     </details>
                 </div>
