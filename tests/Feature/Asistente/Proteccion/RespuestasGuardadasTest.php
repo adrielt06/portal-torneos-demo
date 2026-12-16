@@ -395,6 +395,102 @@ class RespuestasGuardadasTest extends CasoDeProteccion
         $this->assertStringContainsString('Dice <b>negrita</b> y', $this->textoVisible($bloques[0]), 'La persona ve las etiquetas como texto.');
     }
 
+    // ---- Decisión del 15/12: las 12 respuestas guardadas cargadas por la migración de datos ----
+
+    /** Torneo => versión del reglamento al que se cargaron las respuestas. */
+    private const CARGADAS_15_12 = [
+        'copa-shooter-tactico-5v5' => 2,
+        'liga-futbol-virtual-1v1' => 3,
+        'torneo-cartas-digital' => 2,
+        'duelo-dupla-2v2' => 2,
+    ];
+
+    /**
+     * La base de pruebas se vacía antes de cada prueba y solo se siembran los torneos de ejemplo: se vuelve a
+     * correr, en el orden de fechas, lo que dejó el sitio migrado (torneo dúo, reglamentos ampliados y las 12 respuestas).
+     */
+    private function migrarComoEnElSitio(): void
+    {
+        $this->cargarReglamentosComoEnElSitio();
+        $this->migracionDeDatos('*_cargar_respuestas_guardadas.php')->up();
+    }
+
+    /**
+     * @return list<int>
+     */
+    private function articulosCitados(object $fila): array
+    {
+        $valor = $fila->articulos;
+        $lista = is_array($valor) ? $valor : (json_decode((string) $valor, true) ?? explode(',', trim((string) $valor, '{}')));
+
+        return array_map('intval', $lista);
+    }
+
+    public function test_decision_15_12_cada_uno_de_los_4_reglamentos_tiene_exactamente_3_respuestas_guardadas_con_orden_1_2_3_y_articulos_existentes(): void
+    {
+        $this->migrarComoEnElSitio();
+
+        foreach (self::CARGADAS_15_12 as $slug => $version) {
+            $reglamento = DB::table('reglamentos')->where('torneo_id', $this->torneoId($slug))->where('version', $version)->first();
+            $this->assertNotNull($reglamento, "Existe el reglamento v{$version} de {$slug}.");
+            $filas = DB::table('respuestas_guardadas')->where('reglamento_id', $reglamento->id)->orderBy('orden')->get();
+
+            $this->assertCount(3, $filas, "{$slug} v{$version}: exactamente 3 respuestas guardadas.");
+            $this->assertSame([1, 2, 3], $filas->pluck('orden')->map(fn ($o) => (int) $o)->all(), "{$slug}: orden 1, 2 y 3.");
+            foreach ($filas as $fila) {
+                $citados = $this->articulosCitados($fila);
+                $this->assertGreaterThanOrEqual(1, count($citados));
+                $this->assertLessThanOrEqual(3, count($citados));
+                $existentes = DB::table('articulos')->where('reglamento_id', $reglamento->id)->whereIn('numero', $citados)->pluck('numero')->map(fn ($n) => (int) $n)->all();
+                $this->assertEqualsCanonicalizing($citados, $existentes, "{$slug} orden {$fila->orden}: cada artículo citado existe en su reglamento.");
+                $this->assertSame(self::MODELO, $fila->modelo);
+                $this->assertNotSame('', trim((string) $fila->pregunta));
+                $this->assertNotSame('', trim((string) $fila->respuesta));
+            }
+        }
+        $this->assertSame(12, DB::table('respuestas_guardadas')->count(), 'En total, 12 respuestas y ninguna en otro reglamento.');
+    }
+
+    public function test_decision_15_12_con_el_asistente_apagado_la_ficha_de_la_copa_muestra_la_seccion_con_sus_3_preguntas_y_sin_llamar_a_la_ia(): void
+    {
+        $this->migrarComoEnElSitio();
+        $this->fijarEstado(['apagado_manual' => true]);
+        $preguntas = DB::table('respuestas_guardadas')
+            ->join('reglamentos', 'reglamentos.id', '=', 'respuestas_guardadas.reglamento_id')
+            ->where('reglamentos.torneo_id', $this->torneoId(self::COPA))
+            ->where('reglamentos.version', 2)
+            ->orderBy('respuestas_guardadas.orden')
+            ->pluck('respuestas_guardadas.pregunta')->all();
+        $this->assertCount(3, $preguntas);
+
+        $html = (string) $this->verPagina('/torneos/'.self::COPA)->assertOk()->getContent();
+
+        $texto = $this->textoVisible($html);
+        $this->assertStringContainsString('Respuestas guardadas', $texto);
+        $this->assertStringContainsString(self::MSG_NO_DISPONIBLE, $texto);
+        $bloques = $this->bloquesGuardados($html);
+        $this->assertCount(3, $bloques, 'Un bloque desplegable por cada una de las 3 respuestas.');
+        foreach ($bloques as $i => $bloque) {
+            $this->assertSame(1, preg_match('#<summary\b[^>]*>(.*?)</summary>#is', $bloque, $titulo));
+            $this->assertSame($preguntas[$i], trim($this->textoVisible($titulo[1])), 'La pregunta es el título, en el orden 1, 2, 3.');
+            $this->assertStringContainsString('Reglamento versión 2', $this->textoVisible($bloque));
+            $this->assertStringContainsString('Modelo: Gemma 4', $this->textoVisible($bloque));
+        }
+        $this->assertCount(0, $this->llamadas, 'No se llama a la IA.');
+    }
+
+    public function test_decision_15_12_con_el_asistente_encendido_la_ficha_de_la_copa_no_muestra_las_respuestas_guardadas(): void
+    {
+        $this->migrarComoEnElSitio();
+        $this->fijarEstado(['estado' => 'cerrado']);
+
+        $html = (string) $this->verPagina('/torneos/'.self::COPA, $this->jugadorConsentido())->assertOk()->getContent();
+
+        $this->assertStringNotContainsString('Respuestas guardadas', $this->textoVisible($html));
+        $this->assertSame([], $this->bloquesGuardados($html));
+        $this->assertMatchesRegularExpression('#maxlength=["\']500["\']#i', $html, 'El formulario del asistente sigue en su lugar.');
+    }
+
     // ---- Criterio 46: sin preguntas de usuarios ----
 
     public function test_criterio_46_las_preguntas_de_las_personas_no_llegan_a_la_tabla_de_respuestas_guardadas(): void

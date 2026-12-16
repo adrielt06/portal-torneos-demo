@@ -215,6 +215,32 @@ abstract class CasoDeProteccion extends CasoDeAsistente
         return $this->eventos($logs, 'asistente.estado');
     }
 
+    // ---- Migraciones de datos (la base de pruebas se vacía antes de cada prueba) ----
+
+    /** @var array<string, object> migraciones ya cargadas por archivo (un archivo con clase anónima no se puede incluir dos veces) */
+    private static array $migracionesCargadas = [];
+
+    /**
+     * Devuelve la migración de datos que coincide con el patrón (una sola vez por archivo en todo el proceso).
+     */
+    protected function migracionDeDatos(string $patron): object
+    {
+        $archivos = glob(base_path('database/migrations/'.$patron)) ?: [];
+        $this->assertNotEmpty($archivos, "No existe la migración {$patron}.");
+
+        return self::$migracionesCargadas[$archivos[0]] ??= require $archivos[0];
+    }
+
+    /**
+     * Carga los reglamentos como los dejó el sitio migrado: torneo dúo y versiones nuevas (copa v2, liga v3,
+     * cartas v2, dúo v2), encima de los ejemplos que ya siembra la prueba. Ambas migraciones son idempotentes.
+     */
+    protected function cargarReglamentosComoEnElSitio(): void
+    {
+        $this->migracionDeDatos('*_cargar_torneo_duelo_dupla_2v2.php')->up();
+        $this->migracionDeDatos('*_ampliar_reglamentos_ficticios.php')->up();
+    }
+
     // ---- Respuestas guardadas (tabla respuestas_guardadas, contrato 4.2) ----
 
     /**

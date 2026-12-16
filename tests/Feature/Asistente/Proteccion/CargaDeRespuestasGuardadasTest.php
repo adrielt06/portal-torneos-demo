@@ -19,16 +19,14 @@ use Illuminate\Support\Facades\DB;
  */
 class CargaDeRespuestasGuardadasTest extends CasoDeProteccion
 {
-    private static ?object $migracionDeRespuestas = null;
-
     private function correrLaMigracionDeRespuestas(): void
     {
-        $archivos = glob(base_path('database/migrations/*cargar*respuestas*guardadas*.php')) ?: [];
-        if ($archivos === []) {
+        if ((glob(base_path('database/migrations/*cargar*respuestas*guardadas*.php')) ?: []) === []) {
             $this->markTestSkipped('Todavía no existe la migración de datos de las respuestas guardadas (database/migrations/*cargar*respuestas*guardadas*.php): se espera el contenido aprobado por la persona responsable.');
         }
-        self::$migracionDeRespuestas ??= require $archivos[0];
-        self::$migracionDeRespuestas->up();
+        // Las respuestas se cargan sobre los reglamentos v2/v3 del sitio, que los ejemplos sembrados no traen.
+        $this->cargarReglamentosComoEnElSitio();
+        $this->migracionDeDatos('*cargar*respuestas*guardadas*.php')->up();
     }
 
     /**
