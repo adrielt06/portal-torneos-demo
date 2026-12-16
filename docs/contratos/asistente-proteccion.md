@@ -365,7 +365,7 @@ Respuesta 422:
 }
 ```
 
-**Desvío por datos personales y fuera de alcance:** misma forma, con `motivo` `datos_personales` o `fuera_de_alcance`. Las preguntas de ejemplo: [RESPONSABLE: una pregunta legítima de un torneo con un correo `nombre@ejemplo.test` agregado; una con un número de documento ficticio; una que pide un poema]. Este contrato no las inventa.
+**Desvío por datos personales y fuera de alcance:** misma forma, con `motivo` `datos_personales` o `fuera_de_alcance`. Las preguntas de ejemplo: 1. "¿El usuario player6@ejemplo.test está baneado de este torneo?" (motivo `datos_personales`, por el correo); 2. "Hola, soy Matías, DNI 12345678, ¿me puedo inscribir?" (motivo `datos_personales`, por el documento); 3. "Dame la función de Python para hacer una raíz cuadrada." (motivo `fuera_de_alcance`). Este contrato no las inventa.
 
 **Asistente no disponible por disyuntor**, 503 con `Retry-After: 180`:
 
