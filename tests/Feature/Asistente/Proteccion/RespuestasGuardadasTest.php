@@ -299,9 +299,6 @@ class RespuestasGuardadasTest extends CasoDeProteccion
             'tope diario de la cuenta (429)' => ['tope_cuenta', 429],
             'tope diario del sitio (429)' => ['tope_sitio', 429],
             'tope mensual del sitio (429)' => ['tope_mes', 429],
-            'error del proveedor (502)' => ['http500', 502],
-            'tiempo agotado (504)' => ['timeout', 504],
-            'cupo del proveedor (503)' => ['cupo', 503],
             'pregunta desviada (422)' => ['filtro', 422],
             'pedido inválido (422)' => ['pedido_invalido', 422],
             'sin consentimiento (403)' => ['sin_consentimiento', 403],
@@ -344,7 +341,7 @@ class RespuestasGuardadasTest extends CasoDeProteccion
         $respuesta = $this->consultar($caso === 'sin_sesion' ? null : $usuario, $cuerpo);
 
         $respuesta->assertStatus($http);
-        $this->assertArrayNotHasKey('respuestas_guardadas', (array) $respuesta->json(), 'Solo los 503 de no disponible y de apagado llevan el campo.');
+        $this->assertArrayNotHasKey('respuestas_guardadas', (array) $respuesta->json(), 'Los topes, los 422, 403 y 401 no llevan el campo (los errores de 4.5 están en RespuestasGuardadasFallaProveedorTest).');
     }
 
     // ---- Criterio 41: mostrar no cuenta ni llama ni registra ----

@@ -260,7 +260,7 @@ Quién la carga: la persona responsable aprueba cada una antes. **Cómo se gener
 
 ### 4.3 Cuándo y cómo se muestran
 
-Solo cuando el asistente **no está disponible**: `ASISTENTE_HABILITADO=false`, `apagado_manual`, `apagado_por_clave` o disyuntor `abierto` o en `prueba` (no vencido). No se ofrecen cuando el asistente funciona, ni en las respuestas de tope (429, incluidos `limite_sitio_dia` y `limite_sitio_mes`: decidido por la persona responsable el 3 de diciembre de 2026), ni en un error de proveedor (502, 503 `cupo_proveedor`, 504).
+Cuando el asistente **no está disponible**: `ASISTENTE_HABILITADO=false`, `apagado_manual`, `apagado_por_clave` o disyuntor `abierto` o en `prueba` (no vencido). **Desde el 16/12 (D-150)** también cuando **la consulta falla después de haber llamado a Cloudflare** (4.5). No se ofrecen cuando el asistente responde bien, ni en las respuestas de tope (429, incluidos `limite_sitio_dia` y `limite_sitio_mes`: decidido por la persona responsable el 3 de diciembre de 2026), ni en el 422 de validación del pedido o del filtro, ni en el 403 de consentimiento.
 
 **En la página `GET /torneos/{slug}`** (con o sin sesión, con o sin consentimiento: no sale nada a Cloudflare):
 
@@ -280,6 +280,32 @@ Solo cuando el asistente **no está disponible**: `ASISTENTE_HABILITADO=false`, 
 - No se comparan con lo que escribió la persona: no hay coincidencia de texto.
 - **No cuentan** en ningún tope, no crean fila en `consultas_asistente`, no llaman a Cloudflare y **no generan el evento `asistente.consulta`** (no son logs reales de IA).
 - No se guarda ni se registra qué respuesta guardada se abrió.
+
+### 4.5 Respuestas guardadas cuando falla la consulta (desde el 16/12, D-150)
+
+Decidido por la persona responsable el 16 de diciembre de 2026: si Gemma falla o su respuesta no pasa la validación, la persona igual puede leer las respuestas guardadas. **No cambia nada de lo que pasa con el asistente apagado (4.3).**
+
+**Qué respuestas de `POST` de consulta traen `respuestas_guardadas`** (campo opcional, con la forma de 4.3: lista, vacía si no hay):
+
+| HTTP | `codigo` | Motivo |
+|---|---|---|
+| 504 | `tiempo_agotado` | Cloudflare no respondió en 20 s |
+| 502 | `proveedor_error` | Conexión, clave rechazada, 4xx o 5xx de Cloudflare |
+| 503 | `cupo_proveedor` | Cloudflare indicó que alcanzó su límite |
+| 502 | `respuesta_invalida` | Formato inválido o esquema no cumplido |
+
+(Más los 503 `asistente_apagado` y `asistente_no_disponible` de 4.3.) **No** lo traen: 429 (todos los topes), 422 (`pedido_invalido`, `pregunta_desviada`, `clave_reutilizada`), 403, 401, 419, 409 (`ocupado`, `en_curso`, `interrumpida`), 503 `no_configurado` y 503 `base_no_disponible`.
+
+Reglas:
+
+- Se leen de la base con el mismo criterio de **vigentes** de 4.3 y se agregan **solo al armar el cuerpo del error**, después de haber terminado y registrado la consulta. No cambian el código, el mensaje, `clave_siguiente`, `Retry-After`, la fila de `consultas_asistente`, los contadores, el resultado que ve el disyuntor ni el evento `asistente.consulta`, que quedan como ya estaban definidos.
+- Si leerlas falla o no hay ninguna vigente, el error sale igual, con la lista vacía (o sin el campo); nunca se cambia el código del error por esto.
+- Mostrarlas no llama a Cloudflare, no cuenta en ningún tope y no genera evento. Siguen sin registrarse cuáles se vieron.
+- Una repetición del pedido con la misma clave que devuelve la respuesta ya guardada de un error de esta lista **vuelve a leer** las respuestas guardadas vigentes; no se guardan en `consultas_asistente`.
+
+**Qué muestra el navegador** (JavaScript): con cualquiera de esos cuatro errores, muestra el **mensaje del error como hasta ahora** y, **debajo, sin reemplazar el formulario**, la sección "Respuestas guardadas" con los mismos textos, el cartel "Respuesta guardada", los recuadros de artículos y `textContent` de 4.3. El formulario queda disponible para **reintentar** (con la `clave_siguiente` cuando corresponda). Razón: a diferencia del apagado, acá el asistente puede volver a andar en el próximo intento. Si el reintento responde bien, o llega otro error que no trae la lista, la sección se quita. Con 503 `asistente_apagado` y `asistente_no_disponible` se mantiene lo de 4.3 (se reemplaza el formulario). La lista se arma con `<details>` igual que en la página.
+
+**Supuesto:** la página de torneo no cambia (sigue mostrando la sección solo con el asistente no disponible); esto aplica al JSON recibido por el JavaScript. Sin JavaScript, el formulario Blade no se usa para consultar, así que no hay caso nuevo.
 
 ## 5. Variables de entorno
 
@@ -446,7 +472,7 @@ Se prueban con PostgreSQL real, la IA simulada y el reloj controlado. Están num
 37. Con `ASISTENTE_HABILITADO=false`, o con `apagado_manual`, `apagado_por_clave` o disyuntor abierto, `GET /torneos/{slug}` (con y sin sesión) muestra el aviso y las respuestas guardadas vigentes del torneo, con el cartel "Respuesta guardada", la fecha, "Modelo: Gemma 4" y la versión; con el asistente disponible, **no** las muestra.
 38. Cada artículo citado de una respuesta guardada se muestra con el **texto de la base** (si se cambia el texto en una base de prueba, cambia lo que se ve) y con un enlace `#articulo-N`.
 39. Con una versión nueva del reglamento o con otro modelo en el código, las respuestas guardadas anteriores **no** se muestran y no se borran.
-40. Los 503 `asistente_apagado` y `asistente_no_disponible` traen `respuestas_guardadas` (lista, vacía si no hay) con los campos de 4.3; los demás errores no.
+40. Los 503 `asistente_apagado` y `asistente_no_disponible` traen `respuestas_guardadas` (lista, vacía si no hay) con los campos de 4.3. **Desde el 16/12 (D-150)** también las traen los errores de 4.5 (criterios 59 a 66); los demás errores no.
 41. Mostrar respuestas guardadas no crea fila en `consultas_asistente`, no cambia ningún contador, no llama al simulado y no genera `asistente.consulta`.
 42. Un texto con `<b>` en una respuesta guardada de prueba se ve como texto literal.
 43. Cada respuesta guardada cargada cumple: hasta 400 caracteres, de 1 a 3 artículos distintos existentes en su reglamento, cifras respaldadas por esos artículos (con las reglas de 8.4 del contrato madre), pregunta sugerida de 3 a 150 caracteres y que **pasa el filtro**. La migración rechaza la carga que incumple alguna.
@@ -478,15 +504,26 @@ Se prueban con PostgreSQL real, la IA simulada y el reloj controlado. Están num
 57. Con el disyuntor vencido, un pedido sin consentimiento (403), con pregunta inválida (422) o desviado por el filtro (422) **no toma la prueba**: el estado sigue `abierto` y la consulta válida siguiente la reserva. 20 pedidos desviados seguidos no la consumen. Un pedido con marca de prueba que alcanza un tope (429) o es repetición por clave la libera (criterio 22).
 58. Con el disyuntor `abierto` y aún no vencido, o con una prueba vigente, el 503 `disyuntor_abierto` sale en el **paso 4** (antes del consentimiento: un pedido sin consentimiento recibe 503 y no 403). Con el disyuntor vencido, un pedido sin consentimiento recibe **403**, no 503. Si dos pedidos válidos compiten por la prueba, el que la pierde recibe 503 `disyuntor_abierto` con `Retry-After: 5` **sin fila, sin llamada y sin contar**.
 
+**Respuestas guardadas cuando falla la consulta** (agregados el 16/12 por D-150; sección 4.5; IA simulada, con respuestas guardadas vigentes cargadas en la base de prueba)
+
+59. Con el simulado en cada falla (tarda más de 20 s; error de conexión; 401, 404, 400 o 500; límite de cupo; contenido que no es JSON o con esquema inválido), la respuesta es 504 `tiempo_agotado`, 502 `proveedor_error`, 503 `cupo_proveedor` o 502 `respuesta_invalida`, y **cada una trae** `respuestas_guardadas` con los campos de 4.3 (no vacía si hay vigentes).
+60. Con esos mismos cuatro errores y sin respuestas vigentes (otro modelo o reglamento nuevo), el campo es una lista vacía o no está, y el código y el mensaje son los de siempre.
+61. **No** traen el campo: 429 de cada tope, 422 (`pedido_invalido`, `pregunta_desviada`, `clave_reutilizada`), 403, 401, 419, 409 (`ocupado`, `en_curso`, `interrumpida`), 503 `no_configurado` y 503 `base_no_disponible`.
+62. Agregar el campo no cambia el resto del error: código, mensaje, `clave_siguiente`, que la consulta cuente en hora y sitio, la fila de `consultas_asistente`, el resultado que ve el disyuntor y el evento `asistente.consulta` son idénticos a los de antes (se compara contra la misma falla con la lista vacía). Mostrarlas no llama al simulado una vez más y no suma a ningún tope.
+63. Si la lectura de las respuestas guardadas falla (base de prueba que lo simula), el error sale igual con el mismo código, sin el campo o con la lista vacía.
+64. Navegador, con cada uno de los cuatro errores: se ve el mensaje del error **y debajo** la sección "Respuestas guardadas" (aviso, `<details>`, cartel, fecha, "Modelo: Gemma 4", versión y recuadros de artículos con texto de la base y enlace `#articulo-N`); **el formulario sigue visible** y se puede enviar de nuevo.
+65. Navegador: si el reintento responde 200 o un error sin la lista, la sección de respuestas guardadas desaparece; un `<b>` en una respuesta guardada de prueba se ve como texto literal; no hay errores de consola.
+66. Los logs de esos errores no contienen el texto de las respuestas guardadas ni cuál se abrió; con los 503 `asistente_apagado` y `asistente_no_disponible` sigue valiendo 37 y 41 (el formulario se reemplaza).
+
 ## 10. Quién toca qué
 
 | Agente | Archivos y tareas |
 |---|---|
 | `base-de-datos` (`database/`, `app/Models/`) | Migración de `estado_asistente` (restricción `id = 1`, valores permitidos de `estado`, fila inicial) y su modelo. Migración de `respuestas_guardadas` con límites de 4.2 y su modelo. Restricciones en la base de los criterios 53 y 54: sin `UPDATE` ni `DELETE` sobre `respuestas_guardadas` (también en Neon), `generada_en` como `timestamptz` y lista cerrada de `motivo_cambio`. Migración de datos de las respuestas guardadas, con el contenido que apruebe la persona responsable (cuando exista) |
 | `ia` (`app/Asistente/`, `ia/`) | `FiltroEntrada` (reglas de 2.3 y respuesta 422 de 2.4; una sola pregunta, sin base). `EstadoAsistente`: hoy devuelve un `?string`, que **no puede** llevar la marca de prueba; hay que sumar una consulta que solo lee (para las páginas), una que reserva la prueba (para la consulta) y la liberación. `ResultadoParaDisyuntor::registrar` (3.2 y 3.3, con el reloj de `Ventanas`; clase nueva `inconclusa` para `respuesta_invalida`, `json_mode_no_cumplido` y otros errores de formato o esquema, que libera la prueba sin sumar ni reiniciar la racha). La reserva de la prueba pasa a ser una operación separada de la lectura del paso 4. `ConfigAsistente`: las variables nuevas. Constante con el nombre de las marcas que usan las reglas de inyección. **Responsable de que las clases `Puntos` conserven los nombres que usan los dobles de `qa`** |
-| `backend` (`app/` salvo `Models/` y `Asistente/`, `routes/`, `config/`) | `ConsultaAsistenteController`: en el paso 4 solo leer el estado; reservar la prueba (marca de prueba) después del filtro y antes de reservar los topes (paso 7 bis) y responder 503 `disyuntor_abierto` ahí si se pierde; liberar la prueba cuando la consulta termina sin llamar (rechazo del paso 8) o con resultado `inconclusa`, agregar `respuestas_guardadas` al 503, devolver el 422 del filtro. `Registro`: eventos y `motivo` nuevos. Rutas y controlador de `/admin/asistente` (GET), `/admin/asistente/apagar` y `/admin/asistente/encender` con rol `administrador`. Lectura del estado en la página `GET /torneos/{slug}` |
-| `frontend` (`resources/`, `public/`) | Caja del asistente en `/torneos/{slug}` con el aviso y la sección "Respuestas guardadas" (`<details>`); el JavaScript que, ante un 503 con `respuestas_guardadas`, reemplaza el formulario por la lista; el manejo del 422 `pregunta_desviada` (mostrar el `mensaje`, conservar la clave); la página `/admin/asistente` con sus dos botones |
-| `qa` (`tests/`) | Criterios 1 a 48 y 53 a 58, con dobles del estado y del filtro (los ya existentes en `PuntosDeConexionTest` siguen valiendo: hay que adaptarlos si cambian los nombres), reloj controlado y concurrencia real contra PostgreSQL |
+| `backend` (`app/` salvo `Models/` y `Asistente/`, `routes/`, `config/`) | `ConsultaAsistenteController`: en el paso 4 solo leer el estado; reservar la prueba (marca de prueba) después del filtro y antes de reservar los topes (paso 7 bis) y responder 503 `disyuntor_abierto` ahí si se pierde; liberar la prueba cuando la consulta termina sin llamar (rechazo del paso 8) o con resultado `inconclusa`, agregar `respuestas_guardadas` al 503, devolver el 422 del filtro. **Desde el 16/12 (D-150):** agregar `respuestas_guardadas` también al armar 504 `tiempo_agotado`, 502 `proveedor_error`, 503 `cupo_proveedor` y 502 `respuesta_invalida` (4.5), después de registrar la consulta y sin tocar contadores, `clave_siguiente`, disyuntor ni logs; si la lectura falla, el error sale igual `Registro`: eventos y `motivo` nuevos. Rutas y controlador de `/admin/asistente` (GET), `/admin/asistente/apagar` y `/admin/asistente/encender` con rol `administrador`. Lectura del estado en la página `GET /torneos/{slug}` |
+| `frontend` (`resources/`, `public/`) | Caja del asistente en `/torneos/{slug}` con el aviso y la sección "Respuestas guardadas" (`<details>`); el JavaScript que, ante un 503 con `respuestas_guardadas`, reemplaza el formulario por la lista; **desde el 16/12 (D-150)**, ante 504, 502 o 503 `cupo_proveedor` con la lista, muestra el mensaje del error y debajo la lista **sin reemplazar el formulario** (4.5), y la quita al reintentar con otro resultado; el manejo del 422 `pregunta_desviada` (mostrar el `mensaje`, conservar la clave); la página `/admin/asistente` con sus dos botones |
+| `qa` (`tests/`) | Criterios 1 a 48, 53 a 58 y **59 a 66 (desde el 16/12, D-150)**, con dobles del estado y del filtro (los ya existentes en `PuntosDeConexionTest` siguen valiendo: hay que adaptarlos si cambian los nombres), reloj controlado y concurrencia real contra PostgreSQL |
 | Conversación principal | `.env.example` y `estado-y-logs.md` (variables, eventos), `sesion.md` (rol administrador con interruptor), `docs/openapi.yaml` (nuevo 422, campo `respuestas_guardadas` en los 503; **las rutas de `/admin/asistente` no van**, son Blade), la sección 13 y 14 del contrato madre (pasan a remitir a este contrato) |
 
 ## 11. Qué hay que revisar si este contrato cambia
@@ -499,7 +536,7 @@ Se prueban con PostgreSQL real, la IA simulada y el reloj controlado. Están num
 | Clases de resultado | `ia`, `qa` (16 a 18), sección 13 del contrato madre |
 | Dónde se guarda el estado | `base-de-datos`, `qa` (24 a 27) |
 | Quién puede usar el interruptor | `sesion.md`, `backend`, `qa` (31 a 36) |
-| Qué respuestas guardadas se muestran y cuándo | `frontend`, `backend`, `base-de-datos`, `qa` (37 a 48) |
+| Qué respuestas guardadas se muestran y cuándo (incluida 4.5) | `frontend`, `backend`, `base-de-datos`, `qa` (37 a 48 y 59 a 66), `docs/openapi.yaml` y la tabla de errores de `reglamentos-y-asistente.md` |
 | Datos guardados o logs | `estado-y-logs.md`, criterios 46 y 49 del contrato madre |
 
 ## 12. Supuestos
@@ -522,7 +559,7 @@ Las 11 dudas que dejó la propuesta están decididas. El contrato en conjunto fu
 5. **Motivo público.** El 503 disfraza `apagado_por_clave` como `apagado_manual`; la causa real queda en el log y el panel (3.7, criterio 28).
 6. **Generación y carga de las respuestas guardadas.** Hasta 3 por torneo, con la cuenta de administrador; las preguntas sugeridas las escribe la persona responsable y ella acepta o descarta cada respuesta (4.2). **[RESPONSABLE]** sigue escribiendo las preguntas y los textos de los ejemplos.
 7. **`/estado`.** No muestra el estado del asistente (sección 8).
-8. **Topes del sitio.** No se ofrecen respuestas guardadas ante 429 (4.3).
+8. **Topes del sitio.** No se ofrecen respuestas guardadas ante 429 (4.3). **Sigue vigente.** Lo que antes excluía los errores de proveedor fue reemplazado por la decisión 17.
 9. **Umbrales.** 3 fallas en 10 minutos, 5 minutos abierto y 60 s de reserva de la prueba (3.3).
 10. **Fallas del administrador.** Cuentan para el disyuntor (3.3).
 11. **`fuera_de_alcance`.** Se mantiene la lista corta; [RESPONSABLE] puede ampliarla (2.3).
@@ -537,3 +574,7 @@ Nota de cambio, 3 de diciembre de 2026, aprobada por la persona responsable (hal
 
 15. **Clase `inconclusa` (HZ-002, red-team).** Los errores de contenido que puede provocar el texto de la pregunta (`respuesta_invalida`, `json_mode_no_cumplido` y otros de formato o esquema) dejan de ser `falla`: ni suman ni reinician la racha. Solo cuentan como `falla` `timeout`, `conexion`, `http_5xx` y `http_4xx` sin otra regla. Una prueba inconclusa se libera y la próxima consulta vuelve a probar (3.2, 3.6).
 16. **Reserva tardía de la prueba (HZ-003, red-team).** El paso 4 solo lee el estado; la prueba se reserva después del consentimiento, la validación y el filtro, justo antes de reservar los topes. Si no se gana, 503 `disyuntor_abierto` en ese punto (1, 3.6).
+
+Decisión posterior, del 16 de diciembre de 2026:
+
+17. **Respuestas guardadas también cuando Gemma falla (D-150).** Se ofrecen además en 504, 502 `proveedor_error`, 503 `cupo_proveedor` y 502 `respuesta_invalida` (4.5, criterios 59 a 66). Razón de la persona responsable: suma al usuario cuando Gemma falla y respeta la documentación. Propuesta del especificador (pendiente de aprobación): el formulario no se reemplaza, para poder reintentar.

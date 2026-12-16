@@ -267,6 +267,8 @@ El cuerpo es JSON: `codigo`, `mensaje` y, según el caso, `campos` (422), `clave
 | Respuesta con formato inválido (sección 8) o que Cloudflare no pudo ajustar al esquema | 502 | `respuesta_invalida` | "El asistente respondió en un formato que no pude verificar, así que no te lo muestro. Este intento se contó en el límite por hora y en el del sitio." | **Sí** (hora y sitio) |
 | Base no disponible | 503 | `base_no_disponible` | "El servicio no está disponible en este momento. Probá de nuevo en un minuto." | No |
 
+**Desde el 16/12 (D-150):** las cuatro filas de arriba (504 `tiempo_agotado`, 502 `proveedor_error`, 503 `cupo_proveedor`, 502 `respuesta_invalida`) traen además el campo opcional `respuestas_guardadas` (`asistente-proteccion.md`, 4.5); el resto de las filas no.
+
 Las respuestas que ya se enviaron a Cloudflare (504, 502, 503 `cupo_proveedor`) traen `clave_siguiente`. `clave_siguiente` **no se envía** cuando la consulta no llegó a reservarse (la misma clave se puede volver a usar).
 
 No se muestra jamás el mensaje original de Cloudflare ni de excepciones. Los textos de la persona y del modelo se muestran **solo como texto plano**, nunca como HTML ni como Markdown ni con enlaces activos.
@@ -643,7 +645,7 @@ Nada de esto se implementa hoy. Se definen solo los puntos para que el jueves se
 | Filtros de entrada | Paso 7 | Pregunta ya normalizada y torneo | Pasa, o desvía con una respuesta propia sin llamar ni contar | Pasa siempre |
 | Límite por IP | Paso 7 | La IP comprobada (pendiente, `estado-y-logs.md`, sección 8) | Pasa o 429 con código propio | **D-080 (propuesta):** pasa o 429 `limite_ip` (30 por hora). Reemplaza a `LimitePorIp`. La IP no se guarda (`sesion.md`, 7.1) |
 | Registro del resultado para el disyuntor | Paso 14 | Una clase: `exito` (cualquier respuesta del proveedor, incluidas `no_se` y `no_verificada`), `falla` (solo infraestructura: `timeout`, `conexion`, `http_5xx`, `http_4xx` sin otra regla), `inconclusa` (`respuesta_invalida`, `json_mode_no_cumplido` y otros errores de formato o esquema: no suma ni reinicia la racha; ver `asistente-proteccion.md`, 3.2), `apagar` (`clave`) o `cupo` (`limite_cloudflare`, no suma fallas) | Nada | No hace nada |
-| Respuestas guardadas | Cuando el estado dice "no disponible" | El `slug` del torneo | Una lista (vacía si no hay) | Los cuerpos 503 `asistente_apagado` y `asistente_no_disponible` pueden traer el campo opcional `respuestas_guardadas` (plural). Forma en `asistente-proteccion.md`, 4.3. Hasta que se implemente, el navegador lo ignora |
+| Respuestas guardadas | Cuando el estado dice "no disponible" | El `slug` del torneo | Una lista (vacía si no hay) | Los cuerpos 503 `asistente_apagado` y `asistente_no_disponible` pueden traer el campo opcional `respuestas_guardadas` (plural). **Desde el 16/12 (D-150)** también 504 `tiempo_agotado`, 502 `proveedor_error`, 503 `cupo_proveedor` y 502 `respuesta_invalida`, sin cambiar su código, mensaje, conteo ni logs (`asistente-proteccion.md`, 4.5). Forma en 4.3. Hasta que se implemente, el navegador lo ignora |
 | Panel de uso | Lee `consultas_asistente` y los topes | — | Uso por día y mes, alertas | No existe |
 
 La tabla de clases es una **propuesta** para que el jueves se confirme; no está aprobada. Si se agrega el límite por IP o su hash, se actualizan las secciones de datos y los criterios de logs de este contrato y de `sesion.md`.

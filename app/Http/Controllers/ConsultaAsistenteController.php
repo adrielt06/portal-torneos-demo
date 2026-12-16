@@ -152,6 +152,28 @@ class ConsultaAsistenteController extends Controller
         }
     }
 
+    /**
+     * Errores del proveedor (4.5, D-150): suman `respuestas_guardadas` solo al armar el cuerpo, con
+     * la consulta ya cerrada y registrada. No cambian código, mensaje, cabeceras ni contadores. Si la
+     * lectura falla, el error sale igual (respuestasGuardadas() devuelve lista vacía).
+     */
+    private function conRespaldo(JsonResponse $respuesta, Request $request): JsonResponse
+    {
+        try {
+            $datos = $respuesta->getData(true);
+            if (! is_array($datos)
+                || ! in_array($datos['codigo'] ?? null, ['tiempo_agotado', 'proveedor_error', 'cupo_proveedor', 'respuesta_invalida'], true)) {
+                return $respuesta;
+            }
+            $datos['respuestas_guardadas'] = $this->respuestasGuardadas($request);
+            $respuesta->setData($datos);
+        } catch (Throwable $e) {
+            Registro::excepcion($e);
+        }
+
+        return $respuesta;
+    }
+
     private function procesar(Request $request, ReservadorConsulta $reservador, ?string &$claveSiguiente, ?string &$marcaPrueba, bool &$llamo): JsonResponse
     {
         // 2. Sesión. El rol sale de la sesión, nunca del pedido.
@@ -271,7 +293,7 @@ class ConsultaAsistenteController extends Controller
 
         switch ($reserva->tipo) {
             case Reserva::EXISTENTE:
-                return $this->repeticion($reserva->fila, $usuarioId, $esAdministrador, $pregunta, (int) $torneo->getKey());
+                return $this->repeticion($request, $reserva->fila, $usuarioId, $esAdministrador, $pregunta, (int) $torneo->getKey());
             case Reserva::OCUPADO:
                 return $this->rechazo('ocupado', 409, 'ocupado', RespuestaAsistente::MENSAJE_OCUPADO, [], ['Retry-After' => (string) RespuestaAsistente::REINTENTO_OCUPADO]);
             case Reserva::TOPE:
@@ -329,6 +351,7 @@ class ConsultaAsistenteController extends Controller
             $restantes = ! $resultado->esRespondida() ? null : $this->restantes($usuarioId, $esAdministrador);
             $respuesta = RespuestaAsistente::desdeFila($fila, (string) $torneo->slug, (int) $reglamento->version, $reglamento->articulos, $restantes, false);
         }
+        $respuesta = $this->conRespaldo($respuesta, $request);
 
         // 14. Resultado para el disyuntor: solo si hubo llamada. Sin llamada (o con causa local) no
         // registra nada y, si era la prueba, crear() la libera. Nunca rompe el pedido.
@@ -346,7 +369,7 @@ class ConsultaAsistenteController extends Controller
     /**
      * Misma clave: no se llama ni se cuenta de nuevo (contrato, sección 6).
      */
-    private function repeticion(ConsultaAsistente $fila, int $usuarioId, bool $esAdministrador, string $pregunta, int $torneoId): JsonResponse
+    private function repeticion(Request $request, ConsultaAsistente $fila, int $usuarioId, bool $esAdministrador, string $pregunta, int $torneoId): JsonResponse
     {
         // Otra pregunta, otro torneo u otra cuenta: no se revela nada de la otra consulta.
         $hmac = Claves::hmacPregunta($pregunta, $torneoId);
@@ -384,7 +407,7 @@ class ConsultaAsistenteController extends Controller
 
         Registro::asistenteRechazada('repetida', $respuesta->getStatusCode());
 
-        return $respuesta;
+        return $this->conRespaldo($respuesta, $request);
     }
 
     /**

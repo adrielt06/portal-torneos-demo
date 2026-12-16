@@ -262,6 +262,29 @@
         return detalle;
     }
 
+    // Devuelve la sección "Respuestas guardadas" o null si no hay ninguna válida.
+    function seccionGuardadas(cuerpo) {
+        var lista = (Array.isArray(cuerpo.respuestas_guardadas) ? cuerpo.respuestas_guardadas : []).filter(function (r) {
+            return r && typeof r.pregunta === 'string' && typeof r.respuesta === 'string';
+        });
+        if (lista.length === 0) {
+            return null;
+        }
+        var seccion = el('section', 'guardadas');
+        seccion.setAttribute('aria-labelledby', 'guardadas-titulo-js');
+        var titulo = el('h3', null, 'Respuestas guardadas');
+        titulo.id = 'guardadas-titulo-js';
+        seccion.appendChild(titulo);
+        seccion.appendChild(el('p', 'ayuda', 'No son respuestas del momento: se generaron antes con IA y se revisaron.'));
+        lista.forEach(function (r) {
+            seccion.appendChild(detalleGuardada(r));
+        });
+        return seccion;
+    }
+
+    // 504, 502 y 503 cupo_proveedor con lista: el formulario se queda; la sección va dentro de la región del error (se anuncia con él).
+    var CODIGOS_CON_GUARDADAS = ['tiempo_agotado', 'proveedor_error', 'cupo_proveedor', 'respuesta_invalida'];
+
     // 503 asistente_apagado o asistente_no_disponible: el formulario se reemplaza por el aviso y la lista.
     function mostrarNoDisponible(cuerpo, mensaje, codigo) {
         form.hidden = true;
@@ -270,19 +293,8 @@
         vaciar(zonaResultado);
         mostrarError(mensaje, codigo);
 
-        var lista = (Array.isArray(cuerpo.respuestas_guardadas) ? cuerpo.respuestas_guardadas : []).filter(function (r) {
-            return r && typeof r.pregunta === 'string' && typeof r.respuesta === 'string';
-        });
-        if (lista.length > 0) {
-            var seccion = el('section', 'guardadas');
-            seccion.setAttribute('aria-labelledby', 'guardadas-titulo-js');
-            var titulo = el('h3', null, 'Respuestas guardadas');
-            titulo.id = 'guardadas-titulo-js';
-            seccion.appendChild(titulo);
-            seccion.appendChild(el('p', 'ayuda', 'No son respuestas del momento: se generaron antes con IA y se revisaron.'));
-            lista.forEach(function (r) {
-                seccion.appendChild(detalleGuardada(r));
-            });
+        var seccion = seccionGuardadas(cuerpo);
+        if (seccion) {
             zonaResultado.appendChild(seccion);
         }
 
@@ -338,7 +350,7 @@
         var codigo = typeof cuerpo.codigo === 'string' ? cuerpo.codigo : '';
         var extras = [];
 
-        if (status === 503 && (codigo === 'asistente_apagado' || codigo === 'asistente_no_disponible' || Array.isArray(cuerpo.respuestas_guardadas))) {
+        if (status === 503 && (codigo === 'asistente_apagado' || codigo === 'asistente_no_disponible')) {
             mostrarNoDisponible(cuerpo, mensaje, codigo);
             return;
         }
@@ -361,6 +373,13 @@
             });
         }
         mostrarError(mensaje, codigo, extras);
+
+        if ((status === 504 || status === 502 || status === 503) && CODIGOS_CON_GUARDADAS.indexOf(codigo) !== -1) {
+            var guardadas = seccionGuardadas(cuerpo);
+            if (guardadas) {
+                zonaError.appendChild(guardadas);
+            }
+        }
     }
 
     function enviar() {
