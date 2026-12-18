@@ -140,6 +140,10 @@
             </p>
         @endunless
 
+        @if ($esVigente && ! (isset($inscripcionPublica) && ($inscripcionPublica['estado'] ?? null) === 'cancelado'))
+            <p class="acciones"><a class="boton boton-secundario" href="#asistente-titulo">Preguntale al asistente</a></p>
+        @endif
+
         <div class="dos-columnas @unless ($esVigente) una-columna @endunless">
             <section aria-labelledby="reglamento-titulo">
                 <h2 id="reglamento-titulo">Reglamento, versión {{ $reglamento->version }}, publicado el {{ $reglamento->publicado_en?->format('Y-m-d') }}</h2>
