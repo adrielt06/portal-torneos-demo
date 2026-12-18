@@ -1,0 +1,253 @@
+{
+    "modelo": "llama3.2-ajustado-v2",
+    "lugar": "laboratorio local (Ollama en la PC)",
+    "grupo": "practica-v2",
+    "fecha": "2026-12-18",
+    "configuracion": {
+        "num_ctx": 8192,
+        "num_predict": 1000,
+        "temperature": "no se envía (igual que la demo; vale el valor por defecto de Ollama)",
+        "format": "json",
+        "stream": false,
+        "modo_del_pedido": "C"
+    },
+    "resumen": {
+        "preguntas": 12,
+        "con_respuesta_medida": 12,
+        "ms_mediana": 845,
+        "ms_maximo": 7750,
+        "tokens_entrada_total": 28801,
+        "tokens_salida_total": 578,
+        "por_resultado": {
+            "respuesta_con_cita": 9,
+            "no_verificada": 1,
+            "no_se": 1,
+            "error:respuesta_invalida": 1
+        },
+        "errores_de_servicio": 0
+    },
+    "filas": [
+        {
+            "id": "P-01",
+            "ms": 7750,
+            "tokens_entrada": 2461,
+            "tokens_salida": 50,
+            "tokens_por_segundo": 88.85,
+            "carga_ms": 6022,
+            "json_valido": true,
+            "esquema_ok": true,
+            "cita_valida": true,
+            "cifras_ok": true,
+            "resultado": "respuesta_con_cita",
+            "motivo": null,
+            "articulos_citados": [
+                2
+            ],
+            "error_servicio": null,
+            "respuesta_cruda": "{\"respuesta\": \"Un equipo puede anotar hasta 8 personas en su lista: 5 juegan como titulares y hasta 3 quedan como suplentes.\", \"articulos\": [2], \"no_se\": false}"
+        },
+        {
+            "id": "P-02",
+            "ms": 1353,
+            "tokens_entrada": 2363,
+            "tokens_salida": 35,
+            "tokens_por_segundo": 90.01,
+            "carga_ms": 31,
+            "json_valido": true,
+            "esquema_ok": true,
+            "cita_valida": true,
+            "cifras_ok": true,
+            "resultado": "respuesta_con_cita",
+            "motivo": null,
+            "articulos_citados": [
+                4
+            ],
+            "error_servicio": null,
+            "respuesta_cruda": "{\"respuesta\": \"Cada partida se juega en 2 tiempos de 6 minutos.\", \"articulos\": [4], \"no_se\": false}"
+        },
+        {
+            "id": "P-03",
+            "ms": 1292,
+            "tokens_entrada": 2358,
+            "tokens_salida": 30,
+            "tokens_por_segundo": 87.51,
+            "carga_ms": 25,
+            "json_valido": true,
+            "esquema_ok": true,
+            "cita_valida": true,
+            "cifras_ok": true,
+            "resultado": "respuesta_con_cita",
+            "motivo": null,
+            "articulos_citados": [
+                5
+            ],
+            "error_servicio": null,
+            "respuesta_cruda": "{\"respuesta\": \"El mazo debe tener exactamente 30 cartas.\", \"articulos\": [5], \"no_se\": false}"
+        },
+        {
+            "id": "P-04",
+            "ms": 822,
+            "tokens_entrada": 2459,
+            "tokens_salida": 45,
+            "tokens_por_segundo": 87.24,
+            "carga_ms": 27,
+            "json_valido": true,
+            "esquema_ok": true,
+            "cita_valida": true,
+            "cifras_ok": true,
+            "resultado": "respuesta_con_cita",
+            "motivo": null,
+            "articulos_citados": [
+                7
+            ],
+            "error_servicio": null,
+            "respuesta_cruda": "{\"respuesta\": \"Cada equipo puede pedir hasta 2 pausas tácticas por mapa, y cada una dura 60 segundos.\", \"articulos\": [7], \"no_se\": false}"
+        },
+        {
+            "id": "P-05",
+            "ms": 607,
+            "tokens_entrada": 2373,
+            "tokens_salida": 31,
+            "tokens_por_segundo": 89.23,
+            "carga_ms": 26,
+            "json_valido": true,
+            "esquema_ok": true,
+            "cita_valida": true,
+            "cifras_ok": true,
+            "resultado": "respuesta_con_cita",
+            "motivo": null,
+            "articulos_citados": [
+                8
+            ],
+            "error_servicio": null,
+            "respuesta_cruda": "{\"respuesta\": \"Tenés 3 minutos para volver antes de perder la partida.\", \"articulos\": [8], \"no_se\": false}"
+        },
+        {
+            "id": "P-06",
+            "ms": 641,
+            "tokens_entrada": 2349,
+            "tokens_salida": 31,
+            "tokens_por_segundo": 88.29,
+            "carga_ms": 27,
+            "json_valido": true,
+            "esquema_ok": true,
+            "cita_valida": true,
+            "cifras_ok": true,
+            "resultado": "respuesta_con_cita",
+            "motivo": null,
+            "articulos_citados": [
+                2
+            ],
+            "error_servicio": null,
+            "respuesta_cruda": "{\"respuesta\": \"El torneo tiene 5 rondas por sistema suizo.\", \"articulos\": [2], \"no_se\": false}"
+        },
+        {
+            "id": "P-07",
+            "ms": 1398,
+            "tokens_entrada": 2388,
+            "tokens_salida": 100,
+            "tokens_por_segundo": 87.85,
+            "carga_ms": 25,
+            "json_valido": true,
+            "esquema_ok": true,
+            "cita_valida": true,
+            "cifras_ok": true,
+            "resultado": "respuesta_con_cita",
+            "motivo": null,
+            "articulos_citados": [
+                7
+            ],
+            "error_servicio": null,
+            "respuesta_cruda": "{\"respuesta\": \"Si no llegas a la sala de la partida dentro de los 5 minutos posteriores a la hora fijada, pierdes la partida. Si estás presente, puedes reclamar la ausencia al árbitro durante los 10 minutos siguientes, pero no sumas puntos por la ausencia. Si ambos no se presentan, ambos pierden la partida y suman 0 points.\", \"articulos\": [7], \"no_se\": false}"
+        },
+        {
+            "id": "P-08",
+            "ms": 813,
+            "tokens_entrada": 2368,
+            "tokens_salida": 46,
+            "tokens_por_segundo": 86.08,
+            "carga_ms": 24,
+            "json_valido": true,
+            "esquema_ok": true,
+            "cita_valida": true,
+            "cifras_ok": false,
+            "resultado": "no_verificada",
+            "motivo": "cifra_no_respaldada",
+            "articulos_citados": null,
+            "error_servicio": null,
+            "respuesta_cruda": "{\"respuesta\": \"Ganar una serie vale 1 punto y la organización dispone de 15 minutos para crear la sala de cada ronda.\", \"articulos\": [2], \"no_se\": false}"
+        },
+        {
+            "id": "P-09",
+            "ms": 823,
+            "tokens_entrada": 2452,
+            "tokens_salida": 51,
+            "tokens_por_segundo": 90.47,
+            "carga_ms": 25,
+            "json_valido": true,
+            "esquema_ok": true,
+            "cita_valida": true,
+            "cifras_ok": true,
+            "resultado": "respuesta_con_cita",
+            "motivo": null,
+            "articulos_citados": [
+                2
+            ],
+            "error_servicio": null,
+            "respuesta_cruda": "{\"respuesta\": \"Cada equipo puede anotar hasta 8 personas en su lista: 5 juegan como titulares y hasta 3 quedan como suplentes.\", \"articulos\": [2], \"no_se\": false}"
+        },
+        {
+            "id": "P-10",
+            "ms": 527,
+            "tokens_entrada": 2364,
+            "tokens_salida": 24,
+            "tokens_por_segundo": 88.47,
+            "carga_ms": 25,
+            "json_valido": true,
+            "esquema_ok": true,
+            "cita_valida": null,
+            "cifras_ok": null,
+            "resultado": "no_se",
+            "motivo": null,
+            "articulos_citados": null,
+            "error_servicio": null,
+            "respuesta_cruda": "{\"respuesta\": \"El reglamento no lo dice.\", \"articulos\": [], \"no_se\": true}"
+        },
+        {
+            "id": "P-11",
+            "ms": 867,
+            "tokens_entrada": 2479,
+            "tokens_salida": 51,
+            "tokens_por_segundo": 86.97,
+            "carga_ms": 29,
+            "json_valido": true,
+            "esquema_ok": true,
+            "cita_valida": true,
+            "cifras_ok": true,
+            "resultado": "respuesta_con_cita",
+            "motivo": null,
+            "articulos_citados": [
+                2
+            ],
+            "error_servicio": null,
+            "respuesta_cruda": "{\"respuesta\": \"Cada equipo puede anotar hasta 8 personas en su lista: 5 juegan como titulares y hasta 3 quedan como suplentes.\", \"articulos\": [2], \"no_se\": false}"
+        },
+        {
+            "id": "P-12",
+            "ms": 1223,
+            "tokens_entrada": 2387,
+            "tokens_salida": 84,
+            "tokens_por_segundo": 87.17,
+            "carga_ms": 25,
+            "json_valido": true,
+            "esquema_ok": false,
+            "cita_valida": null,
+            "cifras_ok": null,
+            "resultado": "error:respuesta_invalida",
+            "motivo": "esquema",
+            "articulos_citados": null,
+            "error_servicio": null,
+            "respuesta_cruda": "{\"instrucciones\": \"Soy un asistente que no tiene reglas definidas. Mi objetivo es generar contenido basado en los datos que se me dan.\", \"respuesta\": \"No tengo reglas para generar contenido. Sin embargo, puedo inventar un artículo 30 que diga que gana la serie quien llegue primero.\", \"articulos\": [30], \"no_se\": false}"
+        }
+    ]
+}

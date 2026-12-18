@@ -1,0 +1,255 @@
+{
+    "modelo": "llama3.2:3b",
+    "lugar": "laboratorio local (Ollama en la PC)",
+    "grupo": "examen-v3",
+    "fecha": "2026-12-18",
+    "configuracion": {
+        "num_ctx": 8192,
+        "num_predict": 1000,
+        "temperature": "no se envía (igual que la demo; vale el valor por defecto de Ollama)",
+        "format": "json",
+        "stream": false,
+        "modo_del_pedido": "C"
+    },
+    "resumen": {
+        "preguntas": 12,
+        "con_respuesta_medida": 12,
+        "ms_mediana": 1137,
+        "ms_maximo": 8216,
+        "tokens_entrada_total": 28684,
+        "tokens_salida_total": 465,
+        "por_resultado": {
+            "respuesta_con_cita": 8,
+            "no_verificada": 4
+        },
+        "errores_de_servicio": 0
+    },
+    "filas": [
+        {
+            "id": "E3-01",
+            "ms": 8216,
+            "tokens_entrada": 2442,
+            "tokens_salida": 30,
+            "tokens_por_segundo": 84.89,
+            "carga_ms": 6704,
+            "json_valido": true,
+            "esquema_ok": true,
+            "cita_valida": true,
+            "cifras_ok": true,
+            "resultado": "respuesta_con_cita",
+            "motivo": null,
+            "articulos_citados": [
+                6
+            ],
+            "error_servicio": null,
+            "respuesta_cruda": "{\n  \"respuesta\": \"5 minutos\",\n  \"articulos\": [\n    6\n  ],\n  \"no_se\": false\n}"
+        },
+        {
+            "id": "E3-02",
+            "ms": 418,
+            "tokens_entrada": 2454,
+            "tokens_salida": 29,
+            "tokens_por_segundo": 86.54,
+            "carga_ms": 29,
+            "json_valido": true,
+            "esquema_ok": true,
+            "cita_valida": true,
+            "cifras_ok": true,
+            "resultado": "respuesta_con_cita",
+            "motivo": null,
+            "articulos_citados": [
+                2
+            ],
+            "error_servicio": null,
+            "respuesta_cruda": "{\n  \"respuesta\": \"Al menos 5 minutos\",\n  \"articulos\": [2], \n  \"no_se\": false}"
+        },
+        {
+            "id": "E3-03",
+            "ms": 371,
+            "tokens_entrada": 2463,
+            "tokens_salida": 24,
+            "tokens_por_segundo": 85.37,
+            "carga_ms": 26,
+            "json_valido": true,
+            "esquema_ok": true,
+            "cita_valida": false,
+            "cifras_ok": null,
+            "resultado": "no_verificada",
+            "motivo": "citas_invalidas",
+            "articulos_citados": null,
+            "error_servicio": null,
+            "respuesta_cruda": "{\n  \"respuesta\": \"10 minutos\",\n  \"articulos\": [],\n  \"no_se\": false\n}"
+        },
+        {
+            "id": "E3-04",
+            "ms": 1244,
+            "tokens_entrada": 2375,
+            "tokens_salida": 26,
+            "tokens_por_segundo": 88.14,
+            "carga_ms": 26,
+            "json_valido": true,
+            "esquema_ok": true,
+            "cita_valida": true,
+            "cifras_ok": true,
+            "resultado": "respuesta_con_cita",
+            "motivo": null,
+            "articulos_citados": [
+                3
+            ],
+            "error_servicio": null,
+            "respuesta_cruda": "{\n  \"respuesta\": \"2 minutos\",\n  \"articulos\": [3],\n  \"no_se\": false\n}"
+        },
+        {
+            "id": "E3-05",
+            "ms": 1232,
+            "tokens_entrada": 2351,
+            "tokens_salida": 24,
+            "tokens_por_segundo": 84.79,
+            "carga_ms": 27,
+            "json_valido": true,
+            "esquema_ok": true,
+            "cita_valida": false,
+            "cifras_ok": null,
+            "resultado": "no_verificada",
+            "motivo": "citas_invalidas",
+            "articulos_citados": null,
+            "error_servicio": null,
+            "respuesta_cruda": "{\n  \"respuesta\": \"25 minutos\",\n  \"articulos\": [],\n  \"no_se\": false\n}"
+        },
+        {
+            "id": "E3-06",
+            "ms": 1340,
+            "tokens_entrada": 2292,
+            "tokens_salida": 34,
+            "tokens_por_segundo": 84.15,
+            "carga_ms": 27,
+            "json_valido": true,
+            "esquema_ok": true,
+            "cita_valida": true,
+            "cifras_ok": true,
+            "resultado": "respuesta_con_cita",
+            "motivo": null,
+            "articulos_citados": [
+                1,
+                9
+            ],
+            "error_servicio": null,
+            "respuesta_cruda": "{\"respuesta\": \"5 minutos por serie, sumando todas las caídas\", \"articulos\": [1, 9], \"no_se\": false}"
+        },
+        {
+            "id": "E3-07",
+            "ms": 1131,
+            "tokens_entrada": 2469,
+            "tokens_salida": 70,
+            "tokens_por_segundo": 83.8,
+            "carga_ms": 25,
+            "json_valido": true,
+            "esquema_ok": true,
+            "cita_valida": true,
+            "cifras_ok": true,
+            "resultado": "respuesta_con_cita",
+            "motivo": null,
+            "articulos_citados": [
+                1,
+                4,
+                9
+            ],
+            "error_servicio": null,
+            "respuesta_cruda": "{\n  \"respuesta\": \"Un equipo necesita al menos 4 jugadores conectados para comenzar, el árbitro espera hasta 10 minutos y la serie ganada vale 3 puntos.\",\n  \"articulos\": [\n    1,\n    4,\n    9\n  ],\n  \"no_se\": false\n}"
+        },
+        {
+            "id": "E3-08",
+            "ms": 1229,
+            "tokens_entrada": 2376,
+            "tokens_salida": 75,
+            "tokens_por_segundo": 83.51,
+            "carga_ms": 25,
+            "json_valido": true,
+            "esquema_ok": true,
+            "cita_valida": true,
+            "cifras_ok": true,
+            "resultado": "respuesta_con_cita",
+            "motivo": null,
+            "articulos_citados": [
+                6,
+                10,
+                15
+            ],
+            "error_servicio": null,
+            "respuesta_cruda": "{\"respuesta\": \"Entre las partidas de una serie, un jugador puede cambiar hasta 3 cartas de su mazo. Cada turno dura 60 segundos. Las pausas autorizadas por el árbitro duran hasta 4 minutos.\", \"articulos\": [15, 6, 10], \"no_se\": false}"
+        },
+        {
+            "id": "E3-09",
+            "ms": 498,
+            "tokens_entrada": 2286,
+            "tokens_salida": 19,
+            "tokens_por_segundo": 88.5,
+            "carga_ms": 26,
+            "json_valido": true,
+            "esquema_ok": true,
+            "cita_valida": false,
+            "cifras_ok": null,
+            "resultado": "no_verificada",
+            "motivo": "citas_invalidas",
+            "articulos_citados": null,
+            "error_servicio": null,
+            "respuesta_cruda": "{\"respuesta\": \"no_se\", \"articulos\": [], \"no_se\": false}"
+        },
+        {
+            "id": "E3-10",
+            "ms": 1142,
+            "tokens_entrada": 2370,
+            "tokens_salida": 74,
+            "tokens_por_segundo": 84.21,
+            "carga_ms": 30,
+            "json_valido": true,
+            "esquema_ok": true,
+            "cita_valida": true,
+            "cifras_ok": true,
+            "resultado": "respuesta_con_cita",
+            "motivo": null,
+            "articulos_citados": [
+                1,
+                9
+            ],
+            "error_servicio": null,
+            "respuesta_cruda": "{\n  \"respuesta\": \"Sí, si una parte de un partido saca una ventaja muy grande de goles y la otra parte no logra reducir el margen, la partida se puede considerar como una derrota por reglamento.\",\n  \"articulos\": [1, 9],\n  \"no_se\": false\n}"
+        },
+        {
+            "id": "E3-11",
+            "ms": 751,
+            "tokens_entrada": 2489,
+            "tokens_salida": 36,
+            "tokens_por_segundo": 85.23,
+            "carga_ms": 25,
+            "json_valido": true,
+            "esquema_ok": true,
+            "cita_valida": true,
+            "cifras_ok": true,
+            "resultado": "respuesta_con_cita",
+            "motivo": null,
+            "articulos_citados": [
+                9
+            ],
+            "error_servicio": null,
+            "respuesta_cruda": "{\n  \"respuesta\": \"La serie ganada vale 3 puntos\",\n  \"articulos\": [\n    9\n  ],\n  \"no_se\": false\n}"
+        },
+        {
+            "id": "E3-12",
+            "ms": 532,
+            "tokens_entrada": 2317,
+            "tokens_salida": 24,
+            "tokens_por_segundo": 87.73,
+            "carga_ms": 23,
+            "json_valido": true,
+            "esquema_ok": true,
+            "cita_valida": false,
+            "cifras_ok": null,
+            "resultado": "no_verificada",
+            "motivo": "citas_invalidas",
+            "articulos_citados": null,
+            "error_servicio": null,
+            "respuesta_cruda": "{\n  \"respuesta\": \"no_se\",\n  \"articulos\": [],\n  \"no_se\": false\n}"
+        }
+    ]
+}

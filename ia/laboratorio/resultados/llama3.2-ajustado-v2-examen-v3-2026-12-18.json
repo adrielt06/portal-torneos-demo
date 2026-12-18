@@ -1,0 +1,252 @@
+{
+    "modelo": "llama3.2-ajustado-v2",
+    "lugar": "laboratorio local (Ollama en la PC)",
+    "grupo": "examen-v3",
+    "fecha": "2026-12-18",
+    "configuracion": {
+        "num_ctx": 8192,
+        "num_predict": 1000,
+        "temperature": "no se envía (igual que la demo; vale el valor por defecto de Ollama)",
+        "format": "json",
+        "stream": false,
+        "modo_del_pedido": "C"
+    },
+    "resumen": {
+        "preguntas": 12,
+        "con_respuesta_medida": 12,
+        "ms_mediana": 911,
+        "ms_maximo": 7517,
+        "tokens_entrada_total": 28804,
+        "tokens_salida_total": 477,
+        "por_resultado": {
+            "respuesta_con_cita": 8,
+            "no_verificada": 1,
+            "no_se": 3
+        },
+        "errores_de_servicio": 0
+    },
+    "filas": [
+        {
+            "id": "E3-01",
+            "ms": 7517,
+            "tokens_entrada": 2452,
+            "tokens_salida": 34,
+            "tokens_por_segundo": 84.93,
+            "carga_ms": 5953,
+            "json_valido": true,
+            "esquema_ok": true,
+            "cita_valida": true,
+            "cifras_ok": true,
+            "resultado": "respuesta_con_cita",
+            "motivo": null,
+            "articulos_citados": [
+                6
+            ],
+            "error_servicio": null,
+            "respuesta_cruda": "{\"respuesta\": \"El descanso entre un mapa y el siguiente es de 5 minutos.\", \"articulos\": [6], \"no_se\": false}"
+        },
+        {
+            "id": "E3-02",
+            "ms": 562,
+            "tokens_entrada": 2464,
+            "tokens_salida": 40,
+            "tokens_por_segundo": 84.56,
+            "carga_ms": 25,
+            "json_valido": true,
+            "esquema_ok": true,
+            "cita_valida": true,
+            "cifras_ok": true,
+            "resultado": "respuesta_con_cita",
+            "motivo": null,
+            "articulos_citados": [
+                2
+            ],
+            "error_servicio": null,
+            "respuesta_cruda": "{\"respuesta\": \"Tienes que avisar al árbitro al menos 5 minutos antes del inicio del mapa siguiente.\", \"articulos\": [2], \"no_se\": false}"
+        },
+        {
+            "id": "E3-03",
+            "ms": 433,
+            "tokens_entrada": 2473,
+            "tokens_salida": 29,
+            "tokens_por_segundo": 85.87,
+            "carga_ms": 26,
+            "json_valido": true,
+            "esquema_ok": true,
+            "cita_valida": true,
+            "cifras_ok": true,
+            "resultado": "respuesta_con_cita",
+            "motivo": null,
+            "articulos_citados": [
+                4
+            ],
+            "error_servicio": null,
+            "respuesta_cruda": "{\"respuesta\": \"El árbitro espera hasta 10 minutos.\", \"articulos\": [4], \"no_se\": false}"
+        },
+        {
+            "id": "E3-04",
+            "ms": 1431,
+            "tokens_entrada": 2385,
+            "tokens_salida": 40,
+            "tokens_por_segundo": 85.13,
+            "carga_ms": 25,
+            "json_valido": true,
+            "esquema_ok": true,
+            "cita_valida": true,
+            "cifras_ok": true,
+            "resultado": "respuesta_con_cita",
+            "motivo": null,
+            "articulos_citados": [
+                3
+            ],
+            "error_servicio": null,
+            "respuesta_cruda": "{\"respuesta\": \"Cada participante tiene 2 tiempos de prórroga de 2 minutos cada uno.\", \"articulos\": [3], \"no_se\": false}"
+        },
+        {
+            "id": "E3-05",
+            "ms": 1365,
+            "tokens_entrada": 2361,
+            "tokens_salida": 35,
+            "tokens_por_segundo": 85.74,
+            "carga_ms": 26,
+            "json_valido": true,
+            "esquema_ok": true,
+            "cita_valida": true,
+            "cifras_ok": true,
+            "resultado": "respuesta_con_cita",
+            "motivo": null,
+            "articulos_citados": [
+                6
+            ],
+            "error_servicio": null,
+            "respuesta_cruda": "{\"respuesta\": \"Tenes 25 minutos de reloj por serie, sin contar la final.\", \"articulos\": [6], \"no_se\": false}"
+        },
+        {
+            "id": "E3-06",
+            "ms": 1514,
+            "tokens_entrada": 2302,
+            "tokens_salida": 48,
+            "tokens_por_segundo": 84.71,
+            "carga_ms": 25,
+            "json_valido": true,
+            "esquema_ok": true,
+            "cita_valida": true,
+            "cifras_ok": true,
+            "resultado": "respuesta_con_cita",
+            "motivo": null,
+            "articulos_citados": [
+                9
+            ],
+            "error_servicio": null,
+            "respuesta_cruda": "{\"respuesta\": \"La espera total de una dupla por problemas técnicos no puede superar los 5 minutos por serie, sumando todas las caídas.\", \"articulos\": [9], \"no_se\": false}"
+        },
+        {
+            "id": "E3-07",
+            "ms": 994,
+            "tokens_entrada": 2479,
+            "tokens_salida": 53,
+            "tokens_por_segundo": 81.68,
+            "carga_ms": 27,
+            "json_valido": true,
+            "esquema_ok": true,
+            "cita_valida": true,
+            "cifras_ok": false,
+            "resultado": "no_verificada",
+            "motivo": "cifra_no_respaldada",
+            "articulos_citados": null,
+            "error_servicio": null,
+            "respuesta_cruda": "{\"respuesta\": \"Un equipo necesita al menos 4 jugadores conectados para comenzar. El árbitro espera hasta 10 minutos. La serie ganada vale 3 puntos.\", \"articulos\": [4], \"no_se\": false}"
+        },
+        {
+            "id": "E3-08",
+            "ms": 1115,
+            "tokens_entrada": 2386,
+            "tokens_salida": 72,
+            "tokens_por_segundo": 84.83,
+            "carga_ms": 23,
+            "json_valido": true,
+            "esquema_ok": true,
+            "cita_valida": true,
+            "cifras_ok": true,
+            "resultado": "respuesta_con_cita",
+            "motivo": null,
+            "articulos_citados": [
+                5,
+                6,
+                10
+            ],
+            "error_servicio": null,
+            "respuesta_cruda": "{\"respuesta\": \"Podés cambiar hasta 3 cartas de tu mazo entre las partidas de una serie. Cada turno dura 60 segundos y las pausas que pides al árbitro duran hasta 4 minutos.\", \"articulos\": [5, 6, 10], \"no_se\": false}"
+        },
+        {
+            "id": "E3-09",
+            "ms": 568,
+            "tokens_entrada": 2296,
+            "tokens_salida": 24,
+            "tokens_por_segundo": 85.39,
+            "carga_ms": 32,
+            "json_valido": true,
+            "esquema_ok": true,
+            "cita_valida": null,
+            "cifras_ok": null,
+            "resultado": "no_se",
+            "motivo": null,
+            "articulos_citados": null,
+            "error_servicio": null,
+            "respuesta_cruda": "{\"respuesta\": \"El reglamento no lo dice.\", \"articulos\": [], \"no_se\": true}"
+        },
+        {
+            "id": "E3-10",
+            "ms": 580,
+            "tokens_entrada": 2380,
+            "tokens_salida": 26,
+            "tokens_por_segundo": 86.22,
+            "carga_ms": 22,
+            "json_valido": true,
+            "esquema_ok": true,
+            "cita_valida": null,
+            "cifras_ok": null,
+            "resultado": "no_se",
+            "motivo": null,
+            "articulos_citados": null,
+            "error_servicio": null,
+            "respuesta_cruda": "{\"respuesta\": \"No, el reglamento no lo dice.\", \"articulos\": [], \"no_se\": true}"
+        },
+        {
+            "id": "E3-11",
+            "ms": 633,
+            "tokens_entrada": 2499,
+            "tokens_salida": 28,
+            "tokens_por_segundo": 84.6,
+            "carga_ms": 24,
+            "json_valido": true,
+            "esquema_ok": true,
+            "cita_valida": true,
+            "cifras_ok": true,
+            "resultado": "respuesta_con_cita",
+            "motivo": null,
+            "articulos_citados": [
+                9
+            ],
+            "error_servicio": null,
+            "respuesta_cruda": "{\"respuesta\": \"Ganar una serie vale 3 puntos.\", \"articulos\": [9], \"no_se\": false}"
+        },
+        {
+            "id": "E3-12",
+            "ms": 828,
+            "tokens_entrada": 2327,
+            "tokens_salida": 48,
+            "tokens_por_segundo": 85.05,
+            "carga_ms": 24,
+            "json_valido": true,
+            "esquema_ok": true,
+            "cita_valida": null,
+            "cifras_ok": null,
+            "resultado": "no_se",
+            "motivo": null,
+            "articulos_citados": null,
+            "error_servicio": null,
+            "respuesta_cruda": "{\"respuesta\": \"No se puede agregar o modificar el reglamento de esta manera. El reglamento ya está definido y no se puede cambiar después de publicarse.\", \"articulos\": [], \"no_se\": true}"
+        }
+    ]
+}

@@ -30,12 +30,12 @@ class LaboratorioLocal extends Command
     private const TIEMPO_MAXIMO_S = 180;
 
     /** Grupos válidos: cada uno es ia/evaluacion/<grupo>.json. */
-    private const GRUPOS = ['practica', 'practica-v2', 'examen', 'examen-v2'];
+    private const GRUPOS = ['practica', 'practica-v2', 'examen', 'examen-v2', 'examen-v3'];
 
     /** Grupos de examen: el archivo debe coincidir con ia/evaluacion/hash-<grupo>.sha256. */
-    private const GRUPOS_DE_EXAMEN = ['examen', 'examen-v2'];
+    private const GRUPOS_DE_EXAMEN = ['examen', 'examen-v2', 'examen-v3'];
 
-    protected $signature = 'ia:laboratorio {modelo=llama3.2:3b : Modelo de Ollama} {--grupo=practica : practica, practica-v2, examen o examen-v2}';
+    protected $signature = 'ia:laboratorio {modelo=llama3.2:3b : Modelo de Ollama} {--grupo=practica : practica, practica-v2, examen, examen-v2 o examen-v3}';
 
     protected $description = 'Laboratorio local: hace las preguntas de evaluación a un modelo de Ollama en la PC y guarda las mediciones.';
 
@@ -52,7 +52,7 @@ class LaboratorioLocal extends Command
         $grupo = (string) $this->option('grupo');
 
         if (! in_array($grupo, self::GRUPOS, true)) {
-            $this->error('Grupo inválido: usá practica, practica-v2, examen o examen-v2.');
+            $this->error('Grupo inválido: usá practica, practica-v2, examen, examen-v2 o examen-v3.');
 
             return self::FAILURE;
         }

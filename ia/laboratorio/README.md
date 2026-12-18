@@ -13,7 +13,7 @@ Llama 3.2 is licensed under the Llama 3.2 Community License, Copyright © Meta P
 - No corrige: la corrección la hace la persona responsable con `ia/evaluacion/reglas-de-correccion.md`.
 - No escribe en la base (solo lee el reglamento de cada torneo), no usa contadores ni topes de la demo.
 - Configuración: `num_ctx` 8192, `num_predict` igual al máximo de salida de la demo, `format` json, sin streaming. No envía temperatura (la demo tampoco).
-- Los grupos de examen (`examen` y `examen-v2`) solo corren si su archivo coincide con el hash fijado: `examen` con `ia/evaluacion/hash-examen.sha256` y `examen-v2` con `ia/evaluacion/hash-examen-v2.sha256`. No se usan antes de tiempo.
+- Los grupos de examen (`examen`, `examen-v2` y `examen-v3`) solo corren si su archivo coincide con el hash fijado: `examen` con `ia/evaluacion/hash-examen.sha256`, `examen-v2` con `ia/evaluacion/hash-examen-v2.sha256` y `examen-v3` con `ia/evaluacion/hash-examen-v3.sha256`. No se usan antes de tiempo.
 
 ## Grupos
 
@@ -23,6 +23,7 @@ Llama 3.2 is licensed under the Llama 3.2 Community License, Copyright © Meta P
 | `practica-v2` | `ia/evaluacion/practica-v2.json` | no lleva |
 | `examen` | `ia/evaluacion/examen.json` | `ia/evaluacion/hash-examen.sha256` |
 | `examen-v2` | `ia/evaluacion/examen-v2.json` | `ia/evaluacion/hash-examen-v2.sha256` |
+| `examen-v3` | `ia/evaluacion/examen-v3.json` | `ia/evaluacion/hash-examen-v3.sha256` |
 
 - `practica.json` y `examen.json` son la versión 1 y quedan como línea base de comparación.
 - `practica-v2.json` y `examen-v2.json` son las preguntas para los reglamentos nuevos (creadas el 8/12).
