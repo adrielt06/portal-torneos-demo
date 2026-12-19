@@ -35,13 +35,21 @@ Llama 3.2 is licensed under the Llama 3.2 Community License, Copyright © Meta P
 
 1. Ollama abierto en Windows, escuchando solo en la propia PC (`127.0.0.1:11434`), sin puertos abiertos ni túneles. El modelo ya debe estar descargado.
 2. Dentro del contenedor, `OLLAMA_URL` es `http://host.docker.internal:11434` (valor por defecto).
-3. Con la base de desarrollo cargada (los torneos de ejemplo), correr:
+3. Con una base de pruebas (`migrate:fresh` la borra y las migraciones cargan los torneos y reglamentos ficticios), correr:
 
 ```
-docker compose exec app php artisan ia:laboratorio llama3.2:3b --grupo=practica
+docker run --rm --network <red-de-la-base> --network bridge \
+  -v "<ruta-del-repositorio>:/app" -w /app \
+  -e APP_KEY=<clave-generada> -e DB_CONNECTION=pgsql -e DB_HOST=<contenedor-de-la-base> \
+  -e DB_DATABASE=<base> -e DB_USERNAME=<usuario> -e DB_PASSWORD=<contraseña> \
+  -e OLLAMA_URL=http://host.docker.internal:11434 \
+  <imagen-de-pruebas> sh -c "php artisan migrate:fresh --force -q && php artisan ia:laboratorio llama3.2:3b --grupo=practica"
 ```
 
-(El nombre del servicio depende del `docker-compose` del proyecto.)
+Desde Git Bash, anteponer `MSYS_NO_PATHCONV=1` al comando.
+
+Se usan dos redes: la de la base resuelve el contenedor de la base, y `bridge` llega a Ollama en la PC (`host.docker.internal` no se resuelve en la red de la base; `--add-host` no funcionó en Docker Desktop).
+`migrate:fresh` borra esa base: usar solo una base de pruebas, porque los reglamentos ficticios los cargan las migraciones.
 
 ## Datos
 
